@@ -40,11 +40,18 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	await scene_tree.process_frame
 
 	assert_eq(router.get_active_game_id(), "backgammon")
-	var game_node: Node = router.get_current_scene()
+	var game_node: BackgammonGame = router.get_current_scene() as BackgammonGame
 	assert_not_null(game_node)
-	assert_true(game_node.has_method("simulate_match_result"))
+	game_node.set_animations_enabled(false)
 
-	game_node.call("simulate_match_result", CoreTypes.MatchOutcome.WIN, 2, "Gammon")
+	var near_win: BackgammonState = BackgammonState.create_empty(BackgammonTypes.Player.PLAYER_ONE)
+	near_win.points[0] = 1
+	near_win.off_player = 14
+	near_win.points[10] = -15
+	game_node.load_state_for_testing(near_win)
+	game_node.trigger_roll(PackedInt32Array([1, 2]))
+	game_node.handle_point_tap(0)
+	game_node.handle_point_tap(BackgammonTypes.BEAR_OFF_POINT)
 	await scene_tree.process_frame
 
 	var stats: Dictionary = save_manager.get_game_stats("backgammon")

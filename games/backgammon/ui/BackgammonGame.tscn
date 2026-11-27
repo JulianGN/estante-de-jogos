@@ -1,8 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://games/backgammon/ui/BackgammonGame.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
 [ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
+[ext_resource type="PackedScene" path="res://games/backgammon/ui/BackgammonBoard.tscn" id="4_board"]
+[ext_resource type="Script" path="res://shared/dice/DiceTray.gd" id="5_dice_tray"]
+[ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="6_wood_bg"]
 
 [node name="BackgammonGame" type="Control"]
 layout_mode = 3
@@ -21,70 +24,106 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.12, 0.08, 0.055, 1)
+color = Color(0.11, 0.075, 0.055, 1)
 
-[node name="ContentMargin" type="MarginContainer" parent="."]
+[node name="WoodGrainBg" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 168
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 48
+mouse_filter = 2
+texture = ExtResource("6_wood_bg")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="CenterCard" type="PanelContainer" parent="ContentMargin"]
+[node name="MainMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 144
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 24
+
+[node name="Layout" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TurnPanel" type="PanelContainer" parent="MainMargin/Layout"]
+layout_mode = 2
+
+[node name="TurnRow" type="HBoxContainer" parent="MainMargin/Layout/TurnPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TurnChip" type="ColorRect" parent="MainMargin/Layout/TurnPanel/TurnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 4
+color = Color(0.95, 0.9, 0.81, 1)
 
-[node name="CardColumn" type="VBoxContainer" parent="ContentMargin/CenterCard"]
+[node name="TurnStatusLabel" type="Label" parent="MainMargin/Layout/TurnPanel/TurnRow"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="GameHeading" type="Label" parent="ContentMargin/CenterCard/CardColumn"]
-layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.96, 0.92, 0.85, 1)
-theme_override_font_sizes/font_size = 46
-text = "Gamão"
-horizontal_alignment = 1
-
-[node name="SessionBadgeLabel" type="Label" parent="ContentMargin/CenterCard/CardColumn"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
-theme_override_font_sizes/font_size = 28
-text = "Sessão ativa"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="StatusLabel" type="Label" parent="ContentMargin/CenterCard/CardColumn"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
 theme_override_font_sizes/font_size = 26
-text = "Casca do Gamão"
-horizontal_alignment = 1
+text = "Sua vez — toque em Rolar Dados"
 autowrap_mode = 3
 
-[node name="WinSimpleButton" type="Button" parent="ContentMargin/CenterCard/CardColumn"]
+[node name="BackgammonBoard" parent="MainMargin/Layout" instance=ExtResource("4_board")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
+custom_minimum_size = Vector2(640, 680)
 layout_mode = 2
-text = "Simular Vitória Simples (1x)"
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
-[node name="WinGammonButton" type="Button" parent="ContentMargin/CenterCard/CardColumn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
+[node name="ControlsPanel" type="PanelContainer" parent="MainMargin/Layout"]
 layout_mode = 2
-text = "Simular Vitória Gammon (2x)"
 
-[node name="LossButton" type="Button" parent="ContentMargin/CenterCard/CardColumn"]
+[node name="ControlsColumn" type="VBoxContainer" parent="MainMargin/Layout/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DiceTray" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel/ControlsColumn"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
-text = "Simular Derrota"
+alignment = 1
+script = ExtResource("5_dice_tray")
+
+[node name="ButtonsRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel/ControlsColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="UndoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Desfazer"
+
+[node name="RollButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Rolar Dados"
+
+[node name="ConfirmButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Confirmar"
 
 [node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
 unique_name_in_owner = true

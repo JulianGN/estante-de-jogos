@@ -55,8 +55,8 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Criar testes automatizados garantindo 100% de jogadas legais, simulação IA vs IA sem travamentos e latência adequada para mobile.
 
 ### Etapa 5 — Interface Mobile do Gamão & Componentes Compartilhados (`shared/`)
-- [ ] Extrair componentes reutilizáveis opt-in em `shared/` (`shared/dice/` para dados roláveis e `shared/board/` para helpers de *Tap-to-Move* e *Tween*).
-- [ ] Desenvolver `BackgammonBoard.tscn` e `BackgammonGame.tscn` integrados ao motor puro:
+- [x] Extrair componentes reutilizáveis opt-in em `shared/` (`shared/dice/` para dados roláveis e `shared/board/` para helpers de *Tap-to-Move* e *Tween*).
+- [x] Desenvolver `BackgammonBoard.tscn` e `BackgammonGame.tscn` integrados ao motor puro:
   - Interação **Tap-to-Move** (toque na peça → destaque de destinos válidos → toque no destino), evitando *drag & drop*.
   - Suporte fluido tanto para **Jogador vs IA** quanto para **2 Jogadores Local (Pass & Play)**.
   - Animações `Tween` para movimentação de peças (essencial para acompanhar o turno da IA) e rolagem de dados.

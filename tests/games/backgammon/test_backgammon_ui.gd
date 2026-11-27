@@ -1,0 +1,146 @@
+extends TestCase
+
+const BOARD_SCENE: PackedScene = preload("res://games/backgammon/ui/BackgammonBoard.tscn")
+const GAME_SCENE: PackedScene = preload("res://games/backgammon/ui/BackgammonGame.tscn")
+
+
+func test_board_hit_test_covers_all_24_points_bar_and_bear_off() -> void:
+	var board: BackgammonBoard = BOARD_SCENE.instantiate() as BackgammonBoard
+	assert_not_null(board)
+	board.size = Vector2(1000.0, 1280.0)
+	board.render_state(BackgammonState.create_initial())
+
+	for point_idx in range(BackgammonTypes.BOARD_SIZE):
+		var player: BackgammonTypes.Player = (
+			BackgammonTypes.Player.PLAYER_ONE
+			if point_idx < 12
+			else BackgammonTypes.Player.PLAYER_TWO
+		)
+		var center: Vector2 = board.get_point_center(point_idx, player)
+		assert_eq(
+			board.hit_test_point(center),
+			point_idx,
+			"Hit test falhou para casa %d." % point_idx,
+		)
+
+	var bar_p1: Vector2 = board.get_point_center(
+		BackgammonTypes.BAR_POINT, BackgammonTypes.Player.PLAYER_ONE
+	)
+	assert_eq(board.hit_test_point(bar_p1), BackgammonTypes.BAR_POINT)
+
+	var off_p1: Vector2 = board.get_point_center(
+		BackgammonTypes.BEAR_OFF_POINT, BackgammonTypes.Player.PLAYER_ONE
+	)
+	assert_eq(board.hit_test_point(off_p1), BackgammonTypes.BEAR_OFF_POINT)
+	board.free()
+
+
+func test_tap_to_move_undo_confirm_and_ai_turn() -> void:
+	var game: BackgammonGame = GAME_SCENE.instantiate() as BackgammonGame
+	game.set_animations_enabled(false)
+	game.set_rng_seed(12345)
+	game.setup_session(
+		GameSessionConfig.create(
+			"backgammon", CoreTypes.GameMode.VS_AI, CoreTypes.Difficulty.MEDIUM
+		)
+	)
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.WAITING_FOR_ROLL)
+	assert_contains(game.get_pips_text(), "167")
+
+	game.trigger_roll(PackedInt32Array([3, 1]))
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.PLAYER_MOVING)
+
+	# Move 7 -> 4 e desfaz
+	game.handle_point_tap(7)
+	game.handle_point_tap(4)
+	assert_eq(game.get_state().points[7], 2)
+	assert_eq(game.get_state().points[4], 1)
+
+	game.undo_last_move()
+	assert_eq(game.get_state().points[7], 3)
+	assert_eq(game.get_state().points[4], 0)
+	assert_eq(game.get_state().get_pip_count(BackgammonTypes.Player.PLAYER_ONE), 167)
+
+	# Faz o ponto 5 (7->4 e 5->4)
+	game.handle_point_tap(7)
+	game.handle_point_tap(4)
+	game.handle_point_tap(5)
+	game.handle_point_tap(4)
+	assert_eq(game.get_state().points[4], 2)
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.WAITING_CONFIRM)
+
+	# Confirmar dispara turno da IA (síncrono com animations_enabled=false) e retorna ao Jogador 1
+	game.confirm_turn()
+	assert_true(game.get_state().is_valid())
+	assert_eq(game.get_state().current_turn, BackgammonTypes.Player.PLAYER_ONE)
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.WAITING_FOR_ROLL)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+
+func test_two_players_local_alternates_without_ai() -> void:
+	var game: BackgammonGame = GAME_SCENE.instantiate() as BackgammonGame
+	game.set_animations_enabled(false)
+	game.setup_session(GameSessionConfig.create("backgammon", CoreTypes.GameMode.LOCAL_TWO_PLAYERS))
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	game.trigger_roll(PackedInt32Array([3, 1]))
+	game.handle_point_tap(7)
+	game.handle_point_tap(4)
+	game.handle_point_tap(5)
+	game.handle_point_tap(4)
+	game.confirm_turn()
+
+	assert_eq(game.get_state().current_turn, BackgammonTypes.Player.PLAYER_TWO)
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.WAITING_FOR_ROLL)
+
+	game.trigger_roll(PackedInt32Array([3, 4]))
+	game.handle_point_tap(0)
+	game.handle_point_tap(3)
+	assert_eq(game.get_state().get_checker_count(3, BackgammonTypes.Player.PLAYER_TWO), 1)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+
+func test_real_bear_off_gammon_emits_game_result() -> void:
+	var game: BackgammonGame = GAME_SCENE.instantiate() as BackgammonGame
+	game.set_animations_enabled(false)
+	game.setup_session(
+		GameSessionConfig.create("backgammon", CoreTypes.GameMode.VS_AI, CoreTypes.Difficulty.HARD)
+	)
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	var captured_results: Array[GameResult] = []
+	var conn_err: Error = game.game_finished.connect(
+		func(res: GameResult) -> void: captured_results.append(res)
+	)
+	assert_eq(conn_err, OK)
+
+	var near_win: BackgammonState = BackgammonState.create_empty(BackgammonTypes.Player.PLAYER_ONE)
+	near_win.points[0] = 1
+	near_win.off_player = 14
+	near_win.points[10] = -15
+	game.load_state_for_testing(near_win)
+
+	game.trigger_roll(PackedInt32Array([1, 2]))
+	game.handle_point_tap(0)
+	game.handle_point_tap(BackgammonTypes.BEAR_OFF_POINT)
+
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.GAME_OVER)
+	assert_eq(captured_results.size(), 1)
+	assert_eq(captured_results[0].outcome, CoreTypes.MatchOutcome.WIN)
+	assert_eq(captured_results[0].score_multiplier, 2)
+	assert_eq(captured_results[0].score_label, "Gammon")
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
