@@ -47,12 +47,12 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Criar suíte exaustiva de testes unitários para casos de borda na CLI headless.
 
 ### Etapa 4 — Inteligência Artificial Offline
-- [ ] Implementar `BackgammonAI` (`RefCounted` puro) com função avaliadora heurística (corrida/pips, *blots*, âncoras, primes, peças na barra e bear-off), estruturada para evoluir futuramente para pesos estilo PubEval.
-- [ ] Implementar seletor de jogadas por nível de dificuldade:
+- [x] Implementar `BackgammonAI` (`RefCounted` puro) com função avaliadora heurística (corrida/pips, *blots*, âncoras, primes, peças na barra e bear-off), estruturada para evoluir futuramente para pesos estilo PubEval.
+- [x] Implementar seletor de jogadas por nível de dificuldade:
   - **Fácil:** escolhe aleatoriamente entre jogadas medianas/inferiores.
   - **Médio:** escolhe aleatoriamente entre as top 3 jogadas.
   - **Difícil:** escolhe estritamente a melhor jogada avaliada.
-- [ ] Criar testes automatizados garantindo 100% de jogadas legais, simulação IA vs IA sem travamentos e latência adequada para mobile.
+- [x] Criar testes automatizados garantindo 100% de jogadas legais, simulação IA vs IA sem travamentos e latência adequada para mobile.
 
 ### Etapa 5 — Interface Mobile do Gamão & Componentes Compartilhados (`shared/`)
 - [ ] Extrair componentes reutilizáveis opt-in em `shared/` (`shared/dice/` para dados roláveis e `shared/board/` para helpers de *Tap-to-Move* e *Tween*).
