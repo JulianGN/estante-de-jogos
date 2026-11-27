@@ -62,8 +62,10 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
   - Animações `Tween` para movimentação de peças (essencial para acompanhar o turno da IA) e rolagem de dados.
   - Contador de Pips exibido no `extra_slot` do `BaseGameHUD`.
 
-### Etapa 6 — Persistência Final, Polimento e Release v1.0
-- [ ] Conectar estatísticas completas de Gamão (Simples, Gammon, Backgammon, sequências de vitórias) ao `SaveManager` e exibir resumo na Estante.
+### Etapa 6 — Ranking Local, Polimento Final e Release v1.0
+- [ ] Implementar **Ranking Local por jogo** no Hub (`core/ui/`):
+  - Tela/painel dedicado acessível a partir da Estante exibindo, para cada jogo registrado no catálogo, o placar de **Vitórias**, **Empates** e **Derrotas** (`V / E / D`), total de partidas, aproveitamento (%), melhor sequência e vitórias especiais (Simples, Gammon, Backgammon) + resumo por dificuldade da IA.
+  - Exibir resumo rápido de `V / E / D` diretamente nos cards da Estante (`GameCard`) e oferecer opção de zerar placar com confirmação.
 - [ ] Adicionar efeitos sonoros sintetizados/leves via `AudioController` respeitando configuração global de mute.
 - [ ] Revisar ergonomia visual e responsividade em diferentes proporções Portrait.
 - [ ] Auditar novamente o APK v1.0 quanto ao **Princípio de Mínima Permissão** e gerar build final validada.
