@@ -35,8 +35,8 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [ ] Instalar e validar resolução, toque, botão Voltar do Android e persistência em dispositivo real/emulador via `adb install`.
 
 ### Etapa 3 — Motor Lógico Puro do Gamão
-- [ ] Implementar `BackgammonTypes`, `BackgammonMove` e `BackgammonState` (`RefCounted` puro, `clone()`, contagem de Pips, invariante de 15 peças/lado).
-- [ ] Implementar `BackgammonRules` com todas as regras oficiais:
+- [x] Implementar `BackgammonTypes`, `BackgammonMove` e `BackgammonState` (`RefCounted` puro, `clone()`, contagem de Pips, invariante de 15 peças/lado).
+- [x] Implementar `BackgammonRules` com todas as regras oficiais:
   - Saída obrigatória da barra antes de outros movimentos.
   - Bloqueio em casas com 2+ peças adversárias e captura de *blot* (peça isolada).
   - Suporte completo a duplas (4 movimentos).
@@ -44,7 +44,7 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
   - Obrigatoriedade de maximizar dados jogados e usar o dado maior quando apenas um for possível.
   - `get_all_legal_turn_sequences(state, dice)` retornando todas as sequências válidas.
   - Detecção de fim de partida: Vitória Simples (1x), Gammon (2x) e Backgammon (3x).
-- [ ] Criar suíte exaustiva de testes unitários para casos de borda na CLI headless.
+- [x] Criar suíte exaustiva de testes unitários para casos de borda na CLI headless.
 
 ### Etapa 4 — Inteligência Artificial Offline
 - [ ] Implementar `BackgammonAI` (`RefCounted` puro) com função avaliadora heurística (corrida/pips, *blots*, âncoras, primes, peças na barra e bear-off), estruturada para evoluir futuramente para pesos estilo PubEval.
