@@ -11,6 +11,7 @@ enum TurnPhase {
 }
 
 const MAX_AUTO_TURNS: int = 300
+const ICON_FAST_FORWARD: Texture2D = preload("res://core/assets/icons/icon_fast_forward.svg")
 
 var _state: BackgammonState = BackgammonState.create_initial()
 var _phase: TurnPhase = TurnPhase.WAITING_FOR_ROLL
@@ -24,11 +25,10 @@ var _match_started_msec: int = 0
 var _session_token: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _pips_label: Label
+var _auto_button: Button
+var _roll_pulse_tween: Tween
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
-@onready var _turn_chip: ColorRect = %TurnChip
-@onready var _turn_status_label: Label = %TurnStatusLabel
-@onready var _auto_button: Button = %AutoButton
 @onready var _board: BackgammonBoard = %BackgammonBoard
 @onready var _dice_tray: DiceTray = %DiceTray
 @onready var _undo_button: Button = %UndoButton
@@ -38,7 +38,7 @@ var _pips_label: Label
 
 func _ready() -> void:
 	_rng.randomize()
-	_setup_pips_hud()
+	_setup_hud_extras()
 
 	var e1: Error = _hud.exit_confirmed.connect(_on_hud_exit_confirmed)
 	var e2: Error = _hud.replay_requested.connect(_on_hud_replay_requested)
@@ -57,6 +57,7 @@ func _exit_tree() -> void:
 	_session_token += 1
 	_auto_play = false
 	_auto_loop_running = false
+	_stop_roll_pulse()
 
 
 func setup_session(config: GameSessionConfig) -> void:
@@ -73,9 +74,13 @@ func handle_back_request() -> bool:
 
 func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
+	if not enabled:
+		_stop_roll_pulse()
 	if is_node_ready():
 		_board.animations_enabled = enabled
 		_dice_tray.animations_enabled = enabled
+		if enabled:
+			_sync_roll_pulse()
 
 
 func set_rng_seed(seed_value: int) -> void:
@@ -96,13 +101,14 @@ func load_state_for_testing(custom_state: BackgammonState) -> void:
 	if is_node_ready():
 		_hud.hide_overlays()
 		_board.render_state(_state)
-		_refresh_turn_ui("Toque em Rolar Dados")
+		_refresh_turn_ui()
 
 
 func set_auto_play(enabled: bool) -> void:
 	if _phase == TurnPhase.GAME_OVER and enabled:
 		return
 	_auto_play = enabled
+	_configure_hud_header()
 	_refresh_buttons()
 	if _auto_play and not _auto_loop_running and _can_start_auto_immediately():
 		_run_auto_loop()
@@ -115,6 +121,14 @@ func toggle_auto_play() -> void:
 
 func is_auto_play_enabled() -> bool:
 	return _auto_play
+
+
+func is_roll_prompt_active() -> bool:
+	return _should_pulse_roll()
+
+
+func get_auto_button() -> Button:
+	return _auto_button
 
 
 func trigger_roll(forced_dice: PackedInt32Array = PackedInt32Array()) -> void:
@@ -166,7 +180,7 @@ func undo_last_move() -> void:
 		BackgammonTypes.BAR_POINT if _state.get_bar(_state.current_turn) > 0 else -99
 	)
 	_board.render_state(_state)
-	_refresh_turn_ui("%s — selecione a jogada" % _active_player_name())
+	_refresh_turn_ui()
 
 
 func confirm_turn() -> void:
@@ -197,18 +211,32 @@ func get_pips_text() -> String:
 	return _pips_label.text
 
 
-func _setup_pips_hud() -> void:
+func _setup_hud_extras() -> void:
 	_pips_label = Label.new()
 	_pips_label.name = "PipsLabel"
-	_pips_label.add_theme_font_size_override("font_size", 24)
+	_pips_label.add_theme_font_size_override("font_size", 22)
 	_pips_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.81, 1.0))
 	_hud.get_extra_slot().add_child(_pips_label)
+
+	_auto_button = Button.new()
+	_auto_button.name = "AutoButton"
+	_auto_button.custom_minimum_size = Vector2(76, 76)
+	_auto_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_auto_button.theme_type_variation = &"IconButton"
+	_auto_button.toggle_mode = true
+	_auto_button.text = ""
+	_auto_button.icon = ICON_FAST_FORWARD
+	_auto_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_auto_button.expand_icon = true
+	_auto_button.tooltip_text = "Ativar avanço automático"
+	_hud.get_extra_slot().add_child(_auto_button)
 
 
 func _start_new_match() -> void:
 	_session_token += 1
 	_auto_play = false
 	_auto_loop_running = false
+	_stop_roll_pulse()
 	_match_started_msec = Time.get_ticks_msec()
 	_state = BackgammonState.create_initial(BackgammonTypes.Player.PLAYER_ONE)
 	_turn_dice = PackedInt32Array()
@@ -227,10 +255,24 @@ func _start_new_match() -> void:
 
 
 func _configure_hud_header() -> void:
+	if _hud == null:
+		return
 	var mode: CoreTypes.GameMode = _current_mode()
 	var subtitle: String = CoreTypes.game_mode_label(mode)
 	if mode == CoreTypes.GameMode.VS_AI:
 		subtitle = "%s • %s" % [subtitle, CoreTypes.difficulty_label(_current_difficulty())]
+		if _auto_play:
+			subtitle = "%s • Auto" % subtitle
+		elif _state.current_turn == BackgammonTypes.Player.PLAYER_TWO:
+			subtitle = "%s • IA" % subtitle
+	else:
+		if _auto_play:
+			subtitle = "%s • Auto" % subtitle
+		else:
+			var turn_label: String = (
+				"Brancas" if _state.current_turn == BackgammonTypes.Player.PLAYER_ONE else "Pretas"
+			)
+			subtitle = "%s • %s" % [subtitle, turn_label]
 	_hud.configure_header("Gamão", subtitle)
 
 
@@ -246,18 +288,20 @@ func _begin_turn_for_current_player() -> void:
 	_dice_tray.clear_dice()
 
 	if _auto_play:
+		_configure_hud_header()
+		_refresh_buttons()
 		if not _auto_loop_running:
 			_run_auto_loop()
 		return
 
 	if _is_ai_turn():
 		_phase = TurnPhase.AI_THINKING
-		_refresh_turn_ui("IA pensando...")
+		_refresh_turn_ui()
 		_run_ai_turn()
 		return
 
 	_phase = TurnPhase.WAITING_FOR_ROLL
-	_refresh_turn_ui("%s — toque em Rolar Dados" % _active_player_name())
+	_refresh_turn_ui()
 
 
 func _run_roll_and_start_turn(forced_dice: PackedInt32Array) -> void:
@@ -271,7 +315,10 @@ func _run_roll_and_start_turn(forced_dice: PackedInt32Array) -> void:
 	_turn_dice = BackgammonRules.expand_dice(raw_roll[0], raw_roll[1])
 	_state.remaining_dice = _turn_dice.duplicate()
 
-	_refresh_turn_ui("%s rolou %d e %d" % [_active_player_name(), raw_roll[0], raw_roll[1]])
+	_configure_hud_header()
+	_update_pips_label()
+	_refresh_board_highlights()
+	_refresh_buttons()
 	_dice_tray.set_dice(_turn_dice, _state.remaining_dice, _animations_enabled, _active_die_tint())
 
 	if _animations_enabled and is_inside_tree():
@@ -283,12 +330,6 @@ func _run_roll_and_start_turn(forced_dice: PackedInt32Array) -> void:
 		_state, _state.remaining_dice
 	)
 	if first_moves.is_empty():
-		_refresh_turn_ui(
-			(
-				"%s rolou %d-%d — sem jogadas possíveis"
-				% [_active_player_name(), raw_roll[0], raw_roll[1]]
-			)
-		)
 		if _animations_enabled and is_inside_tree():
 			await get_tree().create_timer(0.85).timeout
 			if not _is_session_alive(token):
@@ -301,7 +342,7 @@ func _run_roll_and_start_turn(forced_dice: PackedInt32Array) -> void:
 	_phase = TurnPhase.PLAYER_MOVING
 	if _state.get_bar(_state.current_turn) > 0:
 		_selected_origin = BackgammonTypes.BAR_POINT
-	_refresh_turn_ui("%s — toque em uma peça destacada" % _active_player_name())
+	_refresh_turn_ui()
 	if _auto_play and not _auto_loop_running:
 		_run_auto_loop()
 
@@ -340,7 +381,7 @@ func _execute_human_move(move: BackgammonMove) -> void:
 	)
 	if next_moves.is_empty():
 		_phase = TurnPhase.WAITING_CONFIRM
-		_refresh_turn_ui("%s — toque em Confirmar para encerrar o turno" % _active_player_name())
+		_refresh_turn_ui()
 		if _auto_play and not _auto_loop_running:
 			_run_auto_loop()
 		return
@@ -348,7 +389,7 @@ func _execute_human_move(move: BackgammonMove) -> void:
 	_phase = TurnPhase.PLAYER_MOVING
 	if _state.get_bar(_state.current_turn) > 0:
 		_selected_origin = BackgammonTypes.BAR_POINT
-	_refresh_turn_ui("%s — escolha o próximo movimento" % _active_player_name())
+	_refresh_turn_ui()
 	if _auto_play and not _auto_loop_running:
 		_run_auto_loop()
 
@@ -360,8 +401,11 @@ func _run_ai_turn() -> void:
 	_state.remaining_dice = _turn_dice.duplicate()
 
 	_play_sfx(AudioControllerService.SfxId.DICE_ROLL)
+	_configure_hud_header()
+	_update_pips_label()
+	_refresh_board_highlights()
+	_refresh_buttons()
 	_dice_tray.set_dice(_turn_dice, _state.remaining_dice, _animations_enabled, _active_die_tint())
-	_refresh_turn_ui("IA rolou %d e %d" % [raw_roll[0], raw_roll[1]])
 
 	if _animations_enabled and is_inside_tree():
 		await get_tree().create_timer(0.45).timeout
@@ -372,7 +416,6 @@ func _run_ai_turn() -> void:
 		_state, raw_roll, _current_difficulty(), _rng
 	)
 	if chosen_seq == null or chosen_seq.moves.is_empty():
-		_refresh_turn_ui("IA rolou %d-%d — sem jogadas possíveis" % [raw_roll[0], raw_roll[1]])
 		if _animations_enabled and is_inside_tree():
 			await get_tree().create_timer(0.75).timeout
 			if not _is_session_alive(token):
@@ -443,20 +486,18 @@ func _run_auto_loop() -> void:
 		var chosen_seq: BackgammonTurnSequence
 		if not _state.remaining_dice.is_empty():
 			chosen_seq = _choose_best_remaining_sequence()
-			_refresh_turn_ui("Avanço automático — %s" % _active_player_name())
+			_refresh_turn_ui()
 		else:
 			var raw_roll: PackedInt32Array = BackgammonRules.roll_dice(_rng)
 			_turn_dice = BackgammonRules.expand_dice(raw_roll[0], raw_roll[1])
 			_state.remaining_dice = _turn_dice.duplicate()
 			_play_sfx(AudioControllerService.SfxId.DICE_ROLL)
+			_configure_hud_header()
+			_update_pips_label()
+			_refresh_board_highlights()
+			_refresh_buttons()
 			_dice_tray.set_dice(
 				_turn_dice, _state.remaining_dice, _animations_enabled, _active_die_tint()
-			)
-			_refresh_turn_ui(
-				(
-					"Avanço automático — %s rolou %d e %d"
-					% [_active_player_name(), raw_roll[0], raw_roll[1]]
-				)
 			)
 			if _animations_enabled and is_inside_tree():
 				await get_tree().create_timer(0.16).timeout
@@ -580,18 +621,13 @@ func _finish_match() -> void:
 			},
 		)
 	)
-	_refresh_turn_ui("Fim de partida — %s (%s)" % [winner_label, label])
+	_refresh_turn_ui()
 	game_finished.emit(result)
 	_hud.show_result_dialog(result)
 
 
-func _refresh_turn_ui(status_text: String) -> void:
-	_turn_status_label.text = status_text
-	_turn_chip.color = (
-		BackgammonBoard.COLOR_P1_FILL
-		if _state.current_turn == BackgammonTypes.Player.PLAYER_ONE
-		else BackgammonBoard.COLOR_P2_FILL
-	)
+func _refresh_turn_ui() -> void:
+	_configure_hud_header()
 	_update_pips_label()
 	if not _turn_dice.is_empty():
 		_dice_tray.set_dice(_turn_dice, _state.remaining_dice, false, _active_die_tint())
@@ -637,11 +673,17 @@ func _refresh_board_highlights() -> void:
 func _refresh_buttons() -> void:
 	if not is_node_ready():
 		return
-	_auto_button.disabled = (_phase == TurnPhase.GAME_OVER)
-	_auto_button.text = "Auto: ON" if _auto_play else "Auto: OFF"
-	_auto_button.modulate = (
-		Color(1.0, 0.86, 0.56, 1.0) if _auto_play else Color(1.0, 1.0, 1.0, 1.0)
-	)
+	if _auto_button != null:
+		_auto_button.disabled = (_phase == TurnPhase.GAME_OVER)
+		_auto_button.text = ""
+		_auto_button.theme_type_variation = &"PrimaryIconButton" if _auto_play else &"IconButton"
+		_auto_button.set_pressed_no_signal(_auto_play)
+		_auto_button.modulate = (
+			Color(1.0, 0.94, 0.78, 1.0) if _auto_play else Color(1.0, 1.0, 1.0, 1.0)
+		)
+		_auto_button.tooltip_text = (
+			"Pausar avanço automático" if _auto_play else "Ativar avanço automático"
+		)
 	_roll_button.disabled = (_phase != TurnPhase.WAITING_FOR_ROLL) or _auto_play
 	_confirm_button.disabled = (_phase != TurnPhase.WAITING_CONFIRM) or _auto_play
 	_undo_button.disabled = (
@@ -649,6 +691,55 @@ func _refresh_buttons() -> void:
 		or _turn_undo_stack.is_empty()
 		or (_phase != TurnPhase.PLAYER_MOVING and _phase != TurnPhase.WAITING_CONFIRM)
 	)
+	_sync_roll_pulse()
+
+
+func _should_pulse_roll() -> bool:
+	return _phase == TurnPhase.WAITING_FOR_ROLL and not _auto_play
+
+
+func _sync_roll_pulse() -> void:
+	if not _should_pulse_roll() or not _animations_enabled or not is_inside_tree():
+		_stop_roll_pulse()
+		return
+	if _roll_pulse_tween != null and _roll_pulse_tween.is_valid():
+		return
+	_roll_pulse_tween = create_tween()
+	var looped: Tween = _roll_pulse_tween.set_loops()
+	var bright_tw: PropertyTweener = (
+		looped
+		. tween_property(
+			_roll_button,
+			"modulate",
+			Color(1.22, 1.13, 0.94, 1.0),
+			0.7,
+		)
+	)
+	if bright_tw != null:
+		_consume_tweener(bright_tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT))
+	var dim_tw: PropertyTweener = (
+		looped
+		. tween_property(
+			_roll_button,
+			"modulate",
+			Color(0.92, 0.88, 0.82, 1.0),
+			0.7,
+		)
+	)
+	if dim_tw != null:
+		_consume_tweener(dim_tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT))
+
+
+func _stop_roll_pulse() -> void:
+	if _roll_pulse_tween != null and _roll_pulse_tween.is_valid():
+		_roll_pulse_tween.kill()
+	_roll_pulse_tween = null
+	if is_node_ready() and _roll_button != null:
+		_roll_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+
+func _consume_tweener(_tw: Tweener) -> void:
+	pass
 
 
 func _update_pips_label() -> void:
@@ -709,10 +800,6 @@ func _is_ai_turn() -> bool:
 	)
 
 
-func _active_player_name() -> String:
-	return _player_display_name(_state.current_turn)
-
-
 func _player_display_name(player: BackgammonTypes.Player) -> String:
 	if _current_mode() == CoreTypes.GameMode.LOCAL_TWO_PLAYERS:
 		return (
@@ -720,7 +807,7 @@ func _player_display_name(player: BackgammonTypes.Player) -> String:
 			if player == BackgammonTypes.Player.PLAYER_ONE
 			else "Jogador 2 (Pretas)"
 		)
-	return "Sua vez" if player == BackgammonTypes.Player.PLAYER_ONE else "IA"
+	return "Você" if player == BackgammonTypes.Player.PLAYER_ONE else "IA"
 
 
 func _active_die_tint() -> Color:
@@ -743,6 +830,7 @@ func _on_hud_exit_confirmed() -> void:
 	_session_token += 1
 	_auto_play = false
 	_auto_loop_running = false
+	_stop_roll_pulse()
 	exit_requested.emit()
 
 

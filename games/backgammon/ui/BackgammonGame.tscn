@@ -54,36 +54,6 @@ theme_override_constants/margin_bottom = 24
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TurnPanel" type="PanelContainer" parent="MainMargin/Layout"]
-layout_mode = 2
-
-[node name="TurnRow" type="HBoxContainer" parent="MainMargin/Layout/TurnPanel"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="TurnChip" type="ColorRect" parent="MainMargin/Layout/TurnPanel/TurnRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-size_flags_vertical = 4
-color = Color(0.95, 0.9, 0.81, 1)
-
-[node name="TurnStatusLabel" type="Label" parent="MainMargin/Layout/TurnPanel/TurnRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.96, 0.92, 0.85, 1)
-theme_override_font_sizes/font_size = 26
-text = "Sua vez — toque em Rolar Dados"
-autowrap_mode = 3
-
-[node name="AutoButton" type="Button" parent="MainMargin/Layout/TurnPanel/TurnRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 68)
-layout_mode = 2
-size_flags_vertical = 4
-text = "Auto: OFF"
-
 [node name="BackgammonBoard" parent="MainMargin/Layout" instance=ExtResource("4_board")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(640, 680)

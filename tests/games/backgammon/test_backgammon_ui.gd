@@ -49,9 +49,27 @@ func test_tap_to_move_undo_confirm_and_ai_turn() -> void:
 
 	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.WAITING_FOR_ROLL)
 	assert_contains(game.get_pips_text(), "167")
+	assert_null(
+		game.find_child("TurnPanel", true, false),
+		"Barra superior de status do turno deve ter sido removida.",
+	)
+	assert_null(
+		game.find_child("TurnStatusLabel", true, false),
+		"TurnStatusLabel não deve mais existir.",
+	)
+	assert_true(game.is_roll_prompt_active(), "Rolar Dados deve estar em estado pulsante.")
+
+	var auto_btn: Button = game.get_auto_button()
+	assert_not_null(auto_btn)
+	assert_eq(auto_btn.text, "", "Botão Auto deve exibir apenas ícone.")
+	assert_not_null(auto_btn.icon)
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	assert_not_null(hud)
+	assert_true(auto_btn.get_parent() == hud.get_extra_slot())
 
 	game.trigger_roll(PackedInt32Array([3, 1]))
 	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.PLAYER_MOVING)
+	assert_false(game.is_roll_prompt_active(), "Pulso de Rolar Dados deve parar após rolar.")
 
 	# Move 7 -> 4 e desfaz
 	game.handle_point_tap(7)
@@ -77,6 +95,11 @@ func test_tap_to_move_undo_confirm_and_ai_turn() -> void:
 	assert_true(game.get_state().is_valid())
 	assert_eq(game.get_state().current_turn, BackgammonTypes.Player.PLAYER_ONE)
 	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.WAITING_FOR_ROLL)
+
+	game.set_animations_enabled(true)
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.WAITING_FOR_ROLL)
+	await scene_tree.process_frame
+	game.set_animations_enabled(false)
 
 	scene_tree.root.remove_child(game)
 	game.free()

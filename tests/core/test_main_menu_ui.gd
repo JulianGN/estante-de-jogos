@@ -92,8 +92,12 @@ func test_about_modal_and_optional_game_descriptions() -> void:
 	assert_not_null(info_btn)
 	assert_eq(play_btn.text, "", "Botão Jogar do card deve usar apenas ícone.")
 	assert_not_null(play_btn.icon)
-	assert_eq(info_btn.text, "", "Botão de descrição do card deve usar apenas ícone.")
-	assert_not_null(info_btn.icon)
+	assert_true(play_btn.custom_minimum_size.y >= 110.0, "Botão Jogar deve ser maior.")
+	assert_eq(info_btn.text, "", "Área de toque de detalhes não deve ter texto próprio.")
+	assert_null(
+		first_card.find_child("AccentStripe", true, false),
+		"Borda laranja à esquerda deve ter sido removida.",
+	)
 	assert_null(
 		first_card.find_child("CoverStage", true, false),
 		"Capa do card deve ficar direta no painel principal sem bloco escuro atrás.",
@@ -101,18 +105,33 @@ func test_about_modal_and_optional_game_descriptions() -> void:
 	assert_eq(
 		info_btn.theme_type_variation,
 		&"GhostIconButton",
-		"Botão de descrição deve usar estilo discreto sem fundo.",
+		"Área de informações deve usar estilo discreto sem fundo.",
 	)
 
-	first_card.toggle_description()
+	var desc_panel: Control = first_card.find_child("DescriptionPanel", true, false) as Control
+	var modes_lbl: Label = first_card.find_child("ModesLabel", true, false) as Label
+	var stats_lbl: Label = first_card.find_child("StatsLabel", true, false) as Label
+	assert_not_null(desc_panel)
+	assert_not_null(modes_lbl)
+	assert_not_null(stats_lbl)
+	assert_true(desc_panel.is_ancestor_of(modes_lbl))
+	assert_true(desc_panel.is_ancestor_of(stats_lbl))
+	assert_false(desc_panel.visible)
+
+	info_btn.pressed.emit()
+	await scene_tree.process_frame
 	assert_true(first_card.is_description_visible())
-	first_card.toggle_description()
+	assert_false(
+		menu.is_modal_open(),
+		"Tocar na imagem/texto deve abrir detalhes e não iniciar partida.",
+	)
+	info_btn.pressed.emit()
+	await scene_tree.process_frame
 	assert_false(first_card.is_description_visible())
 
-	var metadata: GameMetadata = first_card.get_metadata()
-	assert_not_null(metadata)
-	menu.open_launch_modal(metadata)
-	assert_true(menu.is_modal_open())
+	play_btn.pressed.emit()
+	await scene_tree.process_frame
+	assert_true(menu.is_modal_open(), "Botão Jogar deve abrir o modal da partida.")
 	assert_false(
 		menu.is_modal_description_visible(),
 		"Descrição no modal de partida também deve iniciar opcional/oculta.",
