@@ -1,0 +1,191 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/ui/components/AboutModal.gd" id="1_script"]
+[ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://core/assets/app_icon.svg" id="3_app_icon"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_trophy.svg" id="4_trophy"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_sound_on.svg" id="5_sound"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_info.svg" id="6_info"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_play.svg" id="7_play"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_legend"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.14, 0.095, 0.065, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.25, 0.17, 0.9)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="AboutModal" type="ColorRect"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.86)
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 48
+
+[node name="AboutCard" type="PanelContainer" parent="Margin"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="Margin/AboutCard"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="AppIconRect" type="TextureRect" parent="Margin/AboutCard/Column"]
+custom_minimum_size = Vector2(144, 144)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("3_app_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AboutTitleLabel" type="Label" parent="Margin/AboutCard/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 42
+text = "Estante de Jogos"
+horizontal_alignment = 1
+
+[node name="AboutSubtitleLabel" type="Label" parent="Margin/AboutCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 26
+text = "Jogos clássicos em um só lugar"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="VersionLabel" type="Label" parent="Margin/AboutCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.72, 0.61, 1)
+theme_override_font_sizes/font_size = 22
+text = "Versão 1.0.0"
+horizontal_alignment = 1
+
+[node name="Divider" type="ColorRect" parent="Margin/AboutCard/Column"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+color = Color(0.45, 0.31, 0.19, 0.85)
+
+[node name="AboutBodyLabel" type="Label" parent="Margin/AboutCard/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
+theme_override_font_sizes/font_size = 24
+text = "Coleção modular de jogos de tabuleiro clássicos. Funciona 100% offline, sem anúncios, sem permissões extras e com histórico salvo apenas no seu aparelho."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LegendPanel" type="PanelContainer" parent="Margin/AboutCard/Column"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_legend")
+
+[node name="LegendColumn" type="VBoxContainer" parent="Margin/AboutCard/Column/LegendPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LegendHeader" type="Label" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 22
+text = "Guia rápido dos ícones"
+
+[node name="TrophyRow" type="HBoxContainer" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/TrophyRow"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("4_trophy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/TrophyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Ranking local"
+
+[node name="SoundRow" type="HBoxContainer" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/SoundRow"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("5_sound")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/SoundRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Ligar ou silenciar sons"
+
+[node name="InfoRow" type="HBoxContainer" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/InfoRow"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("6_info")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/InfoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Descrição do jogo / Sobre"
+
+[node name="PlayRow" type="HBoxContainer" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/PlayRow"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("7_play")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Margin/AboutCard/Column/LegendPanel/LegendColumn/PlayRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Configurar e jogar"
+
+[node name="CloseAboutButton" type="Button" parent="Margin/AboutCard/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Fechar"

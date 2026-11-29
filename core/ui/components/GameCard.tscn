@@ -1,92 +1,153 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://core/ui/components/GameCard.gd" id="1_script"]
 [ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_info.svg" id="3_info"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_play.svg" id="4_play"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cover_stage"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 20.0
+bg_color = Color(0.13, 0.085, 0.055, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.25, 0.17, 0.9)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_description_box"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.15, 0.1, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.25, 0.17, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
 
 [node name="GameCard" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 320)
+custom_minimum_size = Vector2(0, 360)
 size_flags_horizontal = 3
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
-[node name="MainRow" type="HBoxContainer" parent="."]
+[node name="CardColumn" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="AccentStripe" type="ColorRect" parent="MainRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(12, 0)
-layout_mode = 2
-color = Color(0.76, 0.44, 0.18, 1)
-
-[node name="ContentColumn" type="VBoxContainer" parent="MainRow"]
-layout_mode = 2
-size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="HeaderRow" type="HBoxContainer" parent="MainRow/ContentColumn"]
+[node name="CoverStage" type="PanelContainer" parent="CardColumn"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_styles/panel = SubResource("StyleBoxFlat_cover_stage")
 
-[node name="IconRect" type="TextureRect" parent="MainRow/ContentColumn/HeaderRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 128)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="TitleBlock" type="VBoxContainer" parent="MainRow/ContentColumn/HeaderRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_constants/separation = 6
-
-[node name="CategoryLabel" type="Label" parent="MainRow/ContentColumn/HeaderRow/TitleBlock"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
-theme_override_font_sizes/font_size = 22
-text = "TABULEIRO"
-
-[node name="TitleLabel" type="Label" parent="MainRow/ContentColumn/HeaderRow/TitleBlock"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.92, 0.85, 1)
-theme_override_font_sizes/font_size = 40
-text = "Nome do Jogo"
-
-[node name="ModesLabel" type="Label" parent="MainRow/ContentColumn/HeaderRow/TitleBlock"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.72, 0.61, 1)
-theme_override_font_sizes/font_size = 22
-text = "Modos: Contra IA"
-autowrap_mode = 3
-
-[node name="DescriptionLabel" type="Label" parent="MainRow/ContentColumn"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
-theme_override_font_sizes/font_size = 26
-text = "Descrição do jogo clássico."
-autowrap_mode = 3
-
-[node name="FooterRow" type="VBoxContainer" parent="MainRow/ContentColumn"]
+[node name="CoverContent" type="VBoxContainer" parent="CardColumn/CoverStage"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="StatsLabel" type="Label" parent="MainRow/ContentColumn/FooterRow"]
+[node name="AccentStripe" type="ColorRect" parent="CardColumn/CoverStage/CoverContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+color = Color(0.76, 0.44, 0.18, 1)
+
+[node name="IconRect" type="TextureRect" parent="CardColumn/CoverStage/CoverContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 240)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoActionRow" type="HBoxContainer" parent="CardColumn"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="IdentityColumn" type="VBoxContainer" parent="CardColumn/InfoActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="CategoryLabel" type="Label" parent="CardColumn/InfoActionRow/IdentityColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 20
+text = "TABULEIRO"
+
+[node name="TitleLabel" type="Label" parent="CardColumn/InfoActionRow/IdentityColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 38
+text = "Nome do Jogo"
+
+[node name="ModesLabel" type="Label" parent="CardColumn/InfoActionRow/IdentityColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.72, 0.61, 1)
+theme_override_font_sizes/font_size = 21
+text = "Contra IA • 2 Jogadores"
+autowrap_mode = 3
+
+[node name="StatsLabel" type="Label" parent="CardColumn/InfoActionRow/IdentityColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.61, 0.76, 0.55, 1)
-theme_override_font_sizes/font_size = 24
-text = "Nenhuma partida registrada ainda"
+theme_override_font_sizes/font_size = 21
+text = "0V • 0E • 0D"
 autowrap_mode = 3
 
-[node name="PlayButton" type="Button" parent="MainRow/ContentColumn/FooterRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
+[node name="CardActions" type="HBoxContainer" parent="CardColumn/InfoActionRow"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"PrimaryButton"
-text = "Jogar"
+size_flags_vertical = 4
+theme_override_constants/separation = 12
+
+[node name="InfoButton" type="Button" parent="CardColumn/InfoActionRow/CardActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Ver descrição do jogo"
+theme_type_variation = &"IconButton"
+toggle_mode = true
+icon = ExtResource("3_info")
+icon_alignment = 1
+expand_icon = true
+
+[node name="PlayButton" type="Button" parent="CardColumn/InfoActionRow/CardActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 88)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Jogar"
+theme_type_variation = &"PrimaryIconButton"
+icon = ExtResource("4_play")
+icon_alignment = 1
+expand_icon = true
+
+[node name="DescriptionPanel" type="PanelContainer" parent="CardColumn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_description_box")
+
+[node name="DescriptionLabel" type="Label" parent="CardColumn/DescriptionPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
+theme_override_font_sizes/font_size = 24
+text = "Descrição do jogo clássico."
+autowrap_mode = 3

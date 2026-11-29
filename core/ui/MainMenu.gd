@@ -4,6 +4,8 @@ extends Control
 signal launch_requested(metadata: GameMetadata, config: GameSessionConfig)
 
 const GAME_CARD_SCENE: PackedScene = preload("res://core/ui/components/GameCard.tscn")
+const ICON_SOUND_ON: Texture2D = preload("res://core/assets/icons/icon_sound_on.svg")
+const ICON_SOUND_OFF: Texture2D = preload("res://core/assets/icons/icon_sound_off.svg")
 
 var _catalog_dir: String = GameCatalog.DEFAULT_CATALOG_DIR
 var _save_manager: SaveManagerService
@@ -16,10 +18,12 @@ var _difficulty_buttons: Dictionary = {}
 
 @onready var _ranking_button: Button = %RankingButton
 @onready var _sfx_toggle_button: Button = %SfxToggleButton
+@onready var _about_button: Button = %AboutButton
 @onready var _games_list: VBoxContainer = %GamesList
 @onready var _empty_state_label: Label = %EmptyStateLabel
 @onready var _mode_modal_overlay: ColorRect = %ModeModalOverlay
 @onready var _modal_title_label: Label = %ModalTitleLabel
+@onready var _modal_info_button: Button = %ModalInfoButton
 @onready var _modal_description_label: Label = %ModalDescriptionLabel
 @onready var _modal_stats_label: Label = %ModalStatsLabel
 @onready var _mode_buttons_box: HBoxContainer = %ModeButtonsBox
@@ -28,15 +32,26 @@ var _difficulty_buttons: Dictionary = {}
 @onready var _cancel_modal_button: Button = %CancelModalButton
 @onready var _start_match_button: Button = %StartMatchButton
 @onready var _ranking_modal: LocalRankingModal = %LocalRankingModal
+@onready var _about_modal: AboutModal = %AboutModal
 
 
 func _ready() -> void:
 	var rnk_err: Error = _ranking_button.pressed.connect(open_ranking_modal)
 	var sfx_err: Error = _sfx_toggle_button.pressed.connect(_on_sfx_toggle_pressed)
+	var abt_err: Error = _about_button.pressed.connect(open_about_modal)
+	var minfo_err: Error = _modal_info_button.pressed.connect(toggle_modal_description)
 	var cancel_err: Error = _cancel_modal_button.pressed.connect(_close_modal)
 	var start_err: Error = _start_match_button.pressed.connect(confirm_launch)
 	var changed_err: Error = _ranking_modal.stats_changed.connect(reload_catalog)
-	if rnk_err != OK or sfx_err != OK or cancel_err != OK or start_err != OK or changed_err != OK:
+	if (
+		rnk_err != OK
+		or sfx_err != OK
+		or abt_err != OK
+		or minfo_err != OK
+		or cancel_err != OK
+		or start_err != OK
+		or changed_err != OK
+	):
 		push_warning("MainMenu: falha ao conectar botões.")
 
 	_mode_modal_overlay.visible = false
@@ -82,11 +97,26 @@ func get_loaded_metadata() -> Array[GameMetadata]:
 	return _loaded_metadata.duplicate()
 
 
+func get_game_cards() -> Array[GameCard]:
+	var cards: Array[GameCard] = []
+	if not is_node_ready() or _games_list == null:
+		return cards
+	for child in _games_list.get_children():
+		if child is GameCard:
+			cards.append(child as GameCard)
+	return cards
+
+
 func open_launch_modal(metadata: GameMetadata) -> void:
 	if metadata == null or not metadata.is_valid():
 		return
 
 	_play_ui_click()
+	if _ranking_modal != null and _ranking_modal.is_open():
+		_ranking_modal.close_ranking()
+	if _about_modal != null and _about_modal.is_open():
+		_about_modal.close_about()
+
 	_selected_metadata = metadata
 	var supported_modes: Array[CoreTypes.GameMode] = metadata.get_supported_modes()
 	_selected_mode = supported_modes[0]
@@ -97,11 +127,24 @@ func open_launch_modal(metadata: GameMetadata) -> void:
 
 	_modal_title_label.text = metadata.title
 	_modal_description_label.text = metadata.description
+	_modal_info_button.visible = not metadata.description.strip_edges().is_empty()
+	_set_modal_description_visible(false)
 	_update_modal_stats(metadata.id)
 	_rebuild_mode_buttons(supported_modes)
 	_rebuild_difficulty_buttons(metadata.supported_difficulties)
 	_refresh_modal_selection_ui()
 	_mode_modal_overlay.visible = true
+
+
+func toggle_modal_description() -> void:
+	_set_modal_description_visible(not is_modal_description_visible())
+	_play_ui_click()
+
+
+func is_modal_description_visible() -> bool:
+	if not is_node_ready() or _modal_description_label == null:
+		return false
+	return _modal_description_label.visible
 
 
 func select_mode(mode: CoreTypes.GameMode) -> void:
@@ -146,6 +189,8 @@ func open_ranking_modal() -> void:
 	if not is_node_ready() or _ranking_modal == null:
 		return
 	_play_ui_click()
+	if _about_modal != null and _about_modal.is_open():
+		_about_modal.close_about()
 	_close_modal()
 	_ranking_modal.open_ranking(_loaded_metadata, _resolve_save_manager())
 
@@ -158,11 +203,31 @@ func get_ranking_modal() -> LocalRankingModal:
 	return _ranking_modal
 
 
+func open_about_modal() -> void:
+	if not is_node_ready() or _about_modal == null:
+		return
+	_play_ui_click()
+	if _ranking_modal != null and _ranking_modal.is_open():
+		_ranking_modal.close_ranking()
+	_close_modal()
+	_about_modal.open_about()
+
+
+func is_about_open() -> bool:
+	return _about_modal != null and _about_modal.is_open()
+
+
+func get_about_modal() -> AboutModal:
+	return _about_modal
+
+
 func is_modal_open() -> bool:
 	return _selected_metadata != null
 
 
 func handle_back_request() -> bool:
+	if _about_modal != null and _about_modal.handle_back_request():
+		return true
 	if _ranking_modal != null and _ranking_modal.handle_back_request():
 		return true
 	if _selected_metadata != null:
@@ -174,7 +239,23 @@ func handle_back_request() -> bool:
 func _close_modal() -> void:
 	_selected_metadata = null
 	if is_node_ready():
+		_set_modal_description_visible(false)
 		_mode_modal_overlay.visible = false
+
+
+func _set_modal_description_visible(visible_state: bool) -> void:
+	if not is_node_ready():
+		return
+	var has_text: bool = not _modal_description_label.text.strip_edges().is_empty()
+	var effective_state: bool = visible_state and has_text
+	_modal_description_label.visible = effective_state
+	_modal_info_button.set_pressed_no_signal(effective_state)
+	_modal_info_button.modulate = (
+		Color(1.0, 0.88, 0.62, 1.0) if effective_state else Color(1.0, 1.0, 1.0, 1.0)
+	)
+	_modal_info_button.tooltip_text = (
+		"Ocultar descrição" if effective_state else "Ver descrição do jogo"
+	)
 
 
 func _update_modal_stats(game_id: String) -> void:
@@ -239,17 +320,24 @@ func _refresh_modal_selection_ui() -> void:
 		btn.modulate = Color(1.0, 0.86, 0.56, 1.0) if active else Color(0.76, 0.68, 0.60, 1.0)
 
 
-func _refresh_sfx_button() -> void:
+func _is_sfx_enabled() -> bool:
 	var audio: AudioControllerService = _resolve_audio_controller()
 	if audio != null:
-		_sfx_toggle_button.text = "Som: ON" if audio.is_sfx_enabled() else "Som: OFF"
-		return
+		return audio.is_sfx_enabled()
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager != null:
-		var enabled: bool = bool(manager.get_setting("sfx_enabled", true))
-		_sfx_toggle_button.text = "Som: ON" if enabled else "Som: OFF"
-	else:
-		_sfx_toggle_button.text = "Som: ON"
+		return bool(manager.get_setting("sfx_enabled", true))
+	return true
+
+
+func _refresh_sfx_button() -> void:
+	var enabled: bool = _is_sfx_enabled()
+	_sfx_toggle_button.text = ""
+	_sfx_toggle_button.icon = ICON_SOUND_ON if enabled else ICON_SOUND_OFF
+	_sfx_toggle_button.tooltip_text = "Som ativado" if enabled else "Som desativado"
+	_sfx_toggle_button.modulate = (
+		Color(1.0, 1.0, 1.0, 1.0) if enabled else Color(0.74, 0.68, 0.62, 0.92)
+	)
 
 
 func _on_sfx_toggle_pressed() -> void:

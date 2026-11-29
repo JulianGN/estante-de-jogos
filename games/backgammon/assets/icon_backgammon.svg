@@ -1,24 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <rect x="10" y="10" width="172" height="172" rx="28" fill="#5C2D16" stroke="#D97706" stroke-width="6"/>
-  <rect x="24" y="24" width="144" height="144" rx="14" fill="#8D4925"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A2B18"/>
+      <stop offset="100%" stop-color="#27160C"/>
+    </linearGradient>
+    <linearGradient id="oakBoard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8B5733"/>
+      <stop offset="100%" stop-color="#6B4023"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Campo interno em carvalho -->
+  <rect x="24" y="24" width="208" height="208" rx="18" fill="url(#oakBoard)" stroke="#3D2212" stroke-width="3"/>
   <!-- Barra central -->
-  <rect x="91" y="24" width="10" height="144" fill="#4A210D"/>
-  <!-- Triângulos superiores -->
-  <polygon points="30,24 44,78 58,24" fill="#FDE68A"/>
-  <polygon points="60,24 74,78 88,24" fill="#1F2937"/>
-  <polygon points="104,24 118,78 132,24" fill="#FDE68A"/>
-  <polygon points="134,24 148,78 162,24" fill="#1F2937"/>
-  <!-- Triângulos inferiores -->
-  <polygon points="30,168 44,114 58,168" fill="#1F2937"/>
-  <polygon points="60,168 74,114 88,168" fill="#FDE68A"/>
-  <polygon points="104,168 118,114 132,168" fill="#1F2937"/>
-  <polygon points="134,168 148,114 162,168" fill="#FDE68A"/>
-  <!-- Peças -->
-  <circle cx="44" cy="40" r="10" fill="#F8FAFC" stroke="#475569" stroke-width="2.5"/>
-  <circle cx="74" cy="152" r="10" fill="#111827" stroke="#9CA3AF" stroke-width="2.5"/>
-  <!-- Dado -->
-  <rect x="118" y="80" width="32" height="32" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
-  <circle cx="127" cy="89" r="3" fill="#0F172A"/>
-  <circle cx="141" cy="103" r="3" fill="#0F172A"/>
-  <circle cx="134" cy="96" r="3" fill="#0F172A"/>
+  <rect x="120" y="24" width="16" height="208" fill="#321C0F"/>
+  <rect x="126" y="26" width="4" height="204" fill="#633D24" opacity="0.55"/>
+
+  <!-- Triângulos superiores (3 à esquerda, 3 à direita) -->
+  <polygon points="30,26 44,104 58,26" fill="#EFE2CA"/>
+  <polygon points="60,26 74,104 88,26" fill="#231710"/>
+  <polygon points="90,26 104,104 118,26" fill="#EFE2CA"/>
+  <polygon points="138,26 152,104 166,26" fill="#231710"/>
+  <polygon points="168,26 182,104 196,26" fill="#EFE2CA"/>
+  <polygon points="198,26 212,104 226,26" fill="#231710"/>
+
+  <!-- Triângulos inferiores (3 à esquerda, 3 à direita) -->
+  <polygon points="30,230 44,152 58,230" fill="#231710"/>
+  <polygon points="60,230 74,152 88,230" fill="#EFE2CA"/>
+  <polygon points="90,230 104,152 118,230" fill="#231710"/>
+  <polygon points="138,230 152,152 166,230" fill="#EFE2CA"/>
+  <polygon points="168,230 182,152 196,230" fill="#231710"/>
+  <polygon points="198,230 212,152 226,230" fill="#EFE2CA"/>
+
+  <!-- Peças marfim (superiores esquerda e inferiores direita) -->
+  <circle cx="44" cy="43" r="13" fill="#F5EAD8" stroke="#B79873" stroke-width="3"/>
+  <circle cx="44" cy="43" r="7" fill="none" stroke="#DFC9AA" stroke-width="1.5"/>
+  <circle cx="44" cy="70" r="13" fill="#F5EAD8" stroke="#B79873" stroke-width="3"/>
+  <circle cx="182" cy="213" r="13" fill="#F5EAD8" stroke="#B79873" stroke-width="3"/>
+  <circle cx="182" cy="186" r="13" fill="#F5EAD8" stroke="#B79873" stroke-width="3"/>
+
+  <!-- Peças ébano -->
+  <circle cx="74" cy="213" r="13" fill="#211610" stroke="#6E5341" stroke-width="3"/>
+  <circle cx="74" cy="213" r="7" fill="none" stroke="#4D392C" stroke-width="1.5"/>
+  <circle cx="74" cy="186" r="13" fill="#211610" stroke="#6E5341" stroke-width="3"/>
+  <circle cx="212" cy="43" r="13" fill="#211610" stroke="#6E5341" stroke-width="3"/>
+  <circle cx="212" cy="70" r="13" fill="#211610" stroke="#6E5341" stroke-width="3"/>
+
+  <!-- Par de dados de marfim no centro -->
+  <rect x="52" y="109" width="42" height="42" rx="9" fill="#F5EAD8" stroke="#B69977" stroke-width="2.5"/>
+  <circle cx="64" cy="121" r="3.6" fill="#24170F"/>
+  <circle cx="82" cy="121" r="3.6" fill="#24170F"/>
+  <circle cx="73" cy="130" r="3.6" fill="#24170F"/>
+  <circle cx="64" cy="139" r="3.6" fill="#24170F"/>
+  <circle cx="82" cy="139" r="3.6" fill="#24170F"/>
+
+  <rect x="162" y="105" width="42" height="42" rx="9" fill="#F5EAD8" stroke="#B69977" stroke-width="2.5"/>
+  <circle cx="174" cy="117" r="3.8" fill="#24170F"/>
+  <circle cx="192" cy="135" r="3.8" fill="#24170F"/>
 </svg>
