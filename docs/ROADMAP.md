@@ -63,10 +63,11 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
   - Contador de Pips exibido no `extra_slot` do `BaseGameHUD`.
 
 ### Etapa 6 — Ranking Local, Polimento Final e Release v1.0
-- [ ] Implementar **Ranking Local por jogo** no Hub (`core/ui/`):
+- [x] Implementar **Ranking Local por jogo** no Hub (`core/ui/`):
   - Tela/painel dedicado acessível a partir da Estante exibindo, para cada jogo registrado no catálogo, o placar de **Vitórias**, **Empates** e **Derrotas** (`V / E / D`), total de partidas, aproveitamento (%), melhor sequência e vitórias especiais (Simples, Gammon, Backgammon) + resumo por dificuldade da IA.
   - Exibir resumo rápido de `V / E / D` diretamente nos cards da Estante (`GameCard`) e oferecer opção de zerar placar com confirmação.
-- [ ] Adicionar efeitos sonoros sintetizados/leves via `AudioController` respeitando configuração global de mute.
-- [ ] Revisar ergonomia visual e responsividade em diferentes proporções Portrait.
-- [ ] Auditar novamente o APK v1.0 quanto ao **Princípio de Mínima Permissão** e gerar build final validada.
-- [ ] Remover `plano_de_desenvolvimento_gam_o.md` temporário após confirmar que todo o escopo foi migrado e concluído.
+- [x] Adicionar opção de **Avanço Automático (`Auto`)** no Gamão para acelerar a conclusão da partida quando o jogador desejar.
+- [x] Adicionar efeitos sonoros sintetizados/leves via `AudioController` respeitando configuração global de mute.
+- [x] Revisar ergonomia visual e responsividade em diferentes proporções Portrait.
+- [x] Auditar novamente o APK v1.0 quanto ao **Princípio de Mínima Permissão** e gerar build final validada.
+- [x] Remover `plano_de_desenvolvimento_gam_o.md` temporário após confirmar que todo o escopo foi migrado e concluído.
