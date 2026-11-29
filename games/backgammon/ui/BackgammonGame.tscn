@@ -54,9 +54,19 @@ theme_override_constants/margin_bottom = 24
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="BackgammonBoard" parent="MainMargin/Layout" instance=ExtResource("4_board")]
+[node name="BoardAspectContainer" type="AspectRatioContainer" parent="MainMargin/Layout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 680)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+ratio = 1.08
+stretch_mode = 2
+alignment_horizontal = 1
+alignment_vertical = 1
+
+[node name="BackgammonBoard" parent="MainMargin/Layout/BoardAspectContainer" instance=ExtResource("4_board")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(324, 300)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

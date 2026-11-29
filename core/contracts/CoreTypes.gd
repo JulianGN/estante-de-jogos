@@ -1,9 +1,10 @@
 class_name CoreTypes
 extends RefCounted
 
-enum GameMode { VS_AI, LOCAL_TWO_PLAYERS }
+enum GameMode { VS_AI, LOCAL_TWO_PLAYERS, SOLO }
 enum Difficulty { EASY, MEDIUM, HARD }
 enum MatchOutcome { WIN, LOSS, DRAW, ABORTED }
+enum DeliveryMode { BUNDLED, ON_DEMAND }
 
 
 static func game_mode_to_key(mode: GameMode) -> String:
@@ -12,6 +13,8 @@ static func game_mode_to_key(mode: GameMode) -> String:
 			return "vs_ai"
 		GameMode.LOCAL_TWO_PLAYERS:
 			return "local_two_players"
+		GameMode.SOLO:
+			return "solo"
 	return "vs_ai"
 
 
@@ -19,6 +22,8 @@ static func game_mode_from_key(key: String) -> GameMode:
 	match key.strip_edges().to_lower():
 		"local_two_players":
 			return GameMode.LOCAL_TWO_PLAYERS
+		"solo":
+			return GameMode.SOLO
 		_:
 			return GameMode.VS_AI
 
@@ -29,7 +34,14 @@ static func game_mode_label(mode: GameMode) -> String:
 			return "Contra IA"
 		GameMode.LOCAL_TWO_PLAYERS:
 			return "2 Jogadores (Local)"
+		GameMode.SOLO:
+			return "Solo"
 	return "Desconhecido"
+
+
+## Modos em que o jogador escolhe uma dificuldade (IA ou desafio solo).
+static func mode_uses_difficulty(mode: GameMode) -> bool:
+	return mode == GameMode.VS_AI or mode == GameMode.SOLO
 
 
 static func difficulty_to_key(difficulty: Difficulty) -> String:
@@ -64,6 +76,10 @@ static func difficulty_label(difficulty: Difficulty) -> String:
 	return "Médio"
 
 
+static func all_difficulties() -> Array[Difficulty]:
+	return [Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD]
+
+
 static func outcome_to_key(outcome: MatchOutcome) -> String:
 	match outcome:
 		MatchOutcome.WIN:
@@ -88,3 +104,30 @@ static func outcome_label(outcome: MatchOutcome) -> String:
 		MatchOutcome.ABORTED:
 			return "Partida Encerrada"
 	return "Partida Encerrada"
+
+
+static func delivery_mode_to_key(delivery: DeliveryMode) -> String:
+	match delivery:
+		DeliveryMode.ON_DEMAND:
+			return "on_demand"
+	return "bundled"
+
+
+static func delivery_mode_from_key(key: String) -> DeliveryMode:
+	match key.strip_edges().to_lower():
+		"on_demand":
+			return DeliveryMode.ON_DEMAND
+		_:
+			return DeliveryMode.BUNDLED
+
+
+## Formata segundos como "mm:ss" (ou "h:mm:ss" acima de 1 hora).
+@warning_ignore("integer_division")
+static func format_duration(total_seconds: int) -> String:
+	var secs: int = maxi(0, total_seconds)
+	var hours: int = secs / 3600
+	var minutes: int = (secs % 3600) / 60
+	var seconds: int = secs % 60
+	if hours > 0:
+		return "%d:%02d:%02d" % [hours, minutes, seconds]
+	return "%02d:%02d" % [minutes, seconds]

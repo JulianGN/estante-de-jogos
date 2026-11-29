@@ -5,6 +5,7 @@ signal play_requested(metadata: GameMetadata)
 
 var _metadata: GameMetadata
 var _stats: Dictionary = {}
+var _installed: bool = true
 
 @onready var _icon_rect: TextureRect = %IconRect
 @onready var _title_label: Label = %TitleLabel
@@ -25,11 +26,16 @@ func _ready() -> void:
 	_refresh_ui()
 
 
-func configure(metadata: GameMetadata, stats: Dictionary = {}) -> void:
+func configure(metadata: GameMetadata, stats: Dictionary = {}, installed: bool = true) -> void:
 	_metadata = metadata
 	_stats = stats.duplicate(true)
+	_installed = installed
 	if is_node_ready():
 		_refresh_ui()
+
+
+func is_installed() -> bool:
+	return _installed
 
 
 func get_metadata() -> GameMetadata:
@@ -93,9 +99,13 @@ func _refresh_ui() -> void:
 		var win_rate: int = SaveManagerService.compute_win_rate(_stats)
 		_stats_label.text = "Placar: %dV • %dE • %dD (%d%%)" % [wins, draws, losses, win_rate]
 
+	_play_button.disabled = not _installed
+	_play_button.tooltip_text = "Jogar" if _installed else "Jogo não instalado neste aparelho"
+	modulate = Color(1.0, 1.0, 1.0, 1.0) if _installed else Color(0.72, 0.68, 0.64, 0.85)
+
 
 func _on_play_button_pressed() -> void:
-	if _metadata != null:
+	if _metadata != null and _installed:
 		play_requested.emit(_metadata)
 
 

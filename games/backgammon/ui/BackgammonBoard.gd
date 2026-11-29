@@ -49,7 +49,7 @@ class CheckerToken:
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(960, 1080)
+	custom_minimum_size = Vector2(324, 300)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -135,7 +135,7 @@ func animate_move(
 	before_state: BackgammonState,
 	move: BackgammonMove,
 	player: BackgammonTypes.Player,
-	duration: float = 0.22,
+	duration: float = 0.42,
 ) -> void:
 	if move == null or before_state == null:
 		return
@@ -507,7 +507,7 @@ func _checker_center_in_rect(
 func _effective_size() -> Vector2:
 	if size.x > 20.0 and size.y > 20.0:
 		return size
-	return custom_minimum_size
+	return Vector2(1040.0, 963.0)
 
 
 func _compute_metrics() -> Dictionary:

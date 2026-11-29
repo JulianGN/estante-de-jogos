@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.0.0)
+## 🎲 Jogos Disponíveis (v1.1.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -34,6 +34,14 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - Efeitos sonoros sintetizados procedurais em PCM (sem arquivos de áudio pesados).
   - Detecção oficial de tipos de vitória: **Simples (1x)**, **Gammon (2x)** e **Backgammon (3x)**.
 
+### 🔢 Sudoku
+- **Modo Solo Offline:** 3 níveis de dificuldade reais (*Fácil*, *Médio* e *Difícil*), classificados por técnicas humanas de resolução (de candidatos únicos até pares/trios nus e X-Wing) com solução única garantida.
+- **Destaques de Gameplay:**
+  - Tabuleiro 9×9 desenhado proceduralmente com destaque de linha, coluna, bloco e dígitos iguais.
+  - **Modo Notas (Lápis):** grade 3×3 interna de candidatos com limpeza automática nos vizinhos ao acertar.
+  - **Dicas Explicadas:** o resolvedor lógico indica o próximo passo explicando o raciocínio.
+  - Teclado inteligente com contagem restante por dígito, botão **Desfazer**, limite de **3 erros**, cronômetro com registro de **melhor tempo por dificuldade** e **salvamento automático** por dificuldade.
+
 ---
 
 ## ⚡ Atalhos Rápidos de Desenvolvimento (`run.ps1`)
@@ -41,13 +49,16 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 O projeto inclui um executor de atalhos simplificado na raiz para facilitar o fluxo de desenvolvimento no Windows:
 
 ```powershell
-.\run debug      # Inicia o jogo no Godot com interface gráfica para teste/debug imediato
-.\run check      # Roda verificação completa: gdlint, gdformat e 52 testes automatizados
-.\run build      # Compila, assina e audita o APK Android debug (0 permissões)
-.\run install    # Compila e instala o APK diretamente no celular via cabo USB (adb)
-.\run test       # Executa rapidamente a suíte de testes em modo headless
-.\run format     # Formata automaticamente todos os scripts GDScript com gdformat
-.\run help       # Exibe o guia de ajuda dos atalhos
+.\run debug           # Inicia o jogo no Godot com interface gráfica para teste/debug imediato
+.\run check           # Roda verificação completa: gdlint, gdformat e suíte de testes headless
+.\run build           # Compila, assina e audita o APK Android debug universal
+.\run build-release   # Compila o APK Release Arm64 enxuto (0 permissões) para distribuição direta
+.\run build-aab       # Compila o App Bundle (.aab) para envio à Play Store
+.\run engine-template # Compila localmente o template Android enxuto do Godot
+.\run install         # Compila e instala o APK diretamente no celular via cabo USB (adb)
+.\run test            # Executa rapidamente a suíte de testes em modo headless
+.\run format          # Formata automaticamente todos os scripts GDScript com gdformat
+.\run help            # Exibe o guia de ajuda dos atalhos
 ```
 
 ---
@@ -58,8 +69,8 @@ O código segue padrões rigorosos de Clean Architecture e tipagem estrita no Go
 
 - **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`).
 - **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`).
-- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`) é 100% pura em `RefCounted` (sem dependência de nós ou UI), permitindo simulação e testes dezenas de vezes mais rápidos.
-- **Suíte de Testes Automatizados:** 52 testes unitários e de integração (mais de 2.200 asserções), cobrindo regras completas de jogo, IA, persistência de placares e limites arquiteturais.
+- **Camada de Jogos (`games/`):** Módulos isolados. Tanto a lógica de regras do Gamão (`games/backgammon/logic/`) quanto a do Sudoku (`games/sudoku/logic/`) são 100% puras em `RefCounted`. O Sudoku já segue o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), pronto para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
+- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão e Sudoku, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
 
 Para detalhes completos de design e engenharia, consulte:
 - [Documentação de Arquitetura e Guia para Novos Jogos](docs/ARCHITECTURE.md)
@@ -71,10 +82,17 @@ Para detalhes completos de design e engenharia, consulte:
 
 O projeto utiliza os templates oficiais do **Godot 4.7.2** com build tools do Android SDK:
 
-1. **Requisitos:** Godot Console, Android SDK (build-tools e platform 36/37) e JDK 21.
-2. **Gerar APK:**
+1. **Requisitos:** Godot Console, Android SDK (build-tools e platform 36/37) e JDK 17+.
+2. **Gerar APK enxuto para distribuição direta (Arm64, Release, 0 permissões):**
+   ```powershell
+   .\run engine-template   # (opcional, 1x) compila motor sem 3D/Vulkan para reduzir o APK
+   .\run build-release
+   ```
+   Ou APK debug universal:
    ```powershell
    .\run build
    ```
-   O binário final será gerado e auditado em:
-   `builds/android/estante-de-jogos-debug.apk`
+   Ou App Bundle (`.aab`) para a Play Store:
+   ```powershell
+   .\run build-aab
+   ```

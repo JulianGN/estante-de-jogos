@@ -25,6 +25,9 @@ func test_android_export_preset_has_minimal_permissions_and_no_secrets() -> void
 	var content: String = file.get_as_text()
 	file.close()
 
+	assert_contains(content, 'name="Android"')
+	assert_contains(content, 'name="Android Arm64"')
+	assert_contains(content, 'name="Android AAB"')
 	assert_contains(content, 'package/unique_name="com.juliangn.estantedejogos"')
 	assert_contains(content, 'package/name="Estante de Jogos"')
 	assert_contains(content, "screen/orientation=1")

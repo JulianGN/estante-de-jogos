@@ -10,6 +10,10 @@ var score_multiplier: int = 1
 var score_label: String = ""
 var duration_seconds: int = 0
 var details: Dictionary = {}
+## Quando verdadeiro, vitórias registram o melhor tempo por dificuldade (jogos contra o relógio).
+var timed: bool = false
+## Linhas extras exibidas no diálogo de resultado (ex.: "Erros: 1 • Dicas: 0").
+var summary_lines: PackedStringArray = PackedStringArray()
 
 
 static func create(
@@ -21,7 +25,9 @@ static func create(
 	p_score_multiplier: int = 1,
 	p_score_label: String = "",
 	p_duration_seconds: int = 0,
-	p_details: Dictionary = {}
+	p_details: Dictionary = {},
+	p_timed: bool = false,
+	p_summary_lines: PackedStringArray = PackedStringArray(),
 ) -> GameResult:
 	var result: GameResult = GameResult.new()
 	result.game_id = p_game_id.strip_edges()
@@ -33,6 +39,8 @@ static func create(
 	result.score_label = p_score_label.strip_edges()
 	result.duration_seconds = p_duration_seconds
 	result.details = p_details.duplicate(true)
+	result.timed = p_timed
+	result.summary_lines = p_summary_lines.duplicate()
 	return result
 
 
@@ -61,5 +69,7 @@ func to_dict() -> Dictionary:
 		"score_multiplier": score_multiplier,
 		"score_label": score_label,
 		"duration_seconds": duration_seconds,
+		"timed": timed,
+		"summary_lines": Array(summary_lines),
 		"details": details.duplicate(true),
 	}

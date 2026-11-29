@@ -235,11 +235,7 @@ func _format_extra_stats(stats: Dictionary) -> String:
 	if by_diff is Dictionary and not (by_diff as Dictionary).is_empty():
 		var diff_parts: PackedStringArray = PackedStringArray()
 		var diff_dict: Dictionary = by_diff as Dictionary
-		var diffs: Array[CoreTypes.Difficulty] = [
-			CoreTypes.Difficulty.EASY,
-			CoreTypes.Difficulty.MEDIUM,
-			CoreTypes.Difficulty.HARD,
-		]
+		var diffs: Array[CoreTypes.Difficulty] = CoreTypes.all_difficulties()
 		for diff in diffs:
 			var key: String = CoreTypes.difficulty_to_key(diff)
 			if diff_dict.has(key) and diff_dict[key] is Dictionary:
@@ -259,7 +255,29 @@ func _format_extra_stats(stats: Dictionary) -> String:
 					)
 				)
 		if not diff_parts.is_empty():
-			lines.append("Contra IA: %s" % " • ".join(diff_parts))
+			lines.append("Por dificuldade: %s" % " • ".join(diff_parts))
+
+	var best: Variant = stats.get("best_time_by_difficulty", {})
+	if best is Dictionary and not (best as Dictionary).is_empty():
+		var best_dict: Dictionary = best as Dictionary
+		var best_parts: PackedStringArray = PackedStringArray()
+		for diff in CoreTypes.all_difficulties():
+			var key: String = CoreTypes.difficulty_to_key(diff)
+			if int(best_dict.get(key, 0)) > 0:
+				(
+					best_parts
+					. append(
+						(
+							"%s %s"
+							% [
+								CoreTypes.difficulty_label(diff),
+								CoreTypes.format_duration(int(best_dict[key])),
+							]
+						)
+					)
+				)
+		if not best_parts.is_empty():
+			lines.append("Melhor tempo: %s" % " • ".join(best_parts))
 
 	var special: Variant = stats.get("special_wins", {})
 	if special is Dictionary and not (special as Dictionary).is_empty():

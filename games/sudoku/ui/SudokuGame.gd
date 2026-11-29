@@ -1,0 +1,547 @@
+extends GameModule
+## Controlador principal da partida de Sudoku (pack-ready, sem class_name).
+
+const Types = preload("res://games/sudoku/logic/SudokuTypes.gd")
+const Generator = preload("res://games/sudoku/logic/SudokuGenerator.gd")
+const SessionScript = preload("res://games/sudoku/logic/SudokuSession.gd")
+const BoardScript = preload("res://games/sudoku/ui/SudokuBoard.gd")
+const KeypadScript = preload("res://games/sudoku/ui/SudokuKeypad.gd")
+
+const GAME_ID: String = "sudoku"
+const DEFAULT_INFO_TEXT: String = "Toque em uma célula vazia e escolha um número."
+const NOTES_INFO_TEXT: String = "Modo Notas ativo: marque os candidatos possíveis."
+
+var _session: SessionScript
+var _selected_cell: int = -1
+var _notes_mode: bool = false
+var _animations_enabled: bool = true
+var _skip_saved_prompt_for_test: bool = false
+var _timer_label: Label
+var _new_game_btn: Button
+
+var _generation_task_id: int = -1
+var _generation_token: int = 0
+var _generation_mutex: Mutex = Mutex.new()
+var _pending_generated: Dictionary = {}
+
+@onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _board: BoardScript = %SudokuBoard
+@onready var _keypad: KeypadScript = %SudokuKeypad
+@onready var _info_label: Label = %InfoLabel
+@onready var _generating_overlay: ColorRect = %GeneratingOverlay
+@onready var _resume_overlay: ColorRect = %ResumeOverlay
+@onready var _resume_details_label: Label = %ResumeDetailsLabel
+@onready var _resume_continue_btn: Button = %ResumeContinueButton
+@onready var _resume_new_btn: Button = %ResumeNewButton
+@onready var _match_timer: Timer = %MatchTimer
+
+
+func _ready() -> void:
+	set_process(false)
+	_setup_hud_extras()
+	_connect_signals()
+	if _session == null:
+		_begin_entry_flow()
+
+
+func _exit_tree() -> void:
+	_generation_token += 1
+	_wait_generation_task()
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+
+
+func _notification(what: int) -> void:
+	if (
+		(what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT)
+		and _session != null
+		and not _session.is_game_over()
+	):
+		_persist_active_match()
+
+
+func _process(_delta: float) -> void:
+	if _generation_task_id == -1:
+		set_process(false)
+		return
+	if not WorkerThreadPool.is_task_completed(_generation_task_id):
+		return
+
+	var task_id: int = _generation_task_id
+	_generation_task_id = -1
+	WorkerThreadPool.wait_for_task_completion(task_id)
+	set_process(false)
+
+	_generation_mutex.lock()
+	var payload: Dictionary = _pending_generated.duplicate(true)
+	_pending_generated.clear()
+	_generation_mutex.unlock()
+
+	if int(payload.get("token", -1)) != _generation_token:
+		return
+	var generated: Dictionary = payload.get("generated", {}) as Dictionary
+	_apply_generated_puzzle(generated)
+
+
+func setup_session(config: GameSessionConfig) -> void:
+	super.setup_session(config)
+	if is_node_ready():
+		_begin_entry_flow()
+
+
+func handle_back_request() -> bool:
+	if _hud != null:
+		return _hud.handle_back_request()
+	return false
+
+
+func set_animations_enabled(enabled: bool) -> void:
+	_animations_enabled = enabled
+	if is_node_ready() and _board != null:
+		_board.animations_enabled = enabled
+
+
+func set_skip_saved_prompt_for_test(skip: bool) -> void:
+	_skip_saved_prompt_for_test = skip
+
+
+func start_new_game_sync(seed_value: int) -> void:
+	_generation_token += 1
+	_wait_generation_task()
+	_resume_overlay.visible = false
+	_generating_overlay.visible = false
+	var generated: Dictionary = Generator.generate(_current_difficulty(), seed_value)
+	_apply_generated_puzzle(generated)
+
+
+func load_session_for_testing(custom_session: SessionScript) -> void:
+	_generation_token += 1
+	_wait_generation_task()
+	_session = custom_session
+	_selected_cell = -1
+	_notes_mode = false
+	if is_node_ready():
+		_hud.hide_overlays()
+		_resume_overlay.visible = false
+		_generating_overlay.visible = false
+		_board.animations_enabled = _animations_enabled
+		_board.set_hint_cell(-1)
+		_board.set_session(_session)
+		_refresh_all_ui()
+		if _session != null and not _session.is_game_over():
+			_match_timer.start()
+		else:
+			_match_timer.stop()
+
+
+func get_session() -> SessionScript:
+	return _session
+
+
+func get_selected_cell() -> int:
+	return _selected_cell
+
+
+func is_notes_mode() -> bool:
+	return _notes_mode
+
+
+func get_timer_text() -> String:
+	return _timer_label.text if _timer_label != null else ""
+
+
+func get_info_text() -> String:
+	return _info_label.text if _info_label != null else ""
+
+
+func tap_cell(cell_index: int) -> void:
+	if _session == null or _generating_overlay.visible or _resume_overlay.visible:
+		return
+	if cell_index < 0 or cell_index >= Types.CELLS:
+		return
+	_selected_cell = cell_index
+	_board.set_selected_cell(_selected_cell)
+	_keypad.refresh(_session, _selected_cell, _notes_mode)
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+
+
+func press_digit(digit: int) -> void:
+	if _session == null or _selected_cell < 0 or _session.is_game_over():
+		return
+	if _generating_overlay.visible or _resume_overlay.visible:
+		return
+
+	if _notes_mode:
+		if _session.toggle_note(_selected_cell, digit):
+			_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+			_board.set_hint_cell(-1)
+			_refresh_after_board_edit()
+		return
+
+	var res: Dictionary = _session.place_digit(_selected_cell, digit)
+	if not bool(res.get("changed", false)):
+		return
+
+	_board.set_hint_cell(-1)
+	if bool(res.get("correct", false)):
+		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
+		var completed: PackedInt32Array = res.get("completed_units", PackedInt32Array())
+		if not completed.is_empty():
+			_board.flash_units(completed)
+		_set_default_info_text()
+	else:
+		_play_sfx(AudioControllerService.SfxId.PIECE_HIT)
+		_info_label.text = (
+			"Número incorreto! (%d/%d erros)" % [_session.mistakes, _session.max_mistakes]
+		)
+
+	_refresh_after_board_edit()
+	if bool(res.get("won", false)):
+		_finish_match(true)
+	elif bool(res.get("lost", false)):
+		_finish_match(false)
+
+
+func press_undo() -> void:
+	if _session == null or not _session.undo():
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_board.set_hint_cell(-1)
+	_set_default_info_text()
+	_refresh_after_board_edit()
+
+
+func press_erase() -> void:
+	if _session == null or _selected_cell < 0:
+		return
+	if not _session.clear_cell(_selected_cell):
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_board.set_hint_cell(-1)
+	_set_default_info_text()
+	_refresh_after_board_edit()
+
+
+func toggle_notes(enabled: bool) -> void:
+	if _session == null or _session.is_game_over():
+		return
+	_notes_mode = enabled
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_set_default_info_text()
+	_keypad.refresh(_session, _selected_cell, _notes_mode)
+
+
+func press_hint() -> void:
+	if _session == null or _session.is_game_over():
+		return
+	var hint: Dictionary = _session.apply_hint()
+	if hint.is_empty():
+		return
+	var cell: int = int(hint["cell"])
+	_selected_cell = cell
+	_board.set_selected_cell(cell)
+	_board.set_hint_cell(cell)
+	var completed: PackedInt32Array = hint.get("completed_units", PackedInt32Array())
+	if not completed.is_empty():
+		_board.flash_units(completed)
+	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
+	_info_label.text = str(hint.get("explanation", ""))
+	_refresh_after_board_edit()
+	if bool(hint.get("won", false)):
+		_finish_match(true)
+
+
+func _connect_signals() -> void:
+	var conns: Array[Error] = [
+		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
+		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_board.cell_tapped.connect(tap_cell),
+		_keypad.digit_pressed.connect(press_digit),
+		_keypad.undo_pressed.connect(press_undo),
+		_keypad.erase_pressed.connect(press_erase),
+		_keypad.notes_toggled.connect(toggle_notes),
+		_keypad.hint_pressed.connect(press_hint),
+		_resume_continue_btn.pressed.connect(_on_resume_continue_pressed),
+		_resume_new_btn.pressed.connect(_on_resume_new_pressed),
+		_match_timer.timeout.connect(_on_match_timer_timeout),
+	]
+	for err in conns:
+		if err != OK:
+			push_warning("SudokuGame: falha ao conectar sinal (%d)." % err)
+
+
+func _setup_hud_extras() -> void:
+	_timer_label = Label.new()
+	_timer_label.name = "TimerLabel"
+	_timer_label.text = "00:00"
+	_timer_label.add_theme_font_size_override("font_size", 24)
+	_timer_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.81, 1.0))
+	_hud.get_extra_slot().add_child(_timer_label)
+
+	_new_game_btn = Button.new()
+	_new_game_btn.name = "NewPuzzleButton"
+	_new_game_btn.text = "Novo"
+	_new_game_btn.custom_minimum_size = Vector2(96, 64)
+	_new_game_btn.focus_mode = Control.FOCUS_NONE
+	_new_game_btn.add_theme_font_size_override("font_size", 22)
+	var err: Error = _new_game_btn.pressed.connect(_start_async_new_game)
+	if err != OK:
+		push_warning("SudokuGame: falha ao conectar botão Novo (%d)." % err)
+	_hud.get_extra_slot().add_child(_new_game_btn)
+
+
+func _begin_entry_flow() -> void:
+	_hud.hide_overlays()
+	_board.animations_enabled = _animations_enabled
+	if not _skip_saved_prompt_for_test:
+		var saved: SessionScript = _load_saved_match(_current_difficulty())
+		if saved != null:
+			_session = saved
+			_selected_cell = -1
+			_notes_mode = false
+			_board.set_session(_session)
+			_board.set_selected_cell(-1)
+			_board.set_hint_cell(-1)
+			_refresh_all_ui()
+			_resume_details_label.text = (
+				"%s • Tempo: %s • Erros: %d/%d\nFaltam %d células para concluir."
+				% [
+					CoreTypes.difficulty_label(_current_difficulty()),
+					CoreTypes.format_duration(_session.elapsed_seconds),
+					_session.mistakes,
+					_session.max_mistakes,
+					_session.count_remaining_cells(),
+				]
+			)
+			_resume_overlay.visible = true
+			_match_timer.stop()
+			return
+	_start_async_new_game()
+
+
+func _start_async_new_game() -> void:
+	_generation_token += 1
+	_wait_generation_task()
+	_match_timer.stop()
+	_resume_overlay.visible = false
+	_hud.hide_overlays()
+	_generating_overlay.visible = true
+
+	var token: int = _generation_token
+	var diff: CoreTypes.Difficulty = _current_difficulty()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	var seed_val: int = int(rng.randi())
+	Types.warm_up()
+	_generation_task_id = WorkerThreadPool.add_task(_generate_in_worker.bind(token, diff, seed_val))
+	set_process(true)
+
+
+func _generate_in_worker(token: int, diff: CoreTypes.Difficulty, seed_val: int) -> void:
+	var generated: Dictionary = Generator.generate(diff, seed_val)
+	_generation_mutex.lock()
+	_pending_generated = {
+		"token": token,
+		"generated": generated,
+	}
+	_generation_mutex.unlock()
+
+
+func _apply_generated_puzzle(generated: Dictionary) -> void:
+	_session = SessionScript.create_from_generated(generated)
+	_selected_cell = -1
+	_notes_mode = false
+	_generating_overlay.visible = false
+	_resume_overlay.visible = false
+	_board.animations_enabled = _animations_enabled
+	_board.set_selected_cell(-1)
+	_board.set_hint_cell(-1)
+	_board.set_session(_session)
+	_set_default_info_text()
+	_refresh_all_ui()
+	_persist_active_match()
+	_match_timer.start()
+
+
+func _refresh_after_board_edit() -> void:
+	_board.queue_redraw()
+	_refresh_all_ui()
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+
+
+func _refresh_all_ui() -> void:
+	if _hud != null:
+		var diff_label: String = CoreTypes.difficulty_label(_current_difficulty())
+		var err_text: String = (
+			"%d/%d" % [_session.mistakes, _session.max_mistakes] if _session != null else "0/3"
+		)
+		_hud.configure_header("Sudoku", "Solo • %s • Erros: %s" % [diff_label, err_text])
+
+	if _timer_label != null:
+		var secs: int = _session.elapsed_seconds if _session != null else 0
+		_timer_label.text = CoreTypes.format_duration(secs)
+
+	if _keypad != null:
+		_keypad.refresh(_session, _selected_cell, _notes_mode)
+
+
+func _set_default_info_text() -> void:
+	if _info_label != null:
+		_info_label.text = NOTES_INFO_TEXT if _notes_mode else DEFAULT_INFO_TEXT
+
+
+func _finish_match(won: bool) -> void:
+	_match_timer.stop()
+	_clear_saved_match(_current_difficulty())
+	if won:
+		_board.flash_victory_wave()
+	_play_sfx(AudioControllerService.SfxId.VICTORY if won else AudioControllerService.SfxId.DEFEAT)
+
+	var outcome: CoreTypes.MatchOutcome = (
+		CoreTypes.MatchOutcome.WIN if won else CoreTypes.MatchOutcome.LOSS
+	)
+	var summary: PackedStringArray = PackedStringArray(
+		[
+			(
+				"Erros: %d/%d • Dicas: %d"
+				% [_session.mistakes, _session.max_mistakes, _session.hints_used]
+			),
+		]
+	)
+	var result: GameResult = (
+		GameResult
+		. create(
+			GAME_ID,
+			CoreTypes.GameMode.SOLO,
+			outcome,
+			_current_difficulty(),
+			"",
+			1,
+			"",
+			maxi(1, _session.elapsed_seconds),
+			{
+				"mistakes": _session.mistakes,
+				"hints_used": _session.hints_used,
+				"seed": _session.seed_value,
+			},
+			true,
+			summary,
+		)
+	)
+	_refresh_all_ui()
+	game_finished.emit(result)
+	_hud.show_result_dialog(result)
+
+
+func _on_match_timer_timeout() -> void:
+	if _session == null or _session.is_game_over():
+		_match_timer.stop()
+		return
+	if _hud.is_overlay_open() or _resume_overlay.visible or _generating_overlay.visible:
+		return
+	_session.elapsed_seconds += 1
+	if _timer_label != null:
+		_timer_label.text = CoreTypes.format_duration(_session.elapsed_seconds)
+
+
+func _on_resume_continue_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_resume_overlay.visible = false
+	_set_default_info_text()
+	_refresh_all_ui()
+	_match_timer.start()
+
+
+func _on_resume_new_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	_start_async_new_game()
+
+
+func _on_hud_exit_confirmed() -> void:
+	_generation_token += 1
+	_match_timer.stop()
+	_wait_generation_task()
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+	exit_requested.emit()
+
+
+func _on_hud_replay_requested() -> void:
+	_start_async_new_game()
+
+
+func _persist_active_match() -> void:
+	if _session == null or _session.is_game_over():
+		return
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Dictionary = data.get("active_matches", {}) as Dictionary
+	matches[CoreTypes.difficulty_to_key(_session.difficulty)] = _session.to_dict()
+	data["active_matches"] = matches
+	var err: Error = manager.set_game_custom_data(GAME_ID, data)
+	if err != OK:
+		push_warning("SudokuGame: falha ao salvar partida (%d)." % err)
+
+
+func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return null
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Variant = data.get("active_matches", {})
+	if not matches is Dictionary:
+		return null
+	var key: String = CoreTypes.difficulty_to_key(difficulty)
+	var raw: Variant = (matches as Dictionary).get(key, {})
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return null
+	var loaded: SessionScript = SessionScript.from_dict(raw as Dictionary)
+	if loaded == null or loaded.is_game_over():
+		return null
+	return loaded
+
+
+func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Variant = data.get("active_matches", {})
+	if not matches is Dictionary:
+		return
+	var dict: Dictionary = matches as Dictionary
+	var key: String = CoreTypes.difficulty_to_key(difficulty)
+	if dict.erase(key):
+		data["active_matches"] = dict
+		var err: Error = manager.set_game_custom_data(GAME_ID, data)
+		if err != OK:
+			push_warning("SudokuGame: falha ao limpar save (%d)." % err)
+
+
+func _current_difficulty() -> CoreTypes.Difficulty:
+	if session_config != null:
+		return session_config.difficulty
+	return CoreTypes.Difficulty.MEDIUM
+
+
+func _wait_generation_task() -> void:
+	if _generation_task_id != -1:
+		WorkerThreadPool.wait_for_task_completion(_generation_task_id)
+		_generation_task_id = -1
+
+
+func _resolve_save_manager() -> SaveManagerService:
+	var node: Node = get_node_or_null("/root/SaveManager")
+	if node is SaveManagerService:
+		return node as SaveManagerService
+	return null
+
+
+func _play_sfx(sfx_id: AudioControllerService.SfxId) -> void:
+	var node: Node = get_node_or_null("/root/AudioController")
+	if node is AudioControllerService:
+		(node as AudioControllerService).play_preset(sfx_id)

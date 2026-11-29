@@ -87,7 +87,7 @@ func reload_catalog() -> void:
 		if manager != null:
 			stats = manager.get_game_stats(metadata.id)
 		_games_list.add_child(card)
-		card.configure(metadata, stats)
+		card.configure(metadata, stats, GamePackService.is_installed(metadata))
 		var card_err: Error = card.play_requested.connect(open_launch_modal)
 		if card_err != OK:
 			push_warning("MainMenu: falha ao conectar card '%s' (%d)." % [metadata.id, card_err])
@@ -109,6 +109,8 @@ func get_game_cards() -> Array[GameCard]:
 
 func open_launch_modal(metadata: GameMetadata) -> void:
 	if metadata == null or not metadata.is_valid():
+		return
+	if not GamePackService.is_installed(metadata):
 		return
 
 	_play_ui_click()
@@ -307,7 +309,7 @@ func _rebuild_difficulty_buttons(difficulties: Array[CoreTypes.Difficulty]) -> v
 
 
 func _refresh_modal_selection_ui() -> void:
-	_difficulty_section.visible = (_selected_mode == CoreTypes.GameMode.VS_AI)
+	_difficulty_section.visible = CoreTypes.mode_uses_difficulty(_selected_mode)
 
 	for mode_key: Variant in _mode_buttons.keys():
 		var btn: Button = _mode_buttons[mode_key] as Button

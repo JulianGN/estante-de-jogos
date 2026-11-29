@@ -71,3 +71,13 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Revisar ergonomia visual e responsividade em diferentes proporções Portrait.
 - [x] Auditar novamente o APK v1.0 quanto ao **Princípio de Mínima Permissão** e gerar build final validada.
 - [x] Remover `plano_de_desenvolvimento_gam_o.md` temporário após confirmar que todo o escopo foi migrado e concluído.
+
+### Etapa 7 — Sudoku & Infraestrutura Sob Demanda (v1.1)
+- [x] Expandir o Hub (`CoreTypes`, `GameMetadata`, `GameSessionConfig`, `GameResult`, `SaveManager`, `MainMenu`, `LocalRankingModal`) para suportar jogos **Solo** com dificuldades e registro de melhor tempo por dificuldade.
+- [x] Implementar motor puro do **Sudoku** (`games/sudoku/logic/`) sem `class_name` (*pack-ready*):
+  - Solver por bitmasks + MRV com contador de soluções limitado para garantia de unicidade.
+  - Avaliador (*grader*) por técnicas humanas (Candidato Único, Posição Única, Pointing/Claiming, Pares/Trios Nus, Par Oculto, X-Wing) e gerador de dicas explicadas.
+  - Gerador simétrico determinístico por semente validado pelo *grader* e sessão completa (notas, erros 3/3, desfazer, dicas, cronômetro e autosave).
+- [x] Implementar interface Portrait do Sudoku (`SudokuBoard` via `_draw`, `SudokuKeypad` 1–9 com contagem restante, `SudokuGame` com geração em thread e retomada de partida).
+- [x] Estruturar entrega modular sob demanda (`GamePackService` com verificação SHA-256 + `load_resource_pack()`, ícones/metadados no app base e `tools/build_game_pack.ps1`).
+- [x] Otimizar pipeline Android para distribuição direta fora da Play Store (preset `Android Arm64` e template enxuto `tools/build_engine_templates.ps1`) e para Play Store (`Android AAB`).

@@ -141,7 +141,7 @@ func record_game_result(result: GameResult) -> bool:
 	var stats: Dictionary = game_entry["stats"] as Dictionary
 	_apply_outcome_to_stats(stats, result.outcome)
 
-	if result.mode == CoreTypes.GameMode.VS_AI:
+	if CoreTypes.mode_uses_difficulty(result.mode):
 		var diff_key: String = CoreTypes.difficulty_to_key(result.difficulty)
 		var by_difficulty: Dictionary = stats.get("by_difficulty", {}) as Dictionary
 		var diff_stats: Dictionary = (
@@ -157,6 +157,17 @@ func record_game_result(result: GameResult) -> bool:
 				diff_stats["draws"] = int(diff_stats.get("draws", 0)) + 1
 		by_difficulty[diff_key] = diff_stats
 		stats["by_difficulty"] = by_difficulty
+
+		if (
+			result.timed
+			and result.outcome == CoreTypes.MatchOutcome.WIN
+			and result.duration_seconds > 0
+		):
+			var best_times: Dictionary = stats.get("best_time_by_difficulty", {}) as Dictionary
+			var previous: int = int(best_times.get(diff_key, 0))
+			if previous <= 0 or result.duration_seconds < previous:
+				best_times[diff_key] = result.duration_seconds
+			stats["best_time_by_difficulty"] = best_times
 
 	if (
 		result.outcome == CoreTypes.MatchOutcome.WIN
@@ -243,6 +254,7 @@ func _create_empty_stats() -> Dictionary:
 		"best_streak": 0,
 		"by_difficulty": {},
 		"special_wins": {},
+		"best_time_by_difficulty": {},
 	}
 
 
@@ -332,7 +344,23 @@ func _normalize_stats_dict(raw: Dictionary) -> Dictionary:
 	if raw_special is Dictionary:
 		stats["special_wins"] = (raw_special as Dictionary).duplicate(true)
 
+	var raw_best: Variant = raw.get("best_time_by_difficulty", {})
+	if raw_best is Dictionary:
+		var best_times: Dictionary = {}
+		for key: Variant in (raw_best as Dictionary).keys():
+			var seconds: int = int((raw_best as Dictionary)[key])
+			if seconds > 0:
+				best_times[str(key)] = seconds
+		stats["best_time_by_difficulty"] = best_times
+
 	return stats
+
+
+## Retorna o melhor tempo (segundos) registrado para a dificuldade, ou 0 se não houver.
+func get_best_time(game_id: String, difficulty: CoreTypes.Difficulty) -> int:
+	var stats: Dictionary = get_game_stats(game_id)
+	var best_times: Dictionary = stats.get("best_time_by_difficulty", {}) as Dictionary
+	return int(best_times.get(CoreTypes.difficulty_to_key(difficulty), 0))
 
 
 func _apply_outcome_to_stats(stats: Dictionary, outcome: CoreTypes.MatchOutcome) -> void:

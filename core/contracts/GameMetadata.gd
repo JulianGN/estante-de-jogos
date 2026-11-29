@@ -1,6 +1,8 @@
 class_name GameMetadata
 extends Resource
 
+const PACK_SHA256_LENGTH: int = 64
+
 @export var id: String = ""
 @export var title: String = ""
 @export_multiline var description: String = ""
@@ -10,6 +12,7 @@ extends Resource
 @export_file("*.tscn") var scene_path: String = ""
 @export var supports_ai: bool = true
 @export var supports_local_multiplayer: bool = false
+@export var supports_solo: bool = false
 @export var supported_difficulties: Array[CoreTypes.Difficulty] = [
 	CoreTypes.Difficulty.EASY,
 	CoreTypes.Difficulty.MEDIUM,
@@ -17,6 +20,15 @@ extends Resource
 ]
 @export var enabled: bool = true
 @export var sort_order: int = 100
+
+@export_group("Entrega")
+## BUNDLED: conteúdo embutido no APK. ON_DEMAND: conteúdo em pacote .pck instalado à parte.
+@export var delivery: CoreTypes.DeliveryMode = CoreTypes.DeliveryMode.BUNDLED
+## Versão do conteúdo do jogo (incrementar a cada novo pacote publicado).
+@export var content_version: int = 1
+## SHA-256 (hex minúsculo) esperado do pacote .pck. Obrigatório para ON_DEMAND: como o
+## catálogo é distribuído dentro do APK assinado, o hash fixado garante a integridade do pacote.
+@export var pack_sha256: String = ""
 
 
 func validate() -> PackedStringArray:
@@ -37,11 +49,21 @@ func validate() -> PackedStringArray:
 	if not clean_scene.begins_with("res://") or not clean_scene.ends_with(".tscn"):
 		errors.append("O campo 'scene_path' deve apontar para uma cena .tscn em res://.")
 
-	if not supports_ai and not supports_local_multiplayer:
-		errors.append("O jogo deve suportar ao menos um modo (IA ou 2 Jogadores).")
+	if get_supported_modes().is_empty():
+		errors.append("O jogo deve suportar ao menos um modo (Solo, IA ou 2 Jogadores).")
 
-	if supports_ai and supported_difficulties.is_empty():
-		errors.append("Jogos com suporte à IA devem listar ao menos uma dificuldade.")
+	if uses_difficulty() and supported_difficulties.is_empty():
+		errors.append("Jogos com IA ou modo Solo devem listar ao menos uma dificuldade.")
+
+	if content_version < 1:
+		errors.append("O campo 'content_version' deve ser maior ou igual a 1.")
+
+	if delivery == CoreTypes.DeliveryMode.ON_DEMAND:
+		if not is_valid_sha256(pack_sha256):
+			errors.append("Jogos ON_DEMAND exigem 'pack_sha256' com 64 caracteres hexadecimais.")
+
+	if not icon_path_valid(icon):
+		errors.append("O ícone deve ficar no catálogo do app base (res://core/catalog/).")
 
 	return errors
 
@@ -50,8 +72,14 @@ func is_valid() -> bool:
 	return validate().is_empty()
 
 
+func uses_difficulty() -> bool:
+	return supports_ai or supports_solo
+
+
 func get_supported_modes() -> Array[CoreTypes.GameMode]:
 	var modes: Array[CoreTypes.GameMode] = []
+	if supports_solo:
+		modes.append(CoreTypes.GameMode.SOLO)
 	if supports_ai:
 		modes.append(CoreTypes.GameMode.VS_AI)
 	if supports_local_multiplayer:
@@ -65,11 +93,13 @@ func supports_mode(mode: CoreTypes.GameMode) -> bool:
 			return supports_ai
 		CoreTypes.GameMode.LOCAL_TWO_PLAYERS:
 			return supports_local_multiplayer
+		CoreTypes.GameMode.SOLO:
+			return supports_solo
 	return false
 
 
 func supports_difficulty(difficulty: CoreTypes.Difficulty) -> bool:
-	if not supports_ai:
+	if not uses_difficulty():
 		return false
 	return supported_difficulties.has(difficulty)
 
@@ -80,3 +110,20 @@ func get_default_difficulty() -> CoreTypes.Difficulty:
 	if not supported_difficulties.is_empty():
 		return supported_difficulties[0]
 	return CoreTypes.Difficulty.MEDIUM
+
+
+func is_on_demand() -> bool:
+	return delivery == CoreTypes.DeliveryMode.ON_DEMAND
+
+
+static func icon_path_valid(tex: Texture2D) -> bool:
+	if tex == null or tex.resource_path.is_empty():
+		return true
+	return tex.resource_path.begins_with("res://core/catalog/")
+
+
+static func is_valid_sha256(value: String) -> bool:
+	var clean: String = value.strip_edges().to_lower()
+	if clean.length() != PACK_SHA256_LENGTH:
+		return false
+	return clean.is_valid_hex_number(false)

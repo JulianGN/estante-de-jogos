@@ -7,7 +7,7 @@ static func slide_control(
 	piece: Control,
 	from_pos: Vector2,
 	to_pos: Vector2,
-	duration: float = 0.24,
+	duration: float = 0.42,
 ) -> Tween:
 	if host == null or piece == null or not host.is_inside_tree():
 		return null
@@ -22,10 +22,10 @@ static func slide_control(
 
 	var move_tw: PropertyTweener = par.tween_property(piece, "position", to_pos, safe_duration)
 	if move_tw != null:
-		_consume_tweener(move_tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT))
+		_consume_tweener(move_tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT))
 
 	var half_dur: float = safe_duration * 0.5
-	var up_tw: PropertyTweener = par.tween_property(piece, "scale", Vector2(1.14, 1.14), half_dur)
+	var up_tw: PropertyTweener = par.tween_property(piece, "scale", Vector2(1.12, 1.12), half_dur)
 	if up_tw != null:
 		_consume_tweener(up_tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT))
 

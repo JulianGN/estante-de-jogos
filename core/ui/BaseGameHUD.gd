@@ -63,9 +63,17 @@ func show_result_dialog(result: GameResult) -> void:
 	if not result.winner_label.is_empty():
 		detail_lines.append("Vencedor: %s" % result.winner_label)
 	if not result.score_label.is_empty():
-		detail_lines.append("Pontuação: %s (%dx)" % [result.score_label, result.score_multiplier])
+		if result.score_multiplier > 1:
+			detail_lines.append(
+				"Pontuação: %s (%dx)" % [result.score_label, result.score_multiplier]
+			)
+		else:
+			detail_lines.append("Pontuação: %s" % result.score_label)
 	if result.duration_seconds > 0:
-		detail_lines.append("Duração: %ds" % result.duration_seconds)
+		detail_lines.append("Duração: %s" % CoreTypes.format_duration(result.duration_seconds))
+	for line in result.summary_lines:
+		if not line.strip_edges().is_empty():
+			detail_lines.append(line)
 	if detail_lines.is_empty():
 		detail_lines.append("Partida concluída e registrada.")
 

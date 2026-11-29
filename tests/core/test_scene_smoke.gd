@@ -73,6 +73,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Primeiro Back no jogo abre confirmação.")
 	assert_eq(router.get_active_game_id(), "backgammon")
 
+	# Também valida lançamento do Sudoku (modo Solo) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_sudoku: MainMenu = router.get_current_scene() as MainMenu
+	var sudoku_meta: GameMetadata = GameCatalog.find_by_id("sudoku")
+	assert_not_null(sudoku_meta, "Sudoku deve constar no catálogo.")
+	menu_sudoku.open_launch_modal(sudoku_meta)
+	menu_sudoku.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_sudoku.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "sudoku")
+	var sudoku_node: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(sudoku_node)
+	sudoku_node.call("set_animations_enabled", false)
+	sudoku_node.call("start_new_game_sync", 99)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Sudoku abre confirmação.")
+	assert_eq(router.get_active_game_id(), "sudoku")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

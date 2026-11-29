@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3pvcphjnwvp2"
-path="res://.godot/imported/icon_backgammon.svg-10ea2687260edff658b2dd5740dc2788.ctex"
+uid="uid://bgs4fbgdigpno"
+path="res://.godot/imported/sudoku.svg-ed20c46d93d7f3bccf107acf29da7c58.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://games/backgammon/assets/icon_backgammon.svg"
-dest_files=["res://.godot/imported/icon_backgammon.svg-10ea2687260edff658b2dd5740dc2788.ctex"]
+source_file="res://core/catalog/icons/sudoku.svg"
+dest_files=["res://.godot/imported/sudoku.svg-ed20c46d93d7f3bccf107acf29da7c58.ctex"]
 
 [params]
 

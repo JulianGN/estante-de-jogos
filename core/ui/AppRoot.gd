@@ -6,6 +6,9 @@ extends Control
 
 
 func _ready() -> void:
+	var mounted: int = GamePackService.mount_installed_packs(GameCatalog.load_all())
+	if mounted > 0:
+		print("AppRoot: %d pacote(s) de jogos montado(s)." % mounted)
 	_scene_router.scene_container = _scene_container
 	var err: Error = _scene_router.show_main_menu()
 	if err != OK:

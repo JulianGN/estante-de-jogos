@@ -5,7 +5,7 @@
 data_*/
 mono_crash.*.json
 
-# Temporários e sistema operacional
+# TemporÃ¡rios e sistema operacional
 *.tmp
 *.bak
 __pycache__/
@@ -23,3 +23,6 @@ builds/
 *.apk
 *.aab
 *.idsig
+
+# Toolchain local (código-fonte do Godot para templates enxutos)
+.toolchain/

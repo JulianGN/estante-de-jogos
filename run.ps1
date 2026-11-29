@@ -17,7 +17,7 @@
 
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("debug", "check", "build", "install", "test", "format", "help")]
+    [ValidateSet("debug", "check", "build", "build-release", "build-aab", "engine-template", "install", "test", "format", "help")]
     [string]$Command = "help"
 )
 
@@ -82,6 +82,15 @@ switch ($Command) {
     "build" {
         & "$ProjectRoot\tools\build_android.ps1"
     }
+    "build-release" {
+        & "$ProjectRoot\tools\build_android.ps1" -Release -Arm64
+    }
+    "build-aab" {
+        & "$ProjectRoot\tools\build_android.ps1" -Aab
+    }
+    "engine-template" {
+        & "$ProjectRoot\tools\build_engine_templates.ps1"
+    }
     "install" {
         & "$ProjectRoot\tools\build_android.ps1" -Install
     }
@@ -93,16 +102,20 @@ switch ($Command) {
     "format" {
         $gdformat = Resolve-PythonTool "gdformat"
         Write-Host "==> Formatando arquivos GDScript com gdformat..." -ForegroundColor Cyan
-        & $gdformat (Get-ChildItem -Path $ProjectRoot -Recurse -Filter *.gd | Where-Object { $_.FullName -notmatch '\\(\.godot|builds|\.git)\\' } | ForEach-Object { $_.FullName })
+        $gdDirs = @("core", "games", "shared", "tests") | Where-Object { Test-Path (Join-Path $ProjectRoot $_) } | ForEach-Object { Join-Path $ProjectRoot $_ }
+        & $gdformat @gdDirs
     }
     default {
         Write-Host "`nEstante de Jogos — Atalhos disponíveis:" -ForegroundColor Yellow
-        Write-Host "  .\run debug      - Abre o jogo no Godot com interface gráfica para teste/debug"
-        Write-Host "  .\run check      - Roda linters (gdlint, gdformat) e testes headless"
-        Write-Host "  .\run build      - Gera o APK Android (builds/android/estante-de-jogos-debug.apk)"
-        Write-Host "  .\run install    - Gera o APK e instala direto no celular conectado via USB"
-        Write-Host "  .\run test       - Executa apenas a suíte de testes unitários/integração"
-        Write-Host "  .\run format     - Formata todos os scripts GDScript do projeto"
+        Write-Host "  .\run debug           - Abre o jogo no Godot com interface gráfica para teste/debug"
+        Write-Host "  .\run check           - Roda linters (gdlint, gdformat) e testes headless"
+        Write-Host "  .\run build           - Gera o APK Android debug universal"
+        Write-Host "  .\run build-release   - Gera o APK Android release Arm64 enxuto (0 permissões)"
+        Write-Host "  .\run build-aab       - Gera o App Bundle (.aab) para a Play Store"
+        Write-Host "  .\run engine-template - Compila template Release enxuto do Godot (builds/engine/)"
+        Write-Host "  .\run install         - Gera o APK e instala direto no celular conectado via USB"
+        Write-Host "  .\run test            - Executa apenas a suíte de testes unitários/integração"
+        Write-Host "  .\run format          - Formata todos os scripts GDScript do projeto"
         Write-Host ""
     }
 }

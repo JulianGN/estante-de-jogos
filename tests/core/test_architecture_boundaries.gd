@@ -59,22 +59,33 @@ func test_games_are_isolated_from_each_other() -> void:
 					)
 
 
-func test_backgammon_logic_stays_pure() -> void:
-	assert_not_null(
-		DirAccess.open("res://games/backgammon/logic"),
-		"Diretório res://games/backgammon/logic deve existir.",
-	)
-	var logic_files: PackedStringArray = PackedStringArray()
-	_collect_gd_files("res://games/backgammon/logic", logic_files)
-	for file_path in logic_files:
+func test_game_logic_stays_pure_and_sudoku_is_pack_ready() -> void:
+	for game_id: String in ["backgammon", "sudoku"]:
+		var logic_dir: String = "res://games/%s/logic" % game_id
+		assert_not_null(
+			DirAccess.open(logic_dir),
+			"Diretório %s deve existir." % logic_dir,
+		)
+		var logic_files: PackedStringArray = PackedStringArray()
+		_collect_gd_files(logic_dir, logic_files)
+		for file_path in logic_files:
+			var source: String = _read_text(file_path)
+			assert_false(
+				source.contains("extends Node") or source.contains("extends Control"),
+				"Lógica pura em %s não deve herdar Node/Control." % file_path,
+			)
+			assert_false(
+				source.contains("res://core/ui/"),
+				"Lógica pura em %s não deve referenciar core/ui." % file_path,
+			)
+
+	var sudoku_files: PackedStringArray = PackedStringArray()
+	_collect_gd_files("res://games/sudoku", sudoku_files)
+	for file_path in sudoku_files:
 		var source: String = _read_text(file_path)
 		assert_false(
-			source.contains("extends Node") or source.contains("extends Control"),
-			"Lógica pura em %s não deve herdar Node/Control." % file_path,
-		)
-		assert_false(
-			source.contains("res://core/ui/"),
-			"Lógica pura em %s não deve referenciar core/ui." % file_path,
+			source.contains("\nclass_name ") or source.begins_with("class_name "),
+			"Módulo pack-ready '%s' não deve declarar class_name." % file_path,
 		)
 
 

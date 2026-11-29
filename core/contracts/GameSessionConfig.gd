@@ -36,7 +36,7 @@ func validate_against(metadata: GameMetadata) -> PackedStringArray:
 	if not metadata.supports_mode(mode):
 		errors.append("Modo de jogo não suportado por '%s'." % metadata.id)
 
-	if mode == CoreTypes.GameMode.VS_AI and not metadata.supports_difficulty(difficulty):
+	if CoreTypes.mode_uses_difficulty(mode) and not metadata.supports_difficulty(difficulty):
 		errors.append("Dificuldade selecionada não suportada por '%s'." % metadata.id)
 
 	return errors

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/sudoku.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "sudoku"
+title = "Sudoku"
+description = "Quebra-cabeça numérico clássico. Preencha a grade 9×9 sem repetir dígitos em nenhuma linha, coluna ou bloco."
+category = "Lógica"
+icon = ExtResource("2_icon")
+accent_color = Color(0.84, 0.62, 0.28, 1)
+scene_path = "res://games/sudoku/ui/SudokuGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 20

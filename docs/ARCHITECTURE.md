@@ -10,18 +10,20 @@ Este documento descreve a arquitetura modular do aplicativo **Estante de Jogos**
 res://
 ├── core/                      # Núcleo do Hub (independente de qualquer jogo)
 │   ├── assets/                # Ícone e recursos visuais exclusivos da casca do Hub
-│   ├── catalog/               # GameCatalog.gd + arquivos .tres de metadados dos jogos
+│   ├── catalog/               # GameCatalog.gd, ícones e arquivos .tres de metadados dos jogos
 │   ├── contracts/             # Contratos, enums e Value Objects de fronteira
-│   ├── services/              # SaveManager, AudioController, SceneRouter
+│   ├── services/              # SaveManager, AudioController, SceneRouter, GamePackService
 │   └── ui/                    # AppRoot, MainMenu, GameCard, BaseGameHUD, tema
 ├── shared/                    # Blocos OPT-IN reutilizáveis entre jogos (ex.: dados, helpers de tabuleiro)
 ├── games/                     # Módulos isolados de cada jogo (1 pasta por jogo)
-│   └── backgammon/            # Módulo do Gamão
-│       ├── assets/
-│       ├── logic/             # Classes puras RefCounted (sem Node/UI, testáveis em CLI)
-│       └── ui/                # Cenas e controladores visuais do jogo
+│   ├── backgammon/            # Módulo do Gamão
+│   │   ├── logic/             # Classes puras RefCounted (sem Node/UI, testáveis em CLI)
+│   │   └── ui/                # Cenas e controladores visuais do jogo
+│   └── sudoku/                # Módulo do Sudoku (pack-ready, sem class_name)
+│       ├── logic/             # Solver bitmask+MRV, grader humano, gerador e sessão
+│       └── ui/                # Tabuleiro procedural (_draw), teclado e cena SudokuGame
 ├── tests/                     # Suíte de testes CLI headless (godot --headless --script)
-└── tools/                     # Scripts de automação e qualidade (check.ps1)
+└── tools/                     # Automação: check.ps1, build_android.ps1, build_engine_templates.ps1, build_game_pack.ps1
 ```
 
 ---
@@ -50,21 +52,23 @@ Essas fronteiras são verificadas automaticamente pelo teste `res://tests/core/t
 
 ### `CoreTypes`
 Centraliza enums fortes e mapeamentos canônicos para eliminar *magic strings*:
-- `GameMode`: `VS_AI`, `LOCAL_TWO_PLAYERS`
+- `GameMode`: `VS_AI`, `LOCAL_TWO_PLAYERS`, `SOLO`
 - `Difficulty`: `EASY`, `MEDIUM`, `HARD`
 - `MatchOutcome`: `WIN`, `LOSS`, `DRAW`, `ABORTED`
+- `DeliveryMode`: `BUNDLED`, `ON_DEMAND`
 
 ### `GameMetadata` (`Resource`)
 Contrato declarativo de registro de um jogo na estante (`res://core/catalog/<id>.tres`):
 - `id`: slug único (`[a-z0-9_-]+`) usado também como namespace no `SaveManager`.
-- `title`, `description`, `category`, `icon`, `accent_color`, `sort_order`, `enabled`.
+- `title`, `description`, `category`, `icon` (sempre em `res://core/catalog/`), `accent_color`, `sort_order`, `enabled`.
 - `scene_path`: caminho `res://.../*.tscn` da cena raiz do jogo.
-- `supports_ai`, `supports_local_multiplayer`, `supported_difficulties`.
+- `supports_ai`, `supports_local_multiplayer`, `supports_solo`, `supported_difficulties`.
+- `delivery`, `content_version`, `pack_sha256` (metadados para entrega sob demanda de pacotes `.pck`).
 - Possui validação de domínio própria (`validate()` / `is_valid()`).
 
 ### `GameSessionConfig` e `GameResult` (`RefCounted`)
 - **`GameSessionConfig`:** Value Object imutável entregue pelo `SceneRouter` ao jogo no início da sessão (`game_id`, `mode`, `difficulty`, `options`), validado contra o `GameMetadata`.
-- **`GameResult`:** Value Object emitido pelo jogo ao encerrar uma partida (`game_id`, `mode`, `difficulty`, `outcome`, `winner_label`, `score_multiplier`, `score_label`, `duration_seconds`, `details`).
+- **`GameResult`:** Value Object emitido pelo jogo ao encerrar uma partida (`game_id`, `mode`, `difficulty`, `outcome`, `winner_label`, `score_multiplier`, `score_label`, `duration_seconds`, `timed`, `summary_lines`, `details`). Quando `timed = true` em vitórias, o `SaveManager` registra o melhor tempo por dificuldade (`best_time_by_difficulty`).
 
 ### Protocolo Mínimo da Cena de Jogo (`GameModule` opcional)
 Para se conectar ao `SceneRouter`, a cena raiz do jogo precisa apenas aderir ao protocolo abaixo (herdando `GameModule` ou declarando diretamente os mesmos métodos/sinais no seu nó raiz):
@@ -124,6 +128,19 @@ O `SaveManager` (Autoload `SaveManager`, script `SaveManagerService`) persiste e
 1. Crie uma pasta isolada em `res://games/<id_do_jogo>/` (com subpastas `logic/`, `ui/`, `assets/`).
 2. Implemente a lógica pura em `logic/` (`RefCounted`) e a cena raiz em `ui/<NomeGame>.tscn`.
 3. Na cena raiz, herde `GameModule` (ou emita `exit_requested` / `game_finished(result)` e implemente `setup_session(config)`). Opcionalmente instancie `res://core/ui/BaseGameHUD.tscn`.
-4. Crie o arquivo `res://core/catalog/<id_do_jogo>.tres` do tipo `GameMetadata` apontando para a cena e declarando os modos suportados.
-5. Adicione os testes unitários do novo jogo em `res://tests/games/<id_do_jogo>/` e execute `.\tools\check.ps1`.
-6. O novo jogo aparecerá automaticamente no `MainMenu` na próxima execução, sem alterar nenhuma linha de código do `core/`.
+4. Crie o arquivo `res://core/catalog/<id_do_jogo>.tres` do tipo `GameMetadata` apontando para a cena e declarando os modos suportados. Mantenha o ícone do catálogo dentro de `res://core/catalog/icons/`.
+5. **Compatibilidade sob demanda (*pack-ready*):** novos jogos não devem declarar `class_name` em seus scripts (use `const X = preload("...")`), pois scripts em pacotes `.pck` montados pelo `GamePackService` via `ProjectSettings.load_resource_pack()` em tempo de execução não entram no cache global de classes do Godot.
+6. Adicione os testes unitários do novo jogo em `res://tests/games/<id_do_jogo>/` e execute `.\tools\check.ps1`.
+7. O novo jogo aparecerá automaticamente no `MainMenu` na próxima execução, sem alterar nenhuma linha de código do `core/`.
+
+---
+
+## 7. Entrega Sob Demanda e Otimização de Tamanho (Android)
+
+- **`GamePackService` (`core/services/GamePackService.gd`):** gerencia pacotes `<id>-v<versão>.pck` em `user://packs/`, validando integridade por SHA-256 contra o `pack_sha256` do catálogo antes de montar com `load_resource_pack()`. O transporte (Play Asset Delivery ou servidor HTTP futuro) fica desacoplado via `install_from_file()`.
+- **Empacotamento isolado:** `.\tools\build_game_pack.ps1 -GameId <id> -Version <v>` gera o `.pck` do jogo e imprime seu SHA-256.
+- **Presets Android:**
+  - `Android`: APK universal (`arm64-v8a` + `armeabi-v7a`) para sideload genérico.
+  - `Android Arm64`: APK enxuto só `arm64-v8a` para distribuição direta fora da Play Store em aparelhos modernos.
+  - `Android AAB`: App Bundle para Play Store.
+- **Template enxuto do motor:** `.\tools\build_engine_templates.ps1` usa `tools/engine/custom_android.py` (sem 3D, física 3D, XR, navegação, Vulkan, com `optimize="size_extra"` e `lto="full"`) para reduzir o binário nativo do Godot.

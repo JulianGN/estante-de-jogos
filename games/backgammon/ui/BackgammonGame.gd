@@ -11,6 +11,11 @@ enum TurnPhase {
 }
 
 const MAX_AUTO_TURNS: int = 300
+const HUMAN_MOVE_ANIM_DURATION: float = 0.42
+const AI_MOVE_ANIM_DURATION: float = 0.48
+const AI_STEP_PAUSE_DURATION: float = 0.22
+const AUTO_MOVE_ANIM_DURATION: float = 0.20
+const AUTO_TURN_PAUSE_DURATION: float = 0.10
 const ICON_FAST_FORWARD: Texture2D = preload("res://core/assets/icons/icon_fast_forward.svg")
 
 var _state: BackgammonState = BackgammonState.create_initial()
@@ -358,7 +363,9 @@ func _execute_human_move(move: BackgammonMove) -> void:
 	_refresh_buttons()
 
 	if _animations_enabled and is_inside_tree():
-		await _board.animate_move(before_state, move, before_state.current_turn, 0.20)
+		await _board.animate_move(
+			before_state, move, before_state.current_turn, HUMAN_MOVE_ANIM_DURATION
+		)
 		if not _is_session_alive(token):
 			return
 
@@ -427,7 +434,9 @@ func _run_ai_turn() -> void:
 	for move in chosen_seq.moves:
 		var before_state: BackgammonState = _state.clone()
 		if _animations_enabled and is_inside_tree():
-			await _board.animate_move(before_state, move, before_state.current_turn, 0.24)
+			await _board.animate_move(
+				before_state, move, before_state.current_turn, AI_MOVE_ANIM_DURATION
+			)
 			if not _is_session_alive(token):
 				return
 
@@ -444,7 +453,7 @@ func _run_ai_turn() -> void:
 		_update_pips_label()
 
 		if _animations_enabled and is_inside_tree():
-			await get_tree().create_timer(0.14).timeout
+			await get_tree().create_timer(AI_STEP_PAUSE_DURATION).timeout
 			if not _is_session_alive(token):
 				return
 
@@ -513,7 +522,9 @@ func _run_auto_loop() -> void:
 			for move in chosen_seq.moves:
 				var before_state: BackgammonState = _state.clone()
 				if _animations_enabled and is_inside_tree():
-					await _board.animate_move(before_state, move, before_state.current_turn, 0.10)
+					await _board.animate_move(
+						before_state, move, before_state.current_turn, AUTO_MOVE_ANIM_DURATION
+					)
 					if not _is_session_alive(token):
 						_auto_loop_running = false
 						return
@@ -533,7 +544,7 @@ func _run_auto_loop() -> void:
 			break
 
 		if _animations_enabled and is_inside_tree():
-			await get_tree().create_timer(0.08).timeout
+			await get_tree().create_timer(AUTO_TURN_PAUSE_DURATION).timeout
 			if not _is_session_alive(token):
 				_auto_loop_running = false
 				return

@@ -48,6 +48,9 @@ func launch_game(metadata: GameMetadata, config: GameSessionConfig) -> Error:
 		return ERR_INVALID_PARAMETER
 	if not metadata.is_valid() or not config.is_valid_for(metadata):
 		return ERR_INVALID_PARAMETER
+	if GamePackService.mount(metadata) != OK:
+		push_error("SceneRouter: pacote do jogo '%s' não está instalado." % metadata.id)
+		return ERR_UNAVAILABLE
 
 	var packed_game: Resource = ResourceLoader.load(metadata.scene_path)
 	if not packed_game is PackedScene:

@@ -225,3 +225,44 @@ func test_auto_play_completes_midturn_player_moving() -> void:
 	scene_tree.root.remove_child(game)
 	game.free()
 	await scene_tree.process_frame
+
+
+func test_board_keeps_fixed_aspect_ratio_and_smooth_anim_constants() -> void:
+	var host: Control = Control.new()
+	host.size = Vector2(1080.0, 2400.0)
+	var game: BackgammonGame = GAME_SCENE.instantiate() as BackgammonGame
+	game.set_animations_enabled(false)
+	game.setup_session(
+		GameSessionConfig.create(
+			"backgammon", CoreTypes.GameMode.VS_AI, CoreTypes.Difficulty.MEDIUM
+		)
+	)
+	host.add_child(game)
+	scene_tree.root.add_child(host)
+	await scene_tree.process_frame
+	await scene_tree.process_frame
+
+	var aspect: AspectRatioContainer = (
+		game.find_child("BoardAspectContainer", true, false) as AspectRatioContainer
+	)
+	var board: BackgammonBoard = game.find_child("BackgammonBoard", true, false) as BackgammonBoard
+	assert_not_null(aspect)
+	assert_not_null(board)
+	assert_true(board.get_parent() == aspect)
+	assert_true(is_equal_approx(aspect.ratio, 1.08))
+	assert_eq(aspect.stretch_mode, AspectRatioContainer.STRETCH_FIT)
+	assert_true(board.size.x > 500.0 and board.size.y > 400.0)
+
+	var actual_ratio: float = board.size.x / board.size.y
+	assert_true(
+		absf(actual_ratio - 1.08) < 0.03,
+		"Tabuleiro deve manter proporção fixa (~1.08), obtido: %.3f" % actual_ratio,
+	)
+
+	assert_true(BackgammonGame.HUMAN_MOVE_ANIM_DURATION >= 0.35)
+	assert_true(BackgammonGame.AI_MOVE_ANIM_DURATION >= 0.40)
+	assert_true(BackgammonGame.AUTO_MOVE_ANIM_DURATION >= 0.15)
+
+	scene_tree.root.remove_child(host)
+	host.free()
+	await scene_tree.process_frame
