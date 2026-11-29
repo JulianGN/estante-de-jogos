@@ -1,0 +1,124 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/ui/components/LocalRankingModal.gd" id="1_script"]
+[ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="2_theme"]
+
+[node name="LocalRankingModal" type="ColorRect"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.86)
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 48
+
+[node name="RankingCard" type="PanelContainer" parent="Margin"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Column" type="VBoxContainer" parent="Margin/RankingCard"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="HeaderRow" type="HBoxContainer" parent="Margin/RankingCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Margin/RankingCard/Column/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 42
+text = "Ranking Local"
+
+[node name="CloseRankingButton" type="Button" parent="Margin/RankingCard/Column/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 84)
+layout_mode = 2
+text = "Fechar"
+
+[node name="SummaryPanel" type="PanelContainer" parent="Margin/RankingCard/Column"]
+layout_mode = 2
+
+[node name="OverallSummaryLabel" type="Label" parent="Margin/RankingCard/Column/SummaryPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 26
+text = "Resumo Geral"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RankingScroll" type="ScrollContainer" parent="Margin/RankingCard/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RankingEntriesList" type="VBoxContainer" parent="Margin/RankingCard/Column/RankingScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 18
+
+[node name="ConfirmResetBar" type="PanelContainer" parent="Margin/RankingCard/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ConfirmRow" type="VBoxContainer" parent="Margin/RankingCard/Column/ConfirmResetBar"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ConfirmResetLabel" type="Label" parent="Margin/RankingCard/Column/ConfirmResetBar/ConfirmRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.78, 0.44, 1)
+theme_override_font_sizes/font_size = 24
+text = "Confirmar limpeza do placar?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ConfirmActions" type="HBoxContainer" parent="Margin/RankingCard/Column/ConfirmResetBar/ConfirmRow"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CancelResetButton" type="Button" parent="Margin/RankingCard/Column/ConfirmResetBar/ConfirmRow/ConfirmActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cancelar"
+
+[node name="ApplyResetButton" type="Button" parent="Margin/RankingCard/Column/ConfirmResetBar/ConfirmRow/ConfirmActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Confirmar"
+
+[node name="FooterRow" type="HBoxContainer" parent="Margin/RankingCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResetAllButton" type="Button" parent="Margin/RankingCard/Column/FooterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Zerar Todos os Placares"

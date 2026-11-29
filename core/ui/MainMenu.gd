@@ -14,6 +14,7 @@ var _selected_difficulty: CoreTypes.Difficulty = CoreTypes.Difficulty.MEDIUM
 var _mode_buttons: Dictionary = {}
 var _difficulty_buttons: Dictionary = {}
 
+@onready var _ranking_button: Button = %RankingButton
 @onready var _sfx_toggle_button: Button = %SfxToggleButton
 @onready var _games_list: VBoxContainer = %GamesList
 @onready var _empty_state_label: Label = %EmptyStateLabel
@@ -26,13 +27,16 @@ var _difficulty_buttons: Dictionary = {}
 @onready var _difficulty_buttons_box: HBoxContainer = %DifficultyButtonsBox
 @onready var _cancel_modal_button: Button = %CancelModalButton
 @onready var _start_match_button: Button = %StartMatchButton
+@onready var _ranking_modal: LocalRankingModal = %LocalRankingModal
 
 
 func _ready() -> void:
+	var rnk_err: Error = _ranking_button.pressed.connect(open_ranking_modal)
 	var sfx_err: Error = _sfx_toggle_button.pressed.connect(_on_sfx_toggle_pressed)
 	var cancel_err: Error = _cancel_modal_button.pressed.connect(_close_modal)
 	var start_err: Error = _start_match_button.pressed.connect(confirm_launch)
-	if sfx_err != OK or cancel_err != OK or start_err != OK:
+	var changed_err: Error = _ranking_modal.stats_changed.connect(reload_catalog)
+	if rnk_err != OK or sfx_err != OK or cancel_err != OK or start_err != OK or changed_err != OK:
 		push_warning("MainMenu: falha ao conectar botões.")
 
 	_mode_modal_overlay.visible = false
@@ -82,6 +86,7 @@ func open_launch_modal(metadata: GameMetadata) -> void:
 	if metadata == null or not metadata.is_valid():
 		return
 
+	_play_ui_click()
 	_selected_metadata = metadata
 	var supported_modes: Array[CoreTypes.GameMode] = metadata.get_supported_modes()
 	_selected_mode = supported_modes[0]
@@ -131,9 +136,26 @@ func confirm_launch() -> void:
 		push_warning("MainMenu: configuração de sessão inválida para '%s'." % _selected_metadata.id)
 		return
 
+	_play_ui_click()
 	var metadata: GameMetadata = _selected_metadata
 	_close_modal()
 	launch_requested.emit(metadata, config)
+
+
+func open_ranking_modal() -> void:
+	if not is_node_ready() or _ranking_modal == null:
+		return
+	_play_ui_click()
+	_close_modal()
+	_ranking_modal.open_ranking(_loaded_metadata, _resolve_save_manager())
+
+
+func is_ranking_open() -> bool:
+	return _ranking_modal != null and _ranking_modal.is_open()
+
+
+func get_ranking_modal() -> LocalRankingModal:
+	return _ranking_modal
 
 
 func is_modal_open() -> bool:
@@ -141,6 +163,8 @@ func is_modal_open() -> bool:
 
 
 func handle_back_request() -> bool:
+	if _ranking_modal != null and _ranking_modal.handle_back_request():
+		return true
 	if _selected_metadata != null:
 		_close_modal()
 		return true
@@ -161,9 +185,13 @@ func _update_modal_stats(game_id: String) -> void:
 	var stats: Dictionary = manager.get_game_stats(game_id)
 	var played: int = int(stats.get("matches_played", 0))
 	var wins: int = int(stats.get("wins", 0))
+	var draws: int = int(stats.get("draws", 0))
+	var losses: int = int(stats.get("losses", 0))
 	var streak: int = int(stats.get("best_streak", 0))
+	var win_rate: int = SaveManagerService.compute_win_rate(stats)
 	_modal_stats_label.text = (
-		"Histórico: %d partidas • %d vitórias • Recorde de sequência: %d" % [played, wins, streak]
+		"Histórico (%d partidas): %dV • %dE • %dD (%d%%) • Seq: %d"
+		% [played, wins, draws, losses, win_rate, streak]
 	)
 
 
@@ -228,6 +256,8 @@ func _on_sfx_toggle_pressed() -> void:
 	var audio: AudioControllerService = _resolve_audio_controller()
 	if audio != null:
 		audio.set_sfx_enabled(not audio.is_sfx_enabled())
+		if audio.is_sfx_enabled():
+			audio.play_preset(AudioControllerService.SfxId.UI_CLICK)
 		_refresh_sfx_button()
 		return
 	var manager: SaveManagerService = _resolve_save_manager()
@@ -235,6 +265,12 @@ func _on_sfx_toggle_pressed() -> void:
 		var enabled: bool = bool(manager.get_setting("sfx_enabled", true))
 		manager.set_setting("sfx_enabled", not enabled)
 	_refresh_sfx_button()
+
+
+func _play_ui_click() -> void:
+	var audio: AudioControllerService = _resolve_audio_controller()
+	if audio != null:
+		audio.play_preset(AudioControllerService.SfxId.UI_CLICK)
 
 
 func _resolve_save_manager() -> SaveManagerService:

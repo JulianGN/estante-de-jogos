@@ -131,6 +131,42 @@ func test_save_manager_records_and_persists_isolated_stats() -> void:
 	_cleanup_test_file()
 
 
+func test_compute_win_rate_and_reset_stats_isolation() -> void:
+	_cleanup_test_file()
+	assert_eq(SaveManagerService.compute_win_rate({}), 0)
+	assert_eq(SaveManagerService.compute_win_rate({"matches_played": 4, "wins": 3}), 75)
+
+	var manager: SaveManagerService = SaveManagerService.new()
+	manager.save_file_path = TEST_SAVE_PATH
+	manager.load_data()
+
+	assert_true(
+		manager.record_game_result(
+			GameResult.create("backgammon", CoreTypes.GameMode.VS_AI, CoreTypes.MatchOutcome.WIN)
+		)
+	)
+	assert_true(
+		manager.record_game_result(
+			GameResult.create("chess", CoreTypes.GameMode.VS_AI, CoreTypes.MatchOutcome.LOSS)
+		)
+	)
+	assert_eq(manager.set_game_custom_data("backgammon", {"theme": "oak"}), OK)
+	manager.set_setting("sfx_enabled", false)
+
+	manager.reset_game_stats("backgammon")
+	assert_eq(int(manager.get_game_stats("backgammon")["matches_played"]), 0)
+	assert_eq(int(manager.get_game_stats("chess")["matches_played"]), 1)
+	assert_eq(manager.get_game_custom_data("backgammon").get("theme", ""), "oak")
+
+	manager.reset_all_stats()
+	assert_eq(int(manager.get_game_stats("chess")["matches_played"]), 0)
+	assert_eq(manager.get_game_custom_data("backgammon").get("theme", ""), "oak")
+	assert_false(bool(manager.get_setting("sfx_enabled", true)))
+
+	manager.free()
+	_cleanup_test_file()
+
+
 func _cleanup_test_file() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

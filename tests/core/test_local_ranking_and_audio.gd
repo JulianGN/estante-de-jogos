@@ -1,0 +1,126 @@
+extends TestCase
+
+const TEST_SAVE_PATH: String = "user://test_ranking_audio_save.json"
+const MAIN_MENU_SCENE: PackedScene = preload("res://core/ui/MainMenu.tscn")
+
+
+func test_sound_synth_and_audio_controller_presets() -> void:
+	var streams: Array[AudioStreamWAV] = [
+		SoundSynth.create_ui_click(),
+		SoundSynth.create_dice_roll(),
+		SoundSynth.create_piece_move(),
+		SoundSynth.create_piece_hit(),
+		SoundSynth.create_victory_fanfare(),
+		SoundSynth.create_defeat_tone(),
+	]
+	for wav in streams:
+		assert_not_null(wav)
+		assert_eq(wav.mix_rate, SoundSynth.MIX_RATE)
+		assert_true(wav.data.size() > 0, "WAV gerado deve conter bytes PCM.")
+
+	var audio: AudioControllerService = AudioControllerService.new()
+	scene_tree.root.add_child(audio)
+	await scene_tree.process_frame
+
+	audio.set_sfx_enabled(false)
+	audio.play_preset(AudioControllerService.SfxId.UI_CLICK)
+	audio.set_sfx_enabled(true)
+	audio.play_preset(AudioControllerService.SfxId.DICE_ROLL)
+	assert_true(audio.is_sfx_enabled())
+
+	scene_tree.root.remove_child(audio)
+	audio.free()
+	await scene_tree.process_frame
+
+
+func test_main_menu_local_ranking_shows_wed_and_resets() -> void:
+	_cleanup_test_file()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"backgammon",
+						CoreTypes.GameMode.VS_AI,
+						CoreTypes.MatchOutcome.WIN,
+						CoreTypes.Difficulty.HARD,
+						"Você",
+						2,
+						"Gammon",
+					)
+				)
+			)
+		)
+	)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"backgammon",
+						CoreTypes.GameMode.LOCAL_TWO_PLAYERS,
+						CoreTypes.MatchOutcome.DRAW,
+					)
+				)
+			)
+		)
+	)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"backgammon",
+						CoreTypes.GameMode.VS_AI,
+						CoreTypes.MatchOutcome.LOSS,
+						CoreTypes.Difficulty.MEDIUM,
+					)
+				)
+			)
+		)
+	)
+
+	var menu: MainMenu = MAIN_MENU_SCENE.instantiate() as MainMenu
+	menu.set_save_manager(save_manager)
+	scene_tree.root.add_child(menu)
+	await scene_tree.process_frame
+
+	menu.open_ranking_modal()
+	assert_true(menu.is_ranking_open())
+	var modal: LocalRankingModal = menu.get_ranking_modal()
+	var summary: String = modal.get_summary_text()
+	assert_contains(summary, "3 partidas")
+	assert_contains(summary, "1 Vitórias • 1 Empates • 1 Derrotas")
+
+	assert_true(menu.handle_back_request(), "Back deve fechar modal de ranking.")
+	assert_false(menu.is_ranking_open())
+
+	menu.open_ranking_modal()
+	modal.confirm_reset_game("backgammon")
+	await scene_tree.process_frame
+
+	var cleared: Dictionary = save_manager.get_game_stats("backgammon")
+	assert_eq(int(cleared["matches_played"]), 0)
+	assert_contains(modal.get_summary_text(), "0 Vitórias • 0 Empates • 0 Derrotas")
+
+	scene_tree.root.remove_child(menu)
+	menu.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_test_file()
+
+
+func _cleanup_test_file() -> void:
+	if FileAccess.file_exists(TEST_SAVE_PATH):
+		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))
+		assert_eq(err, OK)

@@ -67,6 +67,46 @@ func reset_all() -> void:
 	settings_updated.emit()
 
 
+static func compute_win_rate(stats: Dictionary) -> int:
+	var played: int = int(stats.get("matches_played", 0))
+	if played <= 0:
+		return 0
+	var wins: int = int(stats.get("wins", 0))
+	return int(round(float(wins) * 100.0 / float(played)))
+
+
+func reset_game_stats(game_id: String) -> void:
+	var clean_id: String = game_id.strip_edges()
+	if clean_id.is_empty():
+		return
+	_ensure_loaded()
+	var games: Dictionary = _data.get("games", {}) as Dictionary
+	if games.has(clean_id):
+		var entry: Dictionary = _ensure_game_entry(clean_id)
+		entry["stats"] = _create_empty_stats()
+		games[clean_id] = entry
+		_data["games"] = games
+		var err: Error = save_data()
+		if err != OK:
+			push_warning("SaveManager: falha ao zerar placar de '%s' (%d)." % [clean_id, err])
+	stats_updated.emit(clean_id)
+
+
+func reset_all_stats() -> void:
+	_ensure_loaded()
+	var games: Dictionary = _data.get("games", {}) as Dictionary
+	for game_key: Variant in games.keys():
+		var game_id: String = str(game_key)
+		var entry: Dictionary = _ensure_game_entry(game_id)
+		entry["stats"] = _create_empty_stats()
+		games[game_id] = entry
+	_data["games"] = games
+	var err: Error = save_data()
+	if err != OK:
+		push_warning("SaveManager: falha ao zerar todos os placares (%d)." % err)
+	stats_updated.emit("")
+
+
 func get_settings() -> Dictionary:
 	_ensure_loaded()
 	var settings: Dictionary = _data.get("settings", {}) as Dictionary

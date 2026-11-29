@@ -52,13 +52,16 @@ func _refresh_ui() -> void:
 
 	var matches_played: int = int(_stats.get("matches_played", 0))
 	var wins: int = int(_stats.get("wins", 0))
+	var draws: int = int(_stats.get("draws", 0))
+	var losses: int = int(_stats.get("losses", 0))
 	var best_streak: int = int(_stats.get("best_streak", 0))
 	if matches_played <= 0:
-		_stats_label.text = "Nenhuma partida registrada ainda"
+		_stats_label.text = "Placar: 0V • 0E • 0D"
 	else:
+		var win_rate: int = SaveManagerService.compute_win_rate(_stats)
 		_stats_label.text = (
-			"Partidas: %d • Vitórias: %d • Melhor sequência: %d"
-			% [matches_played, wins, best_streak]
+			"Placar: %dV • %dE • %dD  (%d%% • Seq: %d)"
+			% [wins, draws, losses, win_rate, best_streak]
 		)
 
 

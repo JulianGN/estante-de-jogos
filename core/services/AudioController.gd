@@ -1,6 +1,15 @@
 class_name AudioControllerService
 extends Node
 
+enum SfxId {
+	UI_CLICK,
+	DICE_ROLL,
+	PIECE_MOVE,
+	PIECE_HIT,
+	VICTORY,
+	DEFEAT,
+}
+
 const SFX_POOL_SIZE: int = 4
 const SETTING_SFX_ENABLED: String = "sfx_enabled"
 const SETTING_MUSIC_ENABLED: String = "music_enabled"
@@ -9,6 +18,7 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_player_index: int = 0
 var _sfx_enabled: bool = true
 var _music_enabled: bool = true
+var _preset_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -22,6 +32,14 @@ func _ready() -> void:
 	if save_manager != null:
 		_sfx_enabled = bool(save_manager.get_setting(SETTING_SFX_ENABLED, true))
 		_music_enabled = bool(save_manager.get_setting(SETTING_MUSIC_ENABLED, true))
+
+
+func _exit_tree() -> void:
+	for player in _sfx_players:
+		if is_instance_valid(player):
+			player.stop()
+			player.stream = null
+	_preset_cache.clear()
 
 
 func set_sfx_enabled(enabled: bool) -> void:
@@ -55,6 +73,34 @@ func play_sfx(stream: AudioStream, pitch_scale: float = 1.0) -> void:
 	player.stream = stream
 	player.pitch_scale = pitch_scale
 	player.play()
+
+
+func play_preset(sfx_id: SfxId, pitch_scale: float = 1.0) -> void:
+	if not _sfx_enabled:
+		return
+	play_sfx(_get_or_create_preset(sfx_id), pitch_scale)
+
+
+func _get_or_create_preset(sfx_id: SfxId) -> AudioStreamWAV:
+	if _preset_cache.has(sfx_id):
+		return _preset_cache[sfx_id] as AudioStreamWAV
+
+	var wav: AudioStreamWAV
+	match sfx_id:
+		SfxId.UI_CLICK:
+			wav = SoundSynth.create_ui_click()
+		SfxId.DICE_ROLL:
+			wav = SoundSynth.create_dice_roll()
+		SfxId.PIECE_MOVE:
+			wav = SoundSynth.create_piece_move()
+		SfxId.PIECE_HIT:
+			wav = SoundSynth.create_piece_hit()
+		SfxId.VICTORY:
+			wav = SoundSynth.create_victory_fanfare()
+		SfxId.DEFEAT:
+			wav = SoundSynth.create_defeat_tone()
+	_preset_cache[sfx_id] = wav
+	return wav
 
 
 func _get_save_manager() -> SaveManagerService:
