@@ -178,11 +178,11 @@ text = "Jogo"
 
 [node name="ModalInfoButton" type="Button" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/ModalHeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Ver descrição do jogo"
-theme_type_variation = &"IconButton"
+theme_type_variation = &"GhostIconButton"
 toggle_mode = true
 icon = ExtResource("8_info")
 icon_alignment = 1

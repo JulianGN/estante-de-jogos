@@ -94,6 +94,15 @@ func test_about_modal_and_optional_game_descriptions() -> void:
 	assert_not_null(play_btn.icon)
 	assert_eq(info_btn.text, "", "Botão de descrição do card deve usar apenas ícone.")
 	assert_not_null(info_btn.icon)
+	assert_null(
+		first_card.find_child("CoverStage", true, false),
+		"Capa do card deve ficar direta no painel principal sem bloco escuro atrás.",
+	)
+	assert_eq(
+		info_btn.theme_type_variation,
+		&"GhostIconButton",
+		"Botão de descrição deve usar estilo discreto sem fundo.",
+	)
 
 	first_card.toggle_description()
 	assert_true(first_card.is_description_visible())
