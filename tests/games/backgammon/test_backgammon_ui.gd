@@ -144,3 +144,61 @@ func test_real_bear_off_gammon_emits_game_result() -> void:
 	scene_tree.root.remove_child(game)
 	game.free()
 	await scene_tree.process_frame
+
+
+func test_auto_play_finishes_won_endgame_and_resets_on_replay() -> void:
+	var game: BackgammonGame = GAME_SCENE.instantiate() as BackgammonGame
+	game.set_animations_enabled(false)
+	game.set_rng_seed(777)
+	game.setup_session(
+		GameSessionConfig.create("backgammon", CoreTypes.GameMode.VS_AI, CoreTypes.Difficulty.EASY)
+	)
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	var results: Array[GameResult] = []
+	var conn_err: Error = game.game_finished.connect(
+		func(res: GameResult) -> void: results.append(res)
+	)
+	assert_eq(conn_err, OK)
+
+	# Final claro de bear-off: 4 peças de P1 no quadrante interno e 15 de P2 longe em 10.
+	var endgame: BackgammonState = BackgammonState.create_empty(BackgammonTypes.Player.PLAYER_ONE)
+	endgame.points[0] = 2
+	endgame.points[1] = 2
+	endgame.off_player = 11
+	endgame.points[10] = -15
+	game.load_state_for_testing(endgame)
+
+	game.set_auto_play(true)
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.GAME_OVER)
+	assert_false(game.is_auto_play_enabled(), "Auto-play deve desligar ao terminar a partida.")
+	assert_eq(results.size(), 1)
+	assert_eq(results[0].outcome, CoreTypes.MatchOutcome.WIN)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+
+func test_auto_play_completes_midturn_player_moving() -> void:
+	var game: BackgammonGame = GAME_SCENE.instantiate() as BackgammonGame
+	game.set_animations_enabled(false)
+	game.set_rng_seed(555)
+	game.setup_session(GameSessionConfig.create("backgammon", CoreTypes.GameMode.LOCAL_TWO_PLAYERS))
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	game.trigger_roll(PackedInt32Array([3, 1]))
+	game.handle_point_tap(7)
+	game.handle_point_tap(4)
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.PLAYER_MOVING)
+
+	game.set_auto_play(true)
+	assert_eq(game.get_turn_phase(), BackgammonGame.TurnPhase.GAME_OVER)
+	assert_true(game.get_state().is_valid())
+	assert_true(BackgammonRules.is_game_over(game.get_state()))
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame

@@ -10,12 +10,16 @@ enum TurnPhase {
 	GAME_OVER,
 }
 
+const MAX_AUTO_TURNS: int = 300
+
 var _state: BackgammonState = BackgammonState.create_initial()
 var _phase: TurnPhase = TurnPhase.WAITING_FOR_ROLL
 var _turn_dice: PackedInt32Array = PackedInt32Array()
 var _turn_undo_stack: Array[BackgammonState] = []
 var _selected_origin: int = -99
 var _animations_enabled: bool = true
+var _auto_play: bool = false
+var _auto_loop_running: bool = false
 var _match_started_msec: int = 0
 var _session_token: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -24,6 +28,7 @@ var _pips_label: Label
 @onready var _hud: BaseGameHUD = %BaseGameHUD
 @onready var _turn_chip: ColorRect = %TurnChip
 @onready var _turn_status_label: Label = %TurnStatusLabel
+@onready var _auto_button: Button = %AutoButton
 @onready var _board: BackgammonBoard = %BackgammonBoard
 @onready var _dice_tray: DiceTray = %DiceTray
 @onready var _undo_button: Button = %UndoButton
@@ -41,7 +46,8 @@ func _ready() -> void:
 	var e4: Error = _roll_button.pressed.connect(trigger_roll)
 	var e5: Error = _undo_button.pressed.connect(undo_last_move)
 	var e6: Error = _confirm_button.pressed.connect(confirm_turn)
-	if e1 != OK or e2 != OK or e3 != OK or e4 != OK or e5 != OK or e6 != OK:
+	var e7: Error = _auto_button.pressed.connect(toggle_auto_play)
+	if e1 != OK or e2 != OK or e3 != OK or e4 != OK or e5 != OK or e6 != OK or e7 != OK:
 		push_warning("BackgammonGame: falha ao conectar sinais da interface.")
 
 	_start_new_match()
@@ -49,6 +55,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_session_token += 1
+	_auto_play = false
+	_auto_loop_running = false
 
 
 func setup_session(config: GameSessionConfig) -> void:
@@ -76,6 +84,8 @@ func set_rng_seed(seed_value: int) -> void:
 
 func load_state_for_testing(custom_state: BackgammonState) -> void:
 	_session_token += 1
+	_auto_play = false
+	_auto_loop_running = false
 	_state = custom_state.clone() if custom_state != null else BackgammonState.create_initial()
 	_turn_dice = _state.remaining_dice.duplicate()
 	_turn_undo_stack.clear()
@@ -89,14 +99,32 @@ func load_state_for_testing(custom_state: BackgammonState) -> void:
 		_refresh_turn_ui("Toque em Rolar Dados")
 
 
+func set_auto_play(enabled: bool) -> void:
+	if _phase == TurnPhase.GAME_OVER and enabled:
+		return
+	_auto_play = enabled
+	_refresh_buttons()
+	if _auto_play and not _auto_loop_running and _can_start_auto_immediately():
+		_run_auto_loop()
+
+
+func toggle_auto_play() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	set_auto_play(not _auto_play)
+
+
+func is_auto_play_enabled() -> bool:
+	return _auto_play
+
+
 func trigger_roll(forced_dice: PackedInt32Array = PackedInt32Array()) -> void:
-	if _phase != TurnPhase.WAITING_FOR_ROLL:
+	if _phase != TurnPhase.WAITING_FOR_ROLL or _auto_play:
 		return
 	_run_roll_and_start_turn(forced_dice)
 
 
 func handle_point_tap(point_index: int) -> void:
-	if _phase != TurnPhase.PLAYER_MOVING:
+	if _phase != TurnPhase.PLAYER_MOVING or _auto_play:
 		return
 
 	var first_moves: Array[BackgammonMove] = BackgammonRules.get_legal_first_moves(
@@ -126,11 +154,12 @@ func handle_point_tap(point_index: int) -> void:
 
 
 func undo_last_move() -> void:
-	if _turn_undo_stack.is_empty():
+	if _turn_undo_stack.is_empty() or _auto_play:
 		return
 	if _phase != TurnPhase.PLAYER_MOVING and _phase != TurnPhase.WAITING_CONFIRM:
 		return
 
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_state = _turn_undo_stack.pop_back()
 	_phase = TurnPhase.PLAYER_MOVING
 	_selected_origin = (
@@ -141,9 +170,10 @@ func undo_last_move() -> void:
 
 
 func confirm_turn() -> void:
-	if _phase != TurnPhase.WAITING_CONFIRM:
+	if _phase != TurnPhase.WAITING_CONFIRM or _auto_play:
 		return
 
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_turn_undo_stack.clear()
 	_turn_dice = PackedInt32Array()
 	_selected_origin = -99
@@ -177,6 +207,8 @@ func _setup_pips_hud() -> void:
 
 func _start_new_match() -> void:
 	_session_token += 1
+	_auto_play = false
+	_auto_loop_running = false
 	_match_started_msec = Time.get_ticks_msec()
 	_state = BackgammonState.create_initial(BackgammonTypes.Player.PLAYER_ONE)
 	_turn_dice = PackedInt32Array()
@@ -213,6 +245,11 @@ func _begin_turn_for_current_player() -> void:
 	_board.clear_highlights()
 	_dice_tray.clear_dice()
 
+	if _auto_play:
+		if not _auto_loop_running:
+			_run_auto_loop()
+		return
+
 	if _is_ai_turn():
 		_phase = TurnPhase.AI_THINKING
 		_refresh_turn_ui("IA pensando...")
@@ -226,6 +263,7 @@ func _begin_turn_for_current_player() -> void:
 func _run_roll_and_start_turn(forced_dice: PackedInt32Array) -> void:
 	var token: int = _session_token
 	_phase = TurnPhase.ANIMATING_ROLL
+	_play_sfx(AudioControllerService.SfxId.DICE_ROLL)
 
 	var raw_roll: PackedInt32Array = (
 		forced_dice.duplicate() if forced_dice.size() == 2 else BackgammonRules.roll_dice(_rng)
@@ -264,6 +302,8 @@ func _run_roll_and_start_turn(forced_dice: PackedInt32Array) -> void:
 	if _state.get_bar(_state.current_turn) > 0:
 		_selected_origin = BackgammonTypes.BAR_POINT
 	_refresh_turn_ui("%s — toque em uma peça destacada" % _active_player_name())
+	if _auto_play and not _auto_loop_running:
+		_run_auto_loop()
 
 
 func _execute_human_move(move: BackgammonMove) -> void:
@@ -282,6 +322,13 @@ func _execute_human_move(move: BackgammonMove) -> void:
 			return
 
 	_state = BackgammonRules.apply_move(before_state, move)
+	_play_sfx(
+		(
+			AudioControllerService.SfxId.PIECE_HIT
+			if move.is_hit
+			else AudioControllerService.SfxId.PIECE_MOVE
+		)
+	)
 	_board.render_state(_state)
 
 	if BackgammonRules.is_game_over(_state):
@@ -294,12 +341,16 @@ func _execute_human_move(move: BackgammonMove) -> void:
 	if next_moves.is_empty():
 		_phase = TurnPhase.WAITING_CONFIRM
 		_refresh_turn_ui("%s — toque em Confirmar para encerrar o turno" % _active_player_name())
+		if _auto_play and not _auto_loop_running:
+			_run_auto_loop()
 		return
 
 	_phase = TurnPhase.PLAYER_MOVING
 	if _state.get_bar(_state.current_turn) > 0:
 		_selected_origin = BackgammonTypes.BAR_POINT
 	_refresh_turn_ui("%s — escolha o próximo movimento" % _active_player_name())
+	if _auto_play and not _auto_loop_running:
+		_run_auto_loop()
 
 
 func _run_ai_turn() -> void:
@@ -308,6 +359,7 @@ func _run_ai_turn() -> void:
 	_turn_dice = BackgammonRules.expand_dice(raw_roll[0], raw_roll[1])
 	_state.remaining_dice = _turn_dice.duplicate()
 
+	_play_sfx(AudioControllerService.SfxId.DICE_ROLL)
 	_dice_tray.set_dice(_turn_dice, _state.remaining_dice, _animations_enabled, _active_die_tint())
 	_refresh_turn_ui("IA rolou %d e %d" % [raw_roll[0], raw_roll[1]])
 
@@ -337,6 +389,13 @@ func _run_ai_turn() -> void:
 				return
 
 		_state = BackgammonRules.apply_move(before_state, move)
+		_play_sfx(
+			(
+				AudioControllerService.SfxId.PIECE_HIT
+				if move.is_hit
+				else AudioControllerService.SfxId.PIECE_MOVE
+			)
+		)
 		_board.render_state(_state)
 		_dice_tray.set_dice(_turn_dice, _state.remaining_dice, false, _active_die_tint())
 		_update_pips_label()
@@ -354,7 +413,128 @@ func _run_ai_turn() -> void:
 	_begin_turn_for_current_player()
 
 
+func _run_auto_loop() -> void:
+	var token: int = _session_token
+	_auto_loop_running = true
+	var turns_played: int = 0
+
+	while (
+		_auto_play
+		and _is_session_alive(token)
+		and not BackgammonRules.is_game_over(_state)
+		and turns_played < MAX_AUTO_TURNS
+	):
+		turns_played += 1
+		if _phase == TurnPhase.WAITING_CONFIRM:
+			_turn_undo_stack.clear()
+			_turn_dice = PackedInt32Array()
+			_selected_origin = -99
+			_board.clear_highlights()
+			_dice_tray.clear_dice()
+			_state.switch_turn()
+			_phase = TurnPhase.WAITING_FOR_ROLL
+			continue
+
+		_phase = TurnPhase.AI_THINKING
+		_selected_origin = -99
+		_board.clear_highlights()
+		_turn_undo_stack.clear()
+
+		var chosen_seq: BackgammonTurnSequence
+		if not _state.remaining_dice.is_empty():
+			chosen_seq = _choose_best_remaining_sequence()
+			_refresh_turn_ui("Avanço automático — %s" % _active_player_name())
+		else:
+			var raw_roll: PackedInt32Array = BackgammonRules.roll_dice(_rng)
+			_turn_dice = BackgammonRules.expand_dice(raw_roll[0], raw_roll[1])
+			_state.remaining_dice = _turn_dice.duplicate()
+			_play_sfx(AudioControllerService.SfxId.DICE_ROLL)
+			_dice_tray.set_dice(
+				_turn_dice, _state.remaining_dice, _animations_enabled, _active_die_tint()
+			)
+			_refresh_turn_ui(
+				(
+					"Avanço automático — %s rolou %d e %d"
+					% [_active_player_name(), raw_roll[0], raw_roll[1]]
+				)
+			)
+			if _animations_enabled and is_inside_tree():
+				await get_tree().create_timer(0.16).timeout
+				if not _is_session_alive(token):
+					_auto_loop_running = false
+					return
+			var diff: CoreTypes.Difficulty = (
+				_current_difficulty() if _is_ai_turn() else CoreTypes.Difficulty.HARD
+			)
+			chosen_seq = BackgammonAI.choose_turn_sequence(_state, raw_roll, diff, _rng)
+
+		if chosen_seq != null:
+			for move in chosen_seq.moves:
+				var before_state: BackgammonState = _state.clone()
+				if _animations_enabled and is_inside_tree():
+					await _board.animate_move(before_state, move, before_state.current_turn, 0.10)
+					if not _is_session_alive(token):
+						_auto_loop_running = false
+						return
+				_state = BackgammonRules.apply_move(before_state, move)
+				_play_sfx(
+					(
+						AudioControllerService.SfxId.PIECE_HIT
+						if move.is_hit
+						else AudioControllerService.SfxId.PIECE_MOVE
+					)
+				)
+				_board.render_state(_state)
+				_dice_tray.set_dice(_turn_dice, _state.remaining_dice, false, _active_die_tint())
+				_update_pips_label()
+
+		if BackgammonRules.is_game_over(_state):
+			break
+
+		if _animations_enabled and is_inside_tree():
+			await get_tree().create_timer(0.08).timeout
+			if not _is_session_alive(token):
+				_auto_loop_running = false
+				return
+
+		_state.switch_turn()
+		_phase = TurnPhase.WAITING_FOR_ROLL
+
+	_auto_loop_running = false
+	if not _is_session_alive(token):
+		return
+
+	if BackgammonRules.is_game_over(_state):
+		_finish_match()
+		return
+
+	if not _auto_play:
+		_begin_turn_for_current_player()
+	else:
+		_auto_play = false
+		_begin_turn_for_current_player()
+
+
+func _choose_best_remaining_sequence() -> BackgammonTurnSequence:
+	var seqs: Array[BackgammonTurnSequence] = BackgammonRules.get_all_legal_turn_sequences(
+		_state, _state.remaining_dice, true, false
+	)
+	if seqs.is_empty():
+		return null
+	var player: BackgammonTypes.Player = _state.current_turn
+	var best_seq: BackgammonTurnSequence = seqs[0]
+	var best_score: float = BackgammonAI.evaluate_state(best_seq.resulting_state, player)
+	for i in range(1, seqs.size()):
+		var score: float = BackgammonAI.evaluate_state(seqs[i].resulting_state, player)
+		if score > best_score:
+			best_score = score
+			best_seq = seqs[i]
+	return best_seq
+
+
 func _finish_match() -> void:
+	_auto_play = false
+	_auto_loop_running = false
 	_phase = TurnPhase.GAME_OVER
 	_board.clear_highlights()
 	_refresh_buttons()
@@ -367,6 +547,13 @@ func _finish_match() -> void:
 		CoreTypes.MatchOutcome.WIN
 		if winner == BackgammonTypes.Player.PLAYER_ONE
 		else CoreTypes.MatchOutcome.LOSS
+	)
+	_play_sfx(
+		(
+			AudioControllerService.SfxId.VICTORY
+			if outcome == CoreTypes.MatchOutcome.WIN
+			else AudioControllerService.SfxId.DEFEAT
+		)
 	)
 	var winner_label: String = _player_display_name(winner)
 	var mult: int = BackgammonTypes.victory_multiplier(victory)
@@ -415,7 +602,7 @@ func _refresh_turn_ui(status_text: String) -> void:
 
 
 func _refresh_board_highlights() -> void:
-	if _phase != TurnPhase.PLAYER_MOVING:
+	if _phase != TurnPhase.PLAYER_MOVING or _auto_play:
 		_board.clear_highlights()
 		return
 
@@ -448,10 +635,18 @@ func _refresh_board_highlights() -> void:
 
 
 func _refresh_buttons() -> void:
-	_roll_button.disabled = (_phase != TurnPhase.WAITING_FOR_ROLL)
-	_confirm_button.disabled = (_phase != TurnPhase.WAITING_CONFIRM)
+	if not is_node_ready():
+		return
+	_auto_button.disabled = (_phase == TurnPhase.GAME_OVER)
+	_auto_button.text = "Auto: ON" if _auto_play else "Auto: OFF"
+	_auto_button.modulate = (
+		Color(1.0, 0.86, 0.56, 1.0) if _auto_play else Color(1.0, 1.0, 1.0, 1.0)
+	)
+	_roll_button.disabled = (_phase != TurnPhase.WAITING_FOR_ROLL) or _auto_play
+	_confirm_button.disabled = (_phase != TurnPhase.WAITING_CONFIRM) or _auto_play
 	_undo_button.disabled = (
-		_turn_undo_stack.is_empty()
+		_auto_play
+		or _turn_undo_stack.is_empty()
 		or (_phase != TurnPhase.PLAYER_MOVING and _phase != TurnPhase.WAITING_CONFIRM)
 	)
 
@@ -462,6 +657,14 @@ func _update_pips_label() -> void:
 	var p1_pips: int = _state.get_pip_count(BackgammonTypes.Player.PLAYER_ONE)
 	var p2_pips: int = _state.get_pip_count(BackgammonTypes.Player.PLAYER_TWO)
 	_pips_label.text = "Pips  B:%d | P:%d" % [p1_pips, p2_pips]
+
+
+func _can_start_auto_immediately() -> bool:
+	return (
+		_phase == TurnPhase.WAITING_FOR_ROLL
+		or _phase == TurnPhase.PLAYER_MOVING
+		or _phase == TurnPhase.WAITING_CONFIRM
+	)
 
 
 func _filter_moves_from(
@@ -530,8 +733,16 @@ func _is_session_alive(token: int) -> bool:
 	return is_inside_tree() and token == _session_token
 
 
+func _play_sfx(sfx_id: AudioControllerService.SfxId) -> void:
+	var node: Node = get_node_or_null("/root/AudioController")
+	if node is AudioControllerService:
+		(node as AudioControllerService).play_preset(sfx_id)
+
+
 func _on_hud_exit_confirmed() -> void:
 	_session_token += 1
+	_auto_play = false
+	_auto_loop_running = false
 	exit_requested.emit()
 
 
