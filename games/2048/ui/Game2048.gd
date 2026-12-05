@@ -1,0 +1,600 @@
+extends GameModule
+## Controlador principal da partida de 2048 (pack-ready, sem class_name).
+
+const Types = preload("res://games/2048/logic/Game2048Types.gd")
+const SessionScript = preload("res://games/2048/logic/Game2048Session.gd")
+const BoardScript = preload("res://games/2048/ui/Board2048.gd")
+
+const GAME_ID: String = Types.GAME_ID
+const DEFAULT_INFO_TEXT: String = "Deslize para unir blocos iguais até formar 2048."
+const ENDLESS_INFO_TEXT: String = "Modo Infinito ativo: busque novos recordes!"
+
+var _session: SessionScript
+var _save_manager: SaveManagerService
+var _best_score: int = 0
+var _animations_enabled: bool = true
+var _skip_saved_prompt_for_test: bool = false
+var _entry_started: bool = false
+var _timer_label: Label
+var _new_game_btn: Button
+
+@onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _board: BoardScript = %Board2048
+@onready var _score_value_label: Label = %ScoreValueLabel
+@onready var _best_value_label: Label = %BestValueLabel
+@onready var _max_tile_value_label: Label = %MaxTileValueLabel
+@onready var _info_label: Label = %InfoLabel
+@onready var _undo_button: Button = %UndoButton
+@onready var _new_game_action_btn: Button = %NewGameActionButton
+@onready var _resume_overlay: ColorRect = %ResumeOverlay
+@onready var _resume_details_label: Label = %ResumeDetailsLabel
+@onready var _resume_continue_btn: Button = %ResumeContinueButton
+@onready var _resume_new_btn: Button = %ResumeNewButton
+@onready var _victory_overlay: ColorRect = %VictoryOverlay
+@onready var _victory_details_label: Label = %VictoryDetailsLabel
+@onready var _victory_continue_btn: Button = %VictoryContinueButton
+@onready var _victory_new_btn: Button = %VictoryNewButton
+@onready var _victory_exit_btn: Button = %VictoryExitButton
+@onready var _match_timer: Timer = %MatchTimer
+
+
+func _ready() -> void:
+	_setup_hud_extras()
+	_connect_signals()
+	if _session == null:
+		if session_config != null:
+			_begin_entry_flow()
+		else:
+			call_deferred("_ensure_started")
+
+
+func _exit_tree() -> void:
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+
+
+func _notification(what: int) -> void:
+	if (
+		(what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT)
+		and _session != null
+		and not _session.is_game_over()
+	):
+		_persist_active_match()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _session == null or _is_input_blocked():
+		return
+	if event is InputEventKey:
+		var key_evt: InputEventKey = event as InputEventKey
+		if not key_evt.pressed or key_evt.echo:
+			return
+		match key_evt.keycode:
+			KEY_LEFT, KEY_A:
+				_consume_move(perform_move(Types.Direction.LEFT))
+				get_viewport().set_input_as_handled()
+			KEY_RIGHT, KEY_D:
+				_consume_move(perform_move(Types.Direction.RIGHT))
+				get_viewport().set_input_as_handled()
+			KEY_UP, KEY_W:
+				_consume_move(perform_move(Types.Direction.UP))
+				get_viewport().set_input_as_handled()
+			KEY_DOWN, KEY_S:
+				_consume_move(perform_move(Types.Direction.DOWN))
+				get_viewport().set_input_as_handled()
+			KEY_Z:
+				press_undo()
+				get_viewport().set_input_as_handled()
+
+
+func setup_session(config: GameSessionConfig) -> void:
+	super.setup_session(config)
+	if is_node_ready():
+		_begin_entry_flow()
+
+
+func handle_back_request() -> bool:
+	if _hud != null:
+		return _hud.handle_back_request()
+	return false
+
+
+func set_animations_enabled(enabled: bool) -> void:
+	_animations_enabled = enabled
+	if is_node_ready() and _board != null:
+		_board.animations_enabled = enabled
+
+
+func set_skip_saved_prompt_for_test(skip: bool) -> void:
+	_skip_saved_prompt_for_test = skip
+
+
+func set_save_manager(manager: SaveManagerService) -> void:
+	_save_manager = manager
+
+
+func start_new_game(seed_value: int = 0) -> void:
+	_entry_started = true
+	_session = SessionScript.create(_current_difficulty(), seed_value)
+	_best_score = _load_best_score(_current_difficulty())
+	if is_node_ready():
+		_hud.hide_overlays()
+		_resume_overlay.visible = false
+		_victory_overlay.visible = false
+		_board.animations_enabled = _animations_enabled
+		_board.set_session(_session)
+		_set_default_info_text()
+		_refresh_all_ui()
+		_match_timer.start()
+
+
+func load_session_for_testing(custom_session: SessionScript) -> void:
+	_entry_started = true
+	_session = custom_session
+	_best_score = maxi(_load_best_score(_current_difficulty()), _session.score)
+	if is_node_ready():
+		_hud.hide_overlays()
+		_resume_overlay.visible = false
+		_victory_overlay.visible = false
+		_board.animations_enabled = _animations_enabled
+		_board.set_session(_session)
+		_set_default_info_text()
+		_refresh_all_ui()
+		if _session != null and not _session.is_game_over():
+			_match_timer.start()
+		else:
+			_match_timer.stop()
+
+
+func get_session() -> SessionScript:
+	return _session
+
+
+func perform_move(direction: int) -> bool:
+	if _session == null or _is_input_blocked():
+		return false
+
+	var res: Dictionary = _session.move(direction)
+	if not bool(res.get("moved", false)):
+		return false
+
+	if _session.score > _best_score:
+		_best_score = _session.score
+		_persist_best_score(_current_difficulty(), _best_score)
+
+	_board.play_move_animation(res)
+	var gained: int = int(res.get("score_gained", 0))
+	var merges: Array = res.get("merges", []) as Array
+	if not merges.is_empty():
+		var pitch: float = clampf(1.0 + float(merges.size() - 1) * 0.06, 1.0, 1.3)
+		_play_sfx(AudioControllerService.SfxId.PIECE_HIT, pitch)
+		_info_label.text = "+%s pontos!" % Types.format_score(gained)
+	else:
+		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
+		_set_default_info_text()
+
+	_refresh_all_ui()
+	_persist_active_match()
+
+	if bool(res.get("just_won", false)):
+		_handle_target_reached()
+	elif bool(res.get("game_over", false)):
+		_handle_board_locked()
+
+	return true
+
+
+func press_undo() -> void:
+	if _session == null or _is_input_blocked():
+		return
+	if not _session.undo():
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_board.flush_animation()
+	_set_default_info_text()
+	_refresh_all_ui()
+	if _session.has_progress():
+		_persist_active_match()
+	else:
+		_clear_saved_match(_current_difficulty())
+
+
+func continue_endless_mode() -> void:
+	if _session == null:
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_session.enable_endless_mode()
+	_victory_overlay.visible = false
+	_set_default_info_text()
+	_refresh_all_ui()
+	if not _session.is_game_over():
+		_persist_active_match()
+		_match_timer.start()
+	else:
+		_handle_board_locked()
+
+
+func get_score_text() -> String:
+	return _score_value_label.text if _score_value_label != null else ""
+
+
+func get_best_score_text() -> String:
+	return _best_value_label.text if _best_value_label != null else ""
+
+
+func get_info_text() -> String:
+	return _info_label.text if _info_label != null else ""
+
+
+func is_victory_overlay_open() -> bool:
+	return _victory_overlay != null and _victory_overlay.visible
+
+
+func is_resume_overlay_open() -> bool:
+	return _resume_overlay != null and _resume_overlay.visible
+
+
+func _connect_signals() -> void:
+	var conns: Array[Error] = [
+		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
+		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_board.swipe_detected.connect(_on_board_swipe_detected),
+		_undo_button.pressed.connect(press_undo),
+		_new_game_action_btn.pressed.connect(_on_new_game_pressed),
+		_resume_continue_btn.pressed.connect(_on_resume_continue_pressed),
+		_resume_new_btn.pressed.connect(_on_resume_new_pressed),
+		_victory_continue_btn.pressed.connect(continue_endless_mode),
+		_victory_new_btn.pressed.connect(_on_victory_new_pressed),
+		_victory_exit_btn.pressed.connect(_on_victory_exit_pressed),
+		_match_timer.timeout.connect(_on_match_timer_timeout),
+	]
+	for err in conns:
+		if err != OK:
+			push_warning("Game2048: falha ao conectar sinal (%d)." % err)
+
+
+func _setup_hud_extras() -> void:
+	_timer_label = Label.new()
+	_timer_label.name = "TimerLabel"
+	_timer_label.text = "00:00"
+	_timer_label.add_theme_font_size_override("font_size", 24)
+	_timer_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.81, 1.0))
+	_hud.get_extra_slot().add_child(_timer_label)
+
+	_new_game_btn = Button.new()
+	_new_game_btn.name = "NewPuzzleButton"
+	_new_game_btn.text = "Novo"
+	_new_game_btn.custom_minimum_size = Vector2(96, 64)
+	_new_game_btn.focus_mode = Control.FOCUS_NONE
+	_new_game_btn.add_theme_font_size_override("font_size", 22)
+	var err: Error = _new_game_btn.pressed.connect(_on_new_game_pressed)
+	if err != OK:
+		push_warning("Game2048: falha ao conectar botão Novo (%d)." % err)
+	_hud.get_extra_slot().add_child(_new_game_btn)
+
+
+func _ensure_started() -> void:
+	if not _entry_started and _session == null:
+		_begin_entry_flow()
+
+
+func _begin_entry_flow() -> void:
+	_entry_started = true
+	_hud.hide_overlays()
+	_victory_overlay.visible = false
+	_board.animations_enabled = _animations_enabled
+	_best_score = _load_best_score(_current_difficulty())
+
+	if not _skip_saved_prompt_for_test:
+		var saved: SessionScript = _load_saved_match(_current_difficulty())
+		if saved != null:
+			_session = saved
+			_best_score = maxi(_best_score, _session.score)
+			_board.set_session(_session)
+			_refresh_all_ui()
+			_resume_details_label.text = (
+				"%s (%dx%d) • Pontos: %s\nMaior bloco: %d • Tempo: %s"
+				% [
+					CoreTypes.difficulty_label(_current_difficulty()),
+					_session.board_size,
+					_session.board_size,
+					Types.format_score(_session.score),
+					_session.get_max_tile(),
+					CoreTypes.format_duration(_session.elapsed_seconds),
+				]
+			)
+			_resume_overlay.visible = true
+			_match_timer.stop()
+			return
+
+	start_new_game()
+
+
+func _handle_target_reached() -> void:
+	_match_timer.stop()
+	_play_sfx(AudioControllerService.SfxId.VICTORY)
+	if not _session.win_reported:
+		_session.win_reported = true
+		var result: GameResult = _build_game_result(CoreTypes.MatchOutcome.WIN, "Bloco 2048", true)
+		game_finished.emit(result)
+	_persist_active_match()
+
+	_victory_details_label.text = (
+		"Pontuação: %s • Tempo: %s\nDeseja continuar no Modo Infinito?"
+		% [Types.format_score(_session.score), CoreTypes.format_duration(_session.elapsed_seconds)]
+	)
+	_victory_overlay.visible = true
+
+
+func _handle_board_locked() -> void:
+	_match_timer.stop()
+	_clear_saved_match(_current_difficulty())
+	if _session.win_reported:
+		_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+		var endless_summary: GameResult = _build_game_result(
+			CoreTypes.MatchOutcome.WIN,
+			"Bloco %d" % _session.get_max_tile(),
+			true,
+		)
+		_hud.show_result_dialog(endless_summary)
+		return
+
+	_play_sfx(AudioControllerService.SfxId.DEFEAT)
+	_session.loss_reported = true
+	var result: GameResult = _build_game_result(CoreTypes.MatchOutcome.LOSS, "", false)
+	game_finished.emit(result)
+	_hud.show_result_dialog(result)
+
+
+func _build_game_result(
+	outcome: CoreTypes.MatchOutcome, score_label: String, timed: bool
+) -> GameResult:
+	var summary: PackedStringArray = PackedStringArray(
+		[
+			(
+				"Pontuação: %s • Recorde: %s"
+				% [Types.format_score(_session.score), Types.format_score(_best_score)]
+			),
+			"Maior bloco: %d • Movimentos: %d" % [_session.get_max_tile(), _session.moves_count],
+		]
+	)
+	return (
+		GameResult
+		. create(
+			GAME_ID,
+			CoreTypes.GameMode.SOLO,
+			outcome,
+			_current_difficulty(),
+			"",
+			1,
+			score_label,
+			maxi(1, _session.elapsed_seconds),
+			{
+				"score": _session.score,
+				"best_score": _best_score,
+				"max_tile": _session.get_max_tile(),
+				"moves": _session.moves_count,
+				"seed": _session.seed_value,
+			},
+			timed,
+			summary,
+		)
+	)
+
+
+func _refresh_all_ui() -> void:
+	var size_val: int = _session.board_size if _session != null else 4
+	if _hud != null:
+		var diff_label: String = CoreTypes.difficulty_label(_current_difficulty())
+		_hud.configure_header("2048", "Solo • %s (%dx%d)" % [diff_label, size_val, size_val])
+
+	if _timer_label != null:
+		var secs: int = _session.elapsed_seconds if _session != null else 0
+		_timer_label.text = CoreTypes.format_duration(secs)
+
+	if _score_value_label != null:
+		var cur_score: int = _session.score if _session != null else 0
+		_score_value_label.text = Types.format_score(cur_score)
+
+	if _best_value_label != null:
+		_best_value_label.text = Types.format_score(_best_score)
+
+	if _max_tile_value_label != null:
+		var max_t: int = _session.get_max_tile() if _session != null else 2
+		_max_tile_value_label.text = str(max_t)
+
+	if _undo_button != null:
+		var can_u: bool = _session != null and _session.can_undo()
+		_undo_button.disabled = not can_u
+		if _session == null or _session.max_undos == 0:
+			_undo_button.text = "Sem Desfazer"
+		elif _session.max_undos < 0:
+			_undo_button.text = "Desfazer"
+		else:
+			_undo_button.text = "Desfazer (%d)" % _session.get_remaining_undos()
+
+
+func _set_default_info_text() -> void:
+	if _info_label != null:
+		var endless: bool = _session != null and _session.endless_mode
+		_info_label.text = ENDLESS_INFO_TEXT if endless else DEFAULT_INFO_TEXT
+
+
+func _is_input_blocked() -> bool:
+	return (
+		(_hud != null and _hud.is_overlay_open())
+		or _resume_overlay.visible
+		or _victory_overlay.visible
+	)
+
+
+func _on_board_swipe_detected(direction: int) -> void:
+	_consume_move(perform_move(direction))
+
+
+func _on_new_game_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
+
+
+func _on_resume_continue_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_resume_overlay.visible = false
+	_set_default_info_text()
+	_refresh_all_ui()
+	if _session != null and _session.is_awaiting_endless_choice():
+		_victory_details_label.text = (
+			"Pontuação: %s • Tempo: %s\nDeseja continuar no Modo Infinito?"
+			% [
+				Types.format_score(_session.score),
+				CoreTypes.format_duration(_session.elapsed_seconds),
+			]
+		)
+		_victory_overlay.visible = true
+		return
+	_match_timer.start()
+
+
+func _on_resume_new_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
+
+
+func _on_victory_new_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
+
+
+func _on_victory_exit_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_match_timer.stop()
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+	exit_requested.emit()
+
+
+func _on_hud_exit_confirmed() -> void:
+	_match_timer.stop()
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+	exit_requested.emit()
+
+
+func _on_hud_replay_requested() -> void:
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
+
+
+func _on_match_timer_timeout() -> void:
+	if _session == null or _session.is_game_over():
+		_match_timer.stop()
+		return
+	if _is_input_blocked():
+		return
+	_session.elapsed_seconds += 1
+	if _timer_label != null:
+		_timer_label.text = CoreTypes.format_duration(_session.elapsed_seconds)
+
+
+func _persist_active_match() -> void:
+	if _session == null or _session.is_game_over() or not _session.has_progress():
+		return
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Dictionary = data.get("active_matches", {}) as Dictionary
+	matches[CoreTypes.difficulty_to_key(_session.difficulty)] = _session.to_dict()
+	data["active_matches"] = matches
+	var err: Error = manager.set_game_custom_data(GAME_ID, data)
+	if err != OK:
+		push_warning("Game2048: falha ao salvar partida (%d)." % err)
+
+
+func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return null
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Variant = data.get("active_matches", {})
+	if not matches is Dictionary:
+		return null
+	var key: String = CoreTypes.difficulty_to_key(difficulty)
+	var raw: Variant = (matches as Dictionary).get(key, {})
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return null
+	var loaded: SessionScript = SessionScript.from_dict(raw as Dictionary)
+	if loaded == null or loaded.is_game_over() or not loaded.has_progress():
+		_clear_saved_match(difficulty)
+		return null
+	return loaded
+
+
+func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Variant = data.get("active_matches", {})
+	if not matches is Dictionary:
+		return
+	var dict: Dictionary = matches as Dictionary
+	var key: String = CoreTypes.difficulty_to_key(difficulty)
+	if dict.erase(key):
+		data["active_matches"] = dict
+		var err: Error = manager.set_game_custom_data(GAME_ID, data)
+		if err != OK:
+			push_warning("Game2048: falha ao limpar save (%d)." % err)
+
+
+func _load_best_score(difficulty: CoreTypes.Difficulty) -> int:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return 0
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var scores: Variant = data.get("best_scores", {})
+	if not scores is Dictionary:
+		return 0
+	return maxi(0, int((scores as Dictionary).get(CoreTypes.difficulty_to_key(difficulty), 0)))
+
+
+func _persist_best_score(difficulty: CoreTypes.Difficulty, value: int) -> void:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var scores: Variant = data.get("best_scores", {})
+	var dict: Dictionary = (scores as Dictionary).duplicate(true) if scores is Dictionary else {}
+	dict[CoreTypes.difficulty_to_key(difficulty)] = value
+	data["best_scores"] = dict
+	var err: Error = manager.set_game_custom_data(GAME_ID, data)
+	if err != OK:
+		push_warning("Game2048: falha ao salvar recorde (%d)." % err)
+
+
+func _current_difficulty() -> CoreTypes.Difficulty:
+	if session_config != null:
+		return session_config.difficulty
+	return CoreTypes.Difficulty.MEDIUM
+
+
+func _resolve_save_manager() -> SaveManagerService:
+	if _save_manager != null:
+		return _save_manager
+	var node: Node = get_node_or_null("/root/SaveManager")
+	if node is SaveManagerService:
+		return node as SaveManagerService
+	return null
+
+
+func _play_sfx(sfx_id: AudioControllerService.SfxId, pitch_scale: float = 1.0) -> void:
+	var node: Node = get_node_or_null("/root/AudioController")
+	if node is AudioControllerService:
+		(node as AudioControllerService).play_preset(sfx_id, pitch_scale)
+
+
+func _consume_move(_moved: bool) -> void:
+	pass

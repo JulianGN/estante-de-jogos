@@ -59,8 +59,8 @@ func test_games_are_isolated_from_each_other() -> void:
 					)
 
 
-func test_game_logic_stays_pure_and_sudoku_is_pack_ready() -> void:
-	for game_id: String in ["backgammon", "sudoku"]:
+func test_game_logic_stays_pure_and_pack_ready_modules() -> void:
+	for game_id: String in ["backgammon", "sudoku", "2048"]:
 		var logic_dir: String = "res://games/%s/logic" % game_id
 		assert_not_null(
 			DirAccess.open(logic_dir),
@@ -79,14 +79,15 @@ func test_game_logic_stays_pure_and_sudoku_is_pack_ready() -> void:
 				"Lógica pura em %s não deve referenciar core/ui." % file_path,
 			)
 
-	var sudoku_files: PackedStringArray = PackedStringArray()
-	_collect_gd_files("res://games/sudoku", sudoku_files)
-	for file_path in sudoku_files:
-		var source: String = _read_text(file_path)
-		assert_false(
-			source.contains("\nclass_name ") or source.begins_with("class_name "),
-			"Módulo pack-ready '%s' não deve declarar class_name." % file_path,
-		)
+	for pack_game_id: String in ["sudoku", "2048"]:
+		var pack_files: PackedStringArray = PackedStringArray()
+		_collect_gd_files("res://games/%s" % pack_game_id, pack_files)
+		for file_path in pack_files:
+			var source: String = _read_text(file_path)
+			assert_false(
+				source.contains("\nclass_name ") or source.begins_with("class_name "),
+				"Módulo pack-ready '%s' não deve declarar class_name." % file_path,
+			)
 
 
 func _collect_gd_files(dir_path: String, out_files: PackedStringArray) -> void:

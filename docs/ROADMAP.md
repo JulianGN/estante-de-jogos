@@ -81,3 +81,8 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar interface Portrait do Sudoku (`SudokuBoard` via `_draw`, `SudokuKeypad` 1–9 com contagem restante, `SudokuGame` com geração em thread e retomada de partida).
 - [x] Estruturar entrega modular sob demanda (`GamePackService` com verificação SHA-256 + `load_resource_pack()`, ícones/metadados no app base e `tools/build_game_pack.ps1`).
 - [x] Otimizar pipeline Android para distribuição direta fora da Play Store (preset `Android Arm64` e template enxuto `tools/build_engine_templates.ps1`) e para Play Store (`Android AAB`).
+
+### Etapa 8 — 2048 (v1.2)
+- [x] Implementar motor lógico puro do **2048** (`games/2048/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), suportando 3 dificuldades (**Fácil 5×5** com desfazer livre, **Médio 4×4** com 3 usos de desfazer e **Difícil 4×4** sem desfazer e maior taxa de blocos `4`), fusão única sem cascata, detecção de fim de jogo e serialização validada.
+- [x] Implementar interface Portrait (`Board2048` procedural via `_draw` com animações `Tween` de deslize/fusão e captura de swipe, `Game2048` com placar/recorde por dificuldade, Modo Infinito após 2048, cronômetro, áudio e retomada de partida salva).
+- [x] Registrar `2048.tres` e `icons/2048.svg` no catálogo base e validar suíte completa (`test_2048_rules`, `test_2048_session`, `test_2048_ui`, fronteiras arquiteturais e smoke test no Hub).

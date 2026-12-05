@@ -92,6 +92,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Sudoku abre confirmação.")
 	assert_eq(router.get_active_game_id(), "sudoku")
 
+	# Também valida lançamento do 2048 (modo Solo) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_2048: MainMenu = router.get_current_scene() as MainMenu
+	var meta_2048: GameMetadata = GameCatalog.find_by_id("2048")
+	assert_not_null(meta_2048, "2048 deve constar no catálogo.")
+	menu_2048.open_launch_modal(meta_2048)
+	menu_2048.select_difficulty(CoreTypes.Difficulty.MEDIUM)
+	menu_2048.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "2048")
+	var node_2048: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_2048)
+	node_2048.call("set_animations_enabled", false)
+	node_2048.call("start_new_game", 42)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no 2048 abre confirmação.")
+	assert_eq(router.get_active_game_id(), "2048")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

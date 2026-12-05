@@ -1,0 +1,315 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://games/2048/ui/Game2048.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
+[ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://games/2048/ui/Board2048.gd" id="4_board"]
+[ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="5_wood_bg"]
+
+[node name="Game2048" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11, 0.075, 0.055, 1)
+
+[node name="WoodGrainBg" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_wood_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="MainMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 144
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 24
+
+[node name="Layout" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ScoreRow" type="HBoxContainer" parent="MainMargin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ScoreCard" type="PanelContainer" parent="MainMargin/Layout/ScoreRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/ScoreRow/ScoreCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ScoreCaption" type="Label" parent="MainMargin/Layout/ScoreRow/ScoreCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.74, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+text = "PONTOS"
+horizontal_alignment = 1
+
+[node name="ScoreValueLabel" type="Label" parent="MainMargin/Layout/ScoreRow/ScoreCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.93, 0.86, 1)
+theme_override_font_sizes/font_size = 34
+text = "0"
+horizontal_alignment = 1
+
+[node name="BestCard" type="PanelContainer" parent="MainMargin/Layout/ScoreRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/ScoreRow/BestCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="BestCaption" type="Label" parent="MainMargin/Layout/ScoreRow/BestCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.74, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+text = "RECORDE"
+horizontal_alignment = 1
+
+[node name="BestValueLabel" type="Label" parent="MainMargin/Layout/ScoreRow/BestCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.44, 1)
+theme_override_font_sizes/font_size = 34
+text = "0"
+horizontal_alignment = 1
+
+[node name="MaxTileCard" type="PanelContainer" parent="MainMargin/Layout/ScoreRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/ScoreRow/MaxTileCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="MaxCaption" type="Label" parent="MainMargin/Layout/ScoreRow/MaxTileCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.74, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+text = "MAIOR"
+horizontal_alignment = 1
+
+[node name="MaxTileValueLabel" type="Label" parent="MainMargin/Layout/ScoreRow/MaxTileCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.93, 0.86, 1)
+theme_override_font_sizes/font_size = 34
+text = "2"
+horizontal_alignment = 1
+
+[node name="InfoPanel" type="PanelContainer" parent="MainMargin/Layout"]
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+
+[node name="InfoLabel" type="Label" parent="MainMargin/Layout/InfoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.95, 0.9, 0.81, 1)
+theme_override_font_sizes/font_size = 24
+text = "Deslize para unir blocos iguais até formar 2048."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Board2048" type="Control" parent="MainMargin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 540)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("4_board")
+
+[node name="ControlsPanel" type="PanelContainer" parent="MainMargin/Layout"]
+layout_mode = 2
+
+[node name="ActionsRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UndoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Desfazer"
+
+[node name="NewGameActionButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "Nova Partida"
+
+[node name="ResumeOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.82)
+
+[node name="CenterBox" type="MarginContainer" parent="ResumeOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_right = 64
+
+[node name="ResumeCard" type="PanelContainer" parent="ResumeOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ResumeTitle" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 38
+text = "Partida em andamento"
+horizontal_alignment = 1
+
+[node name="ResumeDetailsLabel" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
+theme_override_font_sizes/font_size = 26
+text = "Continuar?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResumeNewButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nova Partida"
+
+[node name="ResumeContinueButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Continuar"
+
+[node name="VictoryOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.84)
+
+[node name="CenterBox" type="MarginContainer" parent="VictoryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_right = 56
+
+[node name="VictoryCard" type="PanelContainer" parent="VictoryOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="VictoryOverlay/CenterBox/VictoryCard"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="VictoryTitle" type="Label" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.36, 1)
+theme_override_font_sizes/font_size = 42
+text = "2048 Alcançado!"
+horizontal_alignment = 1
+
+[node name="VictoryDetailsLabel" type="Label" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.93, 0.88, 0.79, 1)
+theme_override_font_sizes/font_size = 26
+text = "Vitória registrada na Estante."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="VictoryContinueButton" type="Button" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Continuar (Modo Infinito)"
+
+[node name="SecondaryActions" type="HBoxContainer" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="VictoryNewButton" type="Button" parent="VictoryOverlay/CenterBox/VictoryCard/Column/SecondaryActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nova Partida"
+
+[node name="VictoryExitButton" type="Button" parent="VictoryOverlay/CenterBox/VictoryCard/Column/SecondaryActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Estante"
+
+[node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="MatchTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 1.0

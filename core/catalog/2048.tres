@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/2048.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "2048"
+title = "2048"
+description = "Deslize e combine blocos de mesmo valor para alcançar o bloco 2048. Escolha entre grade 5×5 (Fácil), 4×4 clássico (Médio) ou desafio sem desfazer (Difícil)."
+category = "Lógica"
+icon = ExtResource("2_icon")
+accent_color = Color(0.86, 0.58, 0.22, 1)
+scene_path = "res://games/2048/ui/Game2048.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 30

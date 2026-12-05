@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.1.0)
+## 🎲 Jogos Disponíveis (v1.2.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -41,6 +41,17 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - **Modo Notas (Lápis):** grade 3×3 interna de candidatos com limpeza automática nos vizinhos ao acertar.
   - **Dicas Explicadas:** o resolvedor lógico indica o próximo passo explicando o raciocínio.
   - Teclado inteligente com contagem restante por dígito, botão **Desfazer**, limite de **3 erros**, cronômetro com registro de **melhor tempo por dificuldade** e **salvamento automático** por dificuldade.
+
+### 🧩 2048
+- **Modo Solo Offline:** 3 níveis de dificuldade:
+  - **Fácil (5×5):** grade ampla com **Desfazer** livre (histórico de 30 jogadas).
+  - **Médio (4×4 Clássico):** grade tradicional com até **3 usos de Desfazer** por partida.
+  - **Difícil (4×4):** sem Desfazer e maior probabilidade de surgimento do bloco `4` (25%).
+- **Destaques de Gameplay:**
+  - Tabuleiro procedural desenhado via `_draw` com estética em nogueira, marfim, cobre e ouro e animações suaves (`Tween`) de deslize e fusão.
+  - Controles responsivos por **swipe** (toque/arraste) no tabuleiro e suporte a **setas / WASD / Z** no desktop.
+  - **Modo Infinito:** ao alcançar o bloco `2048`, a vitória é registrada no ranking com melhor tempo e o jogador pode continuar em busca de `4096+` e novos recordes.
+  - Placar em tempo real (**Pontos**, **Recorde** e **Maior Bloco**) e **salvamento automático** por dificuldade.
 
 ---
 
@@ -69,8 +80,8 @@ O código segue padrões rigorosos de Clean Architecture e tipagem estrita no Go
 
 - **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`).
 - **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`).
-- **Camada de Jogos (`games/`):** Módulos isolados. Tanto a lógica de regras do Gamão (`games/backgammon/logic/`) quanto a do Sudoku (`games/sudoku/logic/`) são 100% puras em `RefCounted`. O Sudoku já segue o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), pronto para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
-- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão e Sudoku, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
+- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`) e do 2048 (`games/2048/logic/`) é 100% pura em `RefCounted`. Tanto o Sudoku quanto o 2048 seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
+- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku e 2048, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
 
 Para detalhes completos de design e engenharia, consulte:
 - [Documentação de Arquitetura e Guia para Novos Jogos](docs/ARCHITECTURE.md)
