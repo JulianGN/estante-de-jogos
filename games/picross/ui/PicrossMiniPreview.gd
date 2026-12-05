@@ -15,6 +15,7 @@ var _revealed: bool = false
 
 func _init() -> void:
 	custom_minimum_size = Vector2(72, 72)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func configure(target_puzzle: PuzzleScript, is_revealed: bool) -> void:

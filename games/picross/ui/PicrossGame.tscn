@@ -168,7 +168,7 @@ theme_override_constants/margin_bottom = 40
 
 [node name="SetupCard" type="PanelContainer" parent="SetupOverlay/CenterBox"]
 layout_mode = 2
-size_flags_vertical = 4
+size_flags_vertical = 3
 
 [node name="SetupColumn" type="VBoxContainer" parent="SetupOverlay/CenterBox/SetupCard"]
 layout_mode = 2
@@ -182,8 +182,10 @@ text = "Fases e Grade Personalizada"
 horizontal_alignment = 1
 
 [node name="LevelsScroll" type="ScrollContainer" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
-custom_minimum_size = Vector2(0, 420)
+custom_minimum_size = Vector2(0, 320)
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="LevelsList" type="VBoxContainer" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/LevelsScroll"]
 unique_name_in_owner = true

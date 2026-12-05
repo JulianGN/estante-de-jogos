@@ -154,11 +154,21 @@ func test_picross_ui_hides_medium_title_until_hint_or_end() -> void:
 	assert_false(game.get_info_text().contains("Cogumelo"))
 	assert_true(game.get_info_text().contains("Forma oculta"))
 
-	# Lista de fases não deve revelar nomes pendentes no nível Médio
+	# Lista de fases não deve revelar nomes pendentes no nível Médio e não deve travar scroll touch
 	game.open_setup_overlay()
+	var levels_scroll: ScrollContainer = (
+		game.find_child("LevelsScroll", true, false) as ScrollContainer
+	)
+	assert_not_null(levels_scroll)
+	assert_eq(levels_scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
 	var levels_list: VBoxContainer = game.find_child("LevelsList", true, false) as VBoxContainer
 	assert_not_null(levels_list)
-	var first_btn: Button = levels_list.get_child(0).get_child(1) as Button
+	var first_row: HBoxContainer = levels_list.get_child(0) as HBoxContainer
+	var first_preview: Control = first_row.get_child(0) as Control
+	var first_btn: Button = first_row.get_child(1) as Button
+	assert_eq(first_row.mouse_filter, Control.MOUSE_FILTER_PASS)
+	assert_eq(first_preview.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_eq(first_btn.mouse_filter, Control.MOUSE_FILTER_PASS)
 	assert_false(first_btn.text.contains("Cogumelo"))
 	assert_true(game.handle_back_request())
 

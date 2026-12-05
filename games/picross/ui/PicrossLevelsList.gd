@@ -24,6 +24,7 @@ static func populate(
 		var is_done: bool = completed.has(p.id)
 		var reveal_info: bool = is_done or difficulty == CoreTypes.Difficulty.EASY
 		var row_box: HBoxContainer = HBoxContainer.new()
+		row_box.mouse_filter = Control.MOUSE_FILTER_PASS
 		row_box.add_theme_constant_override("separation", 12)
 
 		var preview: MiniPreviewScript = MiniPreviewScript.new()
@@ -45,6 +46,7 @@ static func populate(
 		var btn: Button = Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 72)
+		btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		btn.text = "%s\n%s" % [title_text, subtitle]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if is_done:
