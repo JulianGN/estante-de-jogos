@@ -60,7 +60,7 @@ func test_games_are_isolated_from_each_other() -> void:
 
 
 func test_game_logic_stays_pure_and_pack_ready_modules() -> void:
-	for game_id: String in ["backgammon", "sudoku", "2048"]:
+	for game_id: String in ["backgammon", "sudoku", "2048", "picross"]:
 		var logic_dir: String = "res://games/%s/logic" % game_id
 		assert_not_null(
 			DirAccess.open(logic_dir),
@@ -79,7 +79,7 @@ func test_game_logic_stays_pure_and_pack_ready_modules() -> void:
 				"Lógica pura em %s não deve referenciar core/ui." % file_path,
 			)
 
-	for pack_game_id: String in ["sudoku", "2048"]:
+	for pack_game_id: String in ["sudoku", "2048", "picross"]:
 		var pack_files: PackedStringArray = PackedStringArray()
 		_collect_gd_files("res://games/%s" % pack_game_id, pack_files)
 		for file_path in pack_files:

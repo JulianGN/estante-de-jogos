@@ -63,3 +63,50 @@ func test_piece_animator_handles_headless_and_tree_safely() -> void:
 	scene_tree.root.remove_child(host)
 	host.free()
 	await scene_tree.process_frame
+
+
+func test_board_grid_drawer_enforces_min_width_and_layer_order() -> void:
+	assert_eq(BoardGridDrawer.clamp_line_width(1.5), BoardGridDrawer.MIN_LINE_WIDTH)
+	assert_eq(BoardGridDrawer.clamp_line_width(4.5), 4.5)
+
+	var sudoku_rect: Rect2 = Rect2(Vector2(20, 20), Vector2(540, 540))
+	var sudoku_bars: Array[Dictionary] = (
+		BoardGridDrawer
+		. compute_grid_bars(
+			sudoku_rect,
+			9,
+			9,
+			3,
+			{"thin_width": 1.0},
+		)
+	)
+	# 6 thin vert + 6 thin horiz + 2 major vert + 2 major horiz + 4 outer = 20 barras
+	assert_eq(sudoku_bars.size(), 20)
+	var seen_major: bool = false
+	var seen_outer: bool = false
+	for bar: Dictionary in sudoku_bars:
+		assert_true(float(bar["width"]) >= BoardGridDrawer.MIN_LINE_WIDTH)
+		var kind: String = str(bar["kind"])
+		if kind == "thin":
+			assert_false(seen_major)
+			assert_false(seen_outer)
+		elif kind == "major":
+			seen_major = true
+			assert_false(seen_outer)
+		elif kind == "outer":
+			seen_outer = true
+
+	var picross_rect: Rect2 = Rect2(Vector2(40, 40), Vector2(350, 500))
+	var picross_bars: Array[Dictionary] = (
+		BoardGridDrawer
+		. compute_grid_bars(
+			picross_rect,
+			7,
+			10,
+			5,
+		)
+	)
+	# Colunas 1..6: 1 major (c=5), 5 thin. Linhas 1..9: 1 major (r=5), 8 thin. Outer: 4.
+	assert_eq(picross_bars.size(), 19)
+	for bar: Dictionary in picross_bars:
+		assert_true(float(bar["width"]) >= BoardGridDrawer.MIN_LINE_WIDTH)

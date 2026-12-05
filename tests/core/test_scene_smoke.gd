@@ -111,6 +111,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no 2048 abre confirmação.")
 	assert_eq(router.get_active_game_id(), "2048")
 
+	# Também valida lançamento do Picross (modo Solo) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_picross: MainMenu = router.get_current_scene() as MainMenu
+	var meta_picross: GameMetadata = GameCatalog.find_by_id("picross")
+	assert_not_null(meta_picross, "Picross deve constar no catálogo.")
+	menu_picross.open_launch_modal(meta_picross)
+	menu_picross.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_picross.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "picross")
+	var node_picross: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_picross)
+	node_picross.call("set_animations_enabled", false)
+	node_picross.call("start_catalog_level", "easy_heart")
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Picross abre confirmação.")
+	assert_eq(router.get_active_game_id(), "picross")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

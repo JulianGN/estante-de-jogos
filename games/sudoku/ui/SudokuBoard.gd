@@ -6,6 +6,7 @@ signal cell_tapped(cell_index: int)
 
 const Types = preload("res://games/sudoku/logic/SudokuTypes.gd")
 const SessionScript = preload("res://games/sudoku/logic/SudokuSession.gd")
+const GridDrawer = preload("res://shared/board/BoardGridDrawer.gd")
 
 const COLOR_FRAME: Color = Color(0.18, 0.11, 0.07, 1.0)
 const COLOR_FRAME_BORDER: Color = Color(0.47, 0.33, 0.21, 1.0)
@@ -19,9 +20,6 @@ const COLOR_HINT_BG: Color = Color(0.38, 0.76, 0.52, 0.34)
 const COLOR_FLASH_BG: Color = Color(0.45, 0.82, 0.48, 0.52)
 const COLOR_GRID_THIN: Color = Color(0.62, 0.52, 0.40, 0.78)
 const COLOR_GRID_BOX: Color = Color(0.24, 0.14, 0.08, 1.0)
-const THIN_LINE_WIDTH: float = 3.0
-const BOX_LINE_WIDTH: float = 5.0
-const OUTER_LINE_WIDTH: float = 6.0
 const COLOR_SELECTED_BORDER: Color = Color(0.76, 0.45, 0.12, 1.0)
 const COLOR_GIVEN_INK: Color = Color(0.16, 0.10, 0.06, 1.0)
 const COLOR_PLAYER_INK: Color = Color(0.12, 0.37, 0.60, 1.0)
@@ -229,29 +227,19 @@ func _draw_centered_text(
 
 
 func _draw_grid_lines(grid_rect: Rect2) -> void:
-	# Usa draw_rect com espessura >= 3 px lógicos para não sumir sob downscale (ex.: 450x800).
-	var cell_size: float = grid_rect.size.x / float(Types.SIZE)
-	for i in range(1, Types.SIZE):
-		if i % Types.BOX == 0:
-			continue
-		var offset: float = float(i) * cell_size
-		_draw_grid_bar(grid_rect, offset, THIN_LINE_WIDTH, COLOR_GRID_THIN)
-
-	for i in range(0, Types.SIZE + 1, Types.BOX):
-		var offset: float = float(i) * cell_size
-		var width: float = OUTER_LINE_WIDTH if (i == 0 or i == Types.SIZE) else BOX_LINE_WIDTH
-		_draw_grid_bar(grid_rect, offset, width, COLOR_GRID_BOX)
-
-
-func _draw_grid_bar(grid_rect: Rect2, offset: float, width: float, color: Color) -> void:
-	var half: float = width * 0.5
-	draw_rect(
-		Rect2(grid_rect.position.x + offset - half, grid_rect.position.y, width, grid_rect.size.y),
-		color,
-	)
-	draw_rect(
-		Rect2(grid_rect.position.x, grid_rect.position.y + offset - half, grid_rect.size.x, width),
-		color,
+	(
+		GridDrawer
+		. draw_grid(
+			self,
+			grid_rect,
+			Types.SIZE,
+			Types.SIZE,
+			Types.BOX,
+			{
+				"thin_color": COLOR_GRID_THIN,
+				"major_color": COLOR_GRID_BOX,
+			},
+		)
 	)
 
 

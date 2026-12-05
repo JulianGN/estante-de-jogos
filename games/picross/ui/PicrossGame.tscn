@@ -1,0 +1,453 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://games/picross/ui/PicrossGame.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
+[ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://games/picross/ui/PicrossBoard.gd" id="4_board"]
+[ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="5_wood_bg"]
+
+[node name="PicrossGame" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11, 0.075, 0.055, 1)
+
+[node name="WoodGrainBg" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_wood_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="MainMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 144
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 24
+
+[node name="Layout" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="InfoPanel" type="PanelContainer" parent="MainMargin/Layout"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+
+[node name="InfoLabel" type="Label" parent="MainMargin/Layout/InfoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.95, 0.9, 0.81, 1)
+theme_override_font_sizes/font_size = 24
+text = "Use as pistas para revelar o desenho."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PicrossBoard" type="Control" parent="MainMargin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 540)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("4_board")
+
+[node name="ControlsPanel" type="PanelContainer" parent="MainMargin/Layout"]
+layout_mode = 2
+
+[node name="ControlsBox" type="VBoxContainer" parent="MainMargin/Layout/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ToolRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel/ControlsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FillToolButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ToolRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "■  Preencher"
+
+[node name="CrossToolButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ToolRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "✕  Marcar X"
+
+[node name="ActionRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UndoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Desfazer"
+
+[node name="HintButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Dica"
+
+[node name="TitleHintButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nome"
+
+[node name="ResultButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Resultado"
+
+[node name="SetupButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Fases / Novo"
+
+[node name="SetupOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.85)
+
+[node name="CenterBox" type="MarginContainer" parent="SetupOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 120
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="SetupCard" type="PanelContainer" parent="SetupOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="SetupColumn" type="VBoxContainer" parent="SetupOverlay/CenterBox/SetupCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SetupTitle" type="Label" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 34
+text = "Fases e Grade Personalizada"
+horizontal_alignment = 1
+
+[node name="LevelsScroll" type="ScrollContainer" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+custom_minimum_size = Vector2(0, 420)
+layout_mode = 2
+
+[node name="LevelsList" type="VBoxContainer" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/LevelsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="CustomTitle" type="Label" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 26
+text = "Partida Aleatória (5×5 até 15×15)"
+horizontal_alignment = 1
+
+[node name="DimsRow" type="HBoxContainer" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="WidthLabel" type="Label" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+layout_mode = 2
+text = "Larg:"
+
+[node name="WidthDecButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+text = "-"
+
+[node name="WidthValueLabel" type="Label" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "10"
+horizontal_alignment = 1
+
+[node name="WidthIncButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+text = "+"
+
+[node name="Spacer" type="Control" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HeightLabel" type="Label" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+layout_mode = 2
+text = "Alt:"
+
+[node name="HeightDecButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+text = "-"
+
+[node name="HeightValueLabel" type="Label" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+text = "10"
+horizontal_alignment = 1
+
+[node name="HeightIncButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn/DimsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+text = "+"
+
+[node name="GenerateCustomButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Gerar Aleatório"
+
+[node name="FreeModeButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+text = "Modo Livre (sem erros): Desativado"
+
+[node name="AutoCrossButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Auto-X ao fechar linha: Ativado"
+
+[node name="CloseSetupButton" type="Button" parent="SetupOverlay/CenterBox/SetupCard/SetupColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+text = "Voltar ao Jogo"
+
+[node name="GeneratingOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.78)
+
+[node name="CenterBox" type="MarginContainer" parent="GeneratingOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 72
+theme_override_constants/margin_right = 72
+
+[node name="GeneratingCard" type="PanelContainer" parent="GeneratingOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="GeneratingLabel" type="Label" parent="GeneratingOverlay/CenterBox/GeneratingCard"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.81, 1)
+theme_override_font_sizes/font_size = 30
+text = "Gerando quebra-cabeça..."
+horizontal_alignment = 1
+
+[node name="ResumeOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.82)
+
+[node name="CenterBox" type="MarginContainer" parent="ResumeOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_right = 64
+
+[node name="ResumeCard" type="PanelContainer" parent="ResumeOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ResumeTitle" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 38
+text = "Partida em andamento"
+horizontal_alignment = 1
+
+[node name="ResumeDetailsLabel" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
+theme_override_font_sizes/font_size = 26
+text = "Continuar?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResumeNewButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nova Partida"
+
+[node name="ResumeContinueButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Continuar"
+
+[node name="ResultOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.02, 0.84)
+
+[node name="CenterBox" type="MarginContainer" parent="ResultOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_right = 64
+
+[node name="ResultCard" type="PanelContainer" parent="ResultOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="ResultOverlay/CenterBox/ResultCard"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ResultTitleLabel" type="Label" parent="ResultOverlay/CenterBox/ResultCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
+theme_override_font_sizes/font_size = 44
+text = "Vitória!"
+horizontal_alignment = 1
+
+[node name="ResultDetailsLabel" type="Label" parent="ResultOverlay/CenterBox/ResultCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
+text = "Detalhes"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="InspectBoardButton" type="Button" parent="ResultOverlay/CenterBox/ResultCard/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+text = "Ver Desenho"
+
+[node name="Actions" type="HBoxContainer" parent="ResultOverlay/CenterBox/ResultCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResultReplayButton" type="Button" parent="ResultOverlay/CenterBox/ResultCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Jogar Novamente"
+
+[node name="ResultExitButton" type="Button" parent="ResultOverlay/CenterBox/ResultCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Estante"
+
+[node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="MatchTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 1.0

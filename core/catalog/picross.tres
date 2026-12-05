@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/picross.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "picross"
+title = "Picross"
+description = "Nonograma clássico de lógica. Use as pistas numéricas nas bordas para revelar desenhos ocultos em grades 5×5, 10×10, 15×15 ou personalizadas."
+category = "Lógica"
+icon = ExtResource("2_icon")
+accent_color = Color(0.74, 0.56, 0.3, 1)
+scene_path = "res://games/picross/ui/PicrossGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 40

@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.2.0)
+## 🎲 Jogos Disponíveis (v1.3.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -52,6 +52,16 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - Controles responsivos por **swipe** (toque/arraste) no tabuleiro e suporte a **setas / WASD / Z** no desktop.
   - **Modo Infinito:** ao alcançar o bloco `2048`, a vitória é registrada no ranking com melhor tempo e o jogador pode continuar em busca de `4096+` e novos recordes.
   - Placar em tempo real (**Pontos**, **Recorde** e **Maior Bloco**) e **salvamento automático** por dificuldade.
+
+### 🖼️ Picross (Nonograma)
+- **Modo Solo Offline:** 3 níveis de dificuldade baseados no tamanho da grade:
+  - **Fácil (5×5):** 10 fases curadas + gerador aleatório.
+  - **Médio (10×10):** 8 fases curadas + gerador aleatório.
+  - **Difícil (15×15):** 6 fases curadas + gerador aleatório.
+- **Destaques de Gameplay:**
+  - Tabuleiro e pistas numéricas desenhados proceduralmente via `_draw` com suporte a grades personalizadas (`5×5` até `15×15`, incluindo retangulares) e schema JSON versionado preparado para pacotes futuros da comunidade.
+  - Modo padrão com **feedback imediato e limite de 3 erros** e opção de **Modo Livre** sem penalidade.
+  - Ferramentas **Preencher (`■`)** e **Marcar (`✕`)**, **arraste travado por eixo** com **Desfazer** em lote, **Auto-X** configurável ao fechar linhas/colunas, **Dica** dedutiva e galeria com miniaturas reveladas ao concluir.
 
 ---
 

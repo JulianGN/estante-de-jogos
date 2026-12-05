@@ -1,0 +1,241 @@
+extends TestCase
+
+const PICROSS_SCENE: PackedScene = preload("res://games/picross/ui/PicrossGame.tscn")
+const Types = preload("res://games/picross/logic/PicrossTypes.gd")
+const Catalog = preload("res://games/picross/logic/PicrossCatalog.gd")
+const PuzzleScript = preload("res://games/picross/logic/PicrossPuzzle.gd")
+const SessionScript = preload("res://games/picross/logic/PicrossSession.gd")
+const TEST_SAVE_PATH: String = "user://test_picross_ui_save.json"
+
+
+func test_picross_ui_tools_hint_undo_setup_and_win() -> void:
+	_cleanup_save()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	assert_not_null(game)
+	game.set_animations_enabled(false)
+	game.set_skip_saved_prompt_for_test(true)
+	game.set_save_manager(save_manager)
+	game.setup_session(
+		GameSessionConfig.create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	var finished_results: Array = []
+	var conn_err: Error = game.game_finished.connect(
+		func(res: GameResult) -> void: finished_results.append(res)
+	)
+	assert_eq(conn_err, OK)
+
+	assert_true(game.start_catalog_level("easy_heart"))
+	var session: SessionScript = game.get_session()
+	assert_not_null(session)
+	assert_eq(session.puzzle.id, "easy_heart")
+
+	# Testa dica e desfazer
+	game.press_hint()
+	assert_eq(session.hints_used, 1)
+	assert_true(session.can_undo())
+	game.press_undo()
+
+	# Testa modal de fases / personalizado e handle_back_request
+	game.open_setup_overlay()
+	assert_true(game.is_setup_overlay_open())
+	assert_true(game.handle_back_request())
+	assert_false(game.is_setup_overlay_open())
+
+	# Testa modo livre e geração personalizada síncrona (7x8)
+	game.set_rule_mode(Types.RuleMode.FREE)
+	game.start_random_game_sync(7, 8, 777)
+	session = game.get_session()
+	assert_eq(session.puzzle.width, 7)
+	assert_eq(session.puzzle.height, 8)
+	assert_eq(session.rule_mode, Types.RuleMode.FREE)
+
+	# Volta para easy_arrow em modo checked para validar vitória e GameResult
+	game.set_rule_mode(Types.RuleMode.CHECKED)
+	assert_true(game.start_catalog_level("easy_arrow"))
+	session = game.get_session()
+	var puzzle: PuzzleScript = Catalog.find_by_id("easy_arrow")
+	for r: int in range(puzzle.height):
+		for c: int in range(puzzle.width):
+			if puzzle.get_cell(r, c) == 1:
+				game.tap_cell(r, c)
+
+	assert_eq(session.status, Types.MatchStatus.WON)
+	assert_eq(finished_results.size(), 1)
+	var win_res: GameResult = finished_results[0] as GameResult
+	assert_eq(win_res.game_id, "picross")
+	assert_eq(win_res.outcome, CoreTypes.MatchOutcome.WIN)
+	assert_eq(win_res.score_label, "Sem Erros")
+
+	var custom: Dictionary = save_manager.get_game_custom_data("picross")
+	var completed: Dictionary = custom.get("completed_levels", {}) as Dictionary
+	assert_true(completed.has("easy_arrow"))
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_save()
+
+
+func test_picross_ui_checked_loss_on_three_mistakes() -> void:
+	_cleanup_save()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	game.set_animations_enabled(false)
+	game.set_skip_saved_prompt_for_test(true)
+	game.set_save_manager(save_manager)
+	game.setup_session(
+		GameSessionConfig.create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	var results: Array = []
+	var conn_err: Error = game.game_finished.connect(
+		func(res: GameResult) -> void: results.append(res)
+	)
+	assert_eq(conn_err, OK)
+
+	assert_true(game.start_catalog_level("easy_heart"))
+	game.set_rule_mode(Types.RuleMode.CHECKED)
+	game.tap_cell(0, 0)
+	game.tap_cell(0, 2)
+	game.tap_cell(0, 4)
+
+	var session: SessionScript = game.get_session()
+	assert_eq(session.status, Types.MatchStatus.LOST)
+	assert_eq(results.size(), 1)
+	assert_eq((results[0] as GameResult).outcome, CoreTypes.MatchOutcome.LOSS)
+	assert_true(game.is_result_overlay_open())
+
+	# Visualização do desenho pronto no final da derrota
+	var board: Control = game.find_child("PicrossBoard", true, false) as Control
+	assert_not_null(board)
+	assert_false(bool(board.call("is_reveal_solution_mode")))
+	game.show_solution_preview()
+	assert_false(game.is_result_overlay_open())
+	assert_true(bool(board.call("is_reveal_solution_mode")))
+	assert_true(game.get_info_text().contains("Coração"))
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_save()
+
+
+func test_picross_ui_hides_medium_title_until_hint_or_end() -> void:
+	_cleanup_save()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	game.set_animations_enabled(false)
+	game.set_skip_saved_prompt_for_test(true)
+	game.set_save_manager(save_manager)
+	game.setup_session(
+		GameSessionConfig.create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+	)
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	assert_true(game.start_catalog_level("med_mushroom"))
+	assert_false(game.get_info_text().contains("Cogumelo"))
+	assert_true(game.get_info_text().contains("Forma oculta"))
+
+	# Lista de fases não deve revelar nomes pendentes no nível Médio
+	game.open_setup_overlay()
+	var levels_list: VBoxContainer = game.find_child("LevelsList", true, false) as VBoxContainer
+	assert_not_null(levels_list)
+	var first_btn: Button = levels_list.get_child(0).get_child(1) as Button
+	assert_false(first_btn.text.contains("Cogumelo"))
+	assert_true(game.handle_back_request())
+
+	# Dica específica revela o nome da forma
+	assert_true(game.press_reveal_title_hint())
+	assert_true(game.get_info_text().contains("Cogumelo"))
+	assert_false(game.press_reveal_title_hint())
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_save()
+
+
+func test_picross_random_catalog_draw_avoids_repeats_until_exhausted() -> void:
+	_cleanup_save()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var med_levels: Array = Catalog.get_levels_for_difficulty(CoreTypes.Difficulty.MEDIUM)
+	assert_eq(med_levels.size(), 8)
+
+	var seen_ids: Dictionary = {}
+	var last_id: String = ""
+	for _i: int in range(med_levels.size()):
+		var game: GameModule = PICROSS_SCENE.instantiate() as GameModule
+		game.set_animations_enabled(false)
+		game.set_skip_saved_prompt_for_test(true)
+		game.set_save_manager(save_manager)
+		game.setup_session(
+			GameSessionConfig.create(
+				"picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM
+			)
+		)
+		scene_tree.root.add_child(game)
+		await scene_tree.process_frame
+
+		var session: SessionScript = game.get_session()
+		assert_not_null(session)
+		assert_not_null(session.puzzle)
+		assert_false(
+			seen_ids.has(session.puzzle.id),
+			"Desenho '%s' não deveria repetir antes de esgotar o baralho." % session.puzzle.id,
+		)
+		seen_ids[session.puzzle.id] = true
+		last_id = session.puzzle.id
+
+		scene_tree.root.remove_child(game)
+		game.free()
+		await scene_tree.process_frame
+
+	assert_eq(seen_ids.size(), 8)
+
+	# Ao esgotar todas as opções, reinicia o ciclo sem repetir o último sorteado imediatamente
+	var game_next: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	game_next.set_animations_enabled(false)
+	game_next.set_skip_saved_prompt_for_test(true)
+	game_next.set_save_manager(save_manager)
+	game_next.setup_session(
+		GameSessionConfig.create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+	)
+	scene_tree.root.add_child(game_next)
+	await scene_tree.process_frame
+	var next_session: SessionScript = game_next.get_session()
+	assert_not_null(next_session)
+	assert_ne(next_session.puzzle.id, last_id)
+
+	scene_tree.root.remove_child(game_next)
+	game_next.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_save()
+
+
+func _cleanup_save() -> void:
+	if FileAccess.file_exists(TEST_SAVE_PATH):
+		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))
+		assert_eq(err, OK)
