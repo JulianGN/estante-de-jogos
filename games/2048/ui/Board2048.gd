@@ -12,10 +12,10 @@ const FRAME_PADDING: float = 14.0
 const GRID_INSET: float = 12.0
 const TILE_GAP_RATIO: float = 0.085
 
-const COLOR_FRAME: Color = Color(0.18, 0.11, 0.07, 1.0)
-const COLOR_FRAME_BORDER: Color = Color(0.47, 0.33, 0.21, 1.0)
-const COLOR_GRID_BG: Color = Color(0.20, 0.12, 0.07, 1.0)
-const COLOR_EMPTY_CELL: Color = Color(0.29, 0.18, 0.11, 1.0)
+const COLOR_FRAME: Color = Color(0.46, 0.28, 0.15, 1.0)
+const COLOR_FRAME_BORDER: Color = Color(0.75, 0.49, 0.24, 1.0)
+const COLOR_GRID_BG: Color = Color(0.75, 0.64, 0.52, 1.0)
+const COLOR_EMPTY_CELL: Color = Color(0.87, 0.79, 0.69, 1.0)
 const COLOR_TEXT_DARK: Color = Color(0.16, 0.10, 0.06, 1.0)
 const COLOR_TEXT_LIGHT: Color = Color(0.99, 0.96, 0.91, 1.0)
 
@@ -268,13 +268,13 @@ func _draw_tile(base_rect: Rect2, value: int, tile_scale: float, font: Font) -> 
 		return
 
 	var text: String = str(value)
-	var ratio: float = 0.48
+	var ratio: float = 0.52
 	if text.length() == 3:
-		ratio = 0.40
+		ratio = 0.44
 	elif text.length() == 4:
-		ratio = 0.32
+		ratio = 0.36
 	elif text.length() >= 5:
-		ratio = 0.25
+		ratio = 0.28
 
 	var font_size: int = maxi(14, int(round(rect.size.x * ratio)))
 	var text_color: Color = COLOR_TEXT_DARK if bool(style_info["dark"]) else COLOR_TEXT_LIGHT

@@ -3,18 +3,18 @@ extends Control
 
 const PuzzleScript = preload("res://games/picross/logic/PicrossPuzzle.gd")
 
-const COLOR_BG: Color = Color(0.95, 0.90, 0.81, 1.0)
-const COLOR_BG_LOCKED: Color = Color(0.24, 0.16, 0.11, 1.0)
-const COLOR_BORDER: Color = Color(0.55, 0.40, 0.25, 1.0)
+const COLOR_BG: Color = Color(1.0, 0.985, 0.955, 1.0)
+const COLOR_BG_LOCKED: Color = Color(0.91, 0.84, 0.74, 1.0)
+const COLOR_BORDER: Color = Color(0.61, 0.45, 0.29, 1.0)
 const COLOR_PIXEL: Color = Color(0.20, 0.13, 0.08, 1.0)
-const COLOR_QUESTION: Color = Color(0.88, 0.64, 0.35, 1.0)
+const COLOR_QUESTION: Color = Color(0.72, 0.31, 0.05, 1.0)
 
 var _puzzle: PuzzleScript
 var _revealed: bool = false
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(72, 72)
+	custom_minimum_size = Vector2(88, 88)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

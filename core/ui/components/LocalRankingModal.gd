@@ -149,8 +149,8 @@ func _rebuild_entries() -> void:
 		int(round(float(total_wins) * 100.0 / float(total_played))) if total_played > 0 else 0
 	)
 	_overall_summary_label.text = (
-		"Resumo Geral (%d jogos): %d partidas\n%d Vitórias • %d Empates • %d Derrotas (%d%%)"
-		% [_catalog.size(), total_played, total_wins, total_draws, total_losses, overall_rate]
+		"%d partidas (%d jogos)\n%d Vitórias • %d Empates • %d Derrotas (%d%%)"
+		% [total_played, _catalog.size(), total_wins, total_draws, total_losses, overall_rate]
 	)
 	_reset_all_button.disabled = (total_played == 0)
 
@@ -179,8 +179,9 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 
 	var title_lbl: Label = Label.new()
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.text = "%s (%s)" % [metadata.title, metadata.category]
-	title_lbl.add_theme_font_size_override("font_size", 32)
+	title_lbl.text = metadata.title
+	title_lbl.add_theme_font_size_override("font_size", 38)
+	title_lbl.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	top_row.add_child(title_lbl)
 
 	var played: int = int(stats.get("matches_played", 0))
@@ -192,7 +193,7 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 
 	var reset_btn: Button = Button.new()
 	reset_btn.text = "Zerar"
-	reset_btn.custom_minimum_size = Vector2(130, 68)
+	reset_btn.custom_minimum_size = Vector2(148, 80)
 	reset_btn.disabled = (played == 0)
 	var conn_err: Error = reset_btn.pressed.connect(request_reset_game.bind(metadata.id))
 	if conn_err != OK:
@@ -200,19 +201,16 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 	top_row.add_child(reset_btn)
 
 	var score_lbl: Label = Label.new()
-	score_lbl.text = "Vitórias: %d  •  Empates: %d  •  Derrotas: %d" % [wins, draws, losses]
-	score_lbl.add_theme_font_size_override("font_size", 26)
-	score_lbl.add_theme_color_override("font_color", Color(0.61, 0.76, 0.55, 1.0))
+	score_lbl.text = "%dV • %dE • %dD" % [wins, draws, losses]
+	score_lbl.add_theme_font_size_override("font_size", 32)
+	score_lbl.add_theme_color_override("font_color", Color(0.14, 0.36, 0.20, 1.0))
 	score_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(score_lbl)
 
 	var meta_lbl: Label = Label.new()
-	meta_lbl.text = (
-		"Partidas: %d  •  Aproveitamento: %d%%  •  Melhor sequência: %d"
-		% [played, win_rate, best_streak]
-	)
-	meta_lbl.add_theme_font_size_override("font_size", 22)
-	meta_lbl.add_theme_color_override("font_color", Color(0.84, 0.76, 0.65, 1.0))
+	meta_lbl.text = ("%d jogos • %d%% • Seq: %d" % [played, win_rate, best_streak])
+	meta_lbl.add_theme_font_size_override("font_size", 30)
+	meta_lbl.add_theme_color_override("font_color", Color(0.35, 0.23, 0.13, 1.0))
 	meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(meta_lbl)
 
@@ -220,8 +218,8 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 	if not details_text.is_empty():
 		var extra_lbl: Label = Label.new()
 		extra_lbl.text = details_text
-		extra_lbl.add_theme_font_size_override("font_size", 20)
-		extra_lbl.add_theme_color_override("font_color", Color(0.88, 0.64, 0.35, 1.0))
+		extra_lbl.add_theme_font_size_override("font_size", 28)
+		extra_lbl.add_theme_color_override("font_color", Color(0.72, 0.31, 0.05, 1.0))
 		extra_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(extra_lbl)
 

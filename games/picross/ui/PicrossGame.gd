@@ -302,7 +302,7 @@ func press_hint() -> void:
 	if _info_label != null:
 		var kind: String = str(hint.get("kind", "deduction"))
 		var prefix: String = "Correção" if kind == "fix_error" else "Dica"
-		_info_label.text = "%s aplicada na linha %d, coluna %d." % [prefix, r + 1, c + 1]
+		_info_label.text = "%s: linha %d, coluna %d" % [prefix, r + 1, c + 1]
 	_refresh_after_board_edit()
 	if _session.status == Types.MatchStatus.WON:
 		_finish_match(true)
@@ -370,14 +370,15 @@ func _setup_hud_extras() -> void:
 	_timer_label.name = "TimerLabel"
 	_timer_label.text = "00:00"
 	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_timer_label.add_theme_font_size_override("font_size", 24)
-	_timer_label.add_theme_color_override("font_color", Color(0.95, 0.89, 0.78, 1))
+	_timer_label.add_theme_font_size_override("font_size", 32)
+	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	slot.add_child(_timer_label)
 
 	_setup_top_btn = Button.new()
 	_setup_top_btn.name = "LevelsButton"
 	_setup_top_btn.text = "Fases"
-	_setup_top_btn.custom_minimum_size = Vector2(96, 56)
+	_setup_top_btn.custom_minimum_size = Vector2(124, 84)
+	_setup_top_btn.add_theme_font_size_override("font_size", 32)
 	slot.add_child(_setup_top_btn)
 
 
@@ -569,9 +570,7 @@ func _handle_cell_result(row: int, col: int, res: Dictionary) -> void:
 		_board.flash_error_cell(row, col)
 		_play_sfx(AudioControllerService.SfxId.PIECE_HIT)
 		if _info_label != null:
-			_info_label.text = (
-				"Célula vazia! Erro %d de %d." % [_session.mistakes, _session.max_mistakes]
-			)
+			_info_label.text = "Erro %d/%d" % [_session.mistakes, _session.max_mistakes]
 	else:
 		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
 		var rows: PackedInt32Array = (
@@ -602,10 +601,10 @@ func _refresh_all_ui() -> void:
 		var diff_label: String = CoreTypes.difficulty_label(_current_difficulty())
 		var mode_txt: String = "Livre"
 		if _session != null and _session.rule_mode == Types.RuleMode.CHECKED:
-			mode_txt = "Erros: %d/%d" % [_session.mistakes, _session.max_mistakes]
+			mode_txt = "Erros %d/%d" % [_session.mistakes, _session.max_mistakes]
 		elif _session == null and _rule_mode == Types.RuleMode.CHECKED:
-			mode_txt = "Erros: 0/%d" % Types.DEFAULT_MAX_MISTAKES
-		_hud.configure_header("Picross", "Solo • %s • %s" % [diff_label, mode_txt])
+			mode_txt = "Erros 0/%d" % Types.DEFAULT_MAX_MISTAKES
+		_hud.configure_header("Picross", "%s • %s" % [diff_label, mode_txt])
 
 	if _timer_label != null:
 		var secs: int = _session.elapsed_seconds if _session != null else 0
@@ -648,11 +647,9 @@ func _refresh_setup_options_ui() -> void:
 	_width_value_label.text = str(_custom_width)
 	_height_value_label.text = str(_custom_height)
 	var free_on: bool = _rule_mode == Types.RuleMode.FREE
-	_free_mode_btn.text = "Modo Livre (sem erros): %s" % ("Ativado" if free_on else "Desativado")
+	_free_mode_btn.text = "Modo Livre: %s" % ("Sim" if free_on else "Não")
 	_free_mode_btn.theme_type_variation = &"PrimaryButton" if free_on else &""
-	_auto_cross_btn.text = (
-		"Auto-X ao fechar linha: %s" % ("Ativado" if _auto_cross_enabled else "Desativado")
-	)
+	_auto_cross_btn.text = "Auto-X: %s" % ("Sim" if _auto_cross_enabled else "Não")
 	_auto_cross_btn.theme_type_variation = &"PrimaryButton" if _auto_cross_enabled else &""
 
 
@@ -685,9 +682,7 @@ func _set_default_info_text() -> void:
 			_info_label.text = "Limite de erros atingido (%d×%d)." % [p.width, p.height]
 		return
 	var pct: int = int(round(_session.get_progress_ratio() * 100.0))
-	_info_label.text = (
-		"%s (%d×%d) • %d%% concluído" % [_visible_puzzle_title(), p.width, p.height, pct]
-	)
+	_info_label.text = "%s (%d×%d) • %d%%" % [_visible_puzzle_title(), p.width, p.height, pct]
 
 
 func _finish_match(won: bool) -> void:
@@ -891,7 +886,6 @@ func _show_result_overlay(result: GameResult) -> void:
 	for line: String in result.summary_lines:
 		if not line.strip_edges().is_empty():
 			lines.append(line)
-	lines.append("Toque em 'Ver Desenho' para visualizar a grade pronta sem marcações X.")
 	_result_details_label.text = "\n".join(lines)
 	_result_overlay.visible = true
 

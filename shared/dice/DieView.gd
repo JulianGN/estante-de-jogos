@@ -41,7 +41,7 @@ var _roll_tween: Tween
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(84, 84)
+	custom_minimum_size = Vector2(96, 96)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -53,7 +53,7 @@ func set_state(
 	value = new_value
 	is_used = used
 	die_color = color
-	modulate = Color(1.0, 1.0, 1.0, 0.38 if is_used else 1.0)
+	modulate = Color(1.0, 1.0, 1.0, 0.40 if is_used else 1.0)
 	queue_redraw()
 
 
@@ -114,12 +114,12 @@ func _draw() -> void:
 
 	if value < 1 or value > 6:
 		var empty_box: StyleBoxFlat = StyleBoxFlat.new()
-		empty_box.bg_color = Color(0.14, 0.1, 0.07, 0.45)
+		empty_box.bg_color = Color(0.88, 0.80, 0.69, 0.6)
 		empty_box.border_width_left = 2
 		empty_box.border_width_top = 2
 		empty_box.border_width_right = 2
 		empty_box.border_width_bottom = 2
-		empty_box.border_color = Color(0.45, 0.33, 0.22, 0.45)
+		empty_box.border_color = Color(0.65, 0.50, 0.35, 0.7)
 		empty_box.set_corner_radius_all(int(side * 0.18))
 		draw_style_box(empty_box, rect)
 		return

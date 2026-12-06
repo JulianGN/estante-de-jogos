@@ -252,9 +252,10 @@ func _set_modal_description_visible(visible_state: bool) -> void:
 	var effective_state: bool = visible_state and has_text
 	_modal_description_label.visible = effective_state
 	_modal_info_button.set_pressed_no_signal(effective_state)
-	_modal_info_button.modulate = (
-		Color(1.0, 0.88, 0.62, 1.0) if effective_state else Color(1.0, 1.0, 1.0, 1.0)
+	_modal_info_button.theme_type_variation = (
+		&"IconButton" if effective_state else &"GhostIconButton"
 	)
+	_modal_info_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_modal_info_button.tooltip_text = (
 		"Ocultar descrição" if effective_state else "Ver descrição do jogo"
 	)
@@ -270,11 +271,9 @@ func _update_modal_stats(game_id: String) -> void:
 	var wins: int = int(stats.get("wins", 0))
 	var draws: int = int(stats.get("draws", 0))
 	var losses: int = int(stats.get("losses", 0))
-	var streak: int = int(stats.get("best_streak", 0))
 	var win_rate: int = SaveManagerService.compute_win_rate(stats)
 	_modal_stats_label.text = (
-		"Histórico (%d partidas): %dV • %dE • %dD (%d%%) • Seq: %d"
-		% [played, wins, draws, losses, win_rate, streak]
+		"%d partidas • %dV %dE %dD (%d%%)" % [played, wins, draws, losses, win_rate]
 	)
 
 
@@ -284,7 +283,7 @@ func _rebuild_mode_buttons(modes: Array[CoreTypes.GameMode]) -> void:
 	for mode in modes:
 		var btn: Button = Button.new()
 		btn.text = CoreTypes.game_mode_label(mode)
-		btn.custom_minimum_size = Vector2(0, 88)
+		btn.custom_minimum_size = Vector2(0, 96)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var mode_err: Error = btn.pressed.connect(select_mode.bind(mode))
 		if mode_err != OK:
@@ -299,7 +298,7 @@ func _rebuild_difficulty_buttons(difficulties: Array[CoreTypes.Difficulty]) -> v
 	for difficulty in difficulties:
 		var btn: Button = Button.new()
 		btn.text = CoreTypes.difficulty_label(difficulty)
-		btn.custom_minimum_size = Vector2(0, 88)
+		btn.custom_minimum_size = Vector2(0, 96)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var diff_err: Error = btn.pressed.connect(select_difficulty.bind(difficulty))
 		if diff_err != OK:
@@ -314,12 +313,14 @@ func _refresh_modal_selection_ui() -> void:
 	for mode_key: Variant in _mode_buttons.keys():
 		var btn: Button = _mode_buttons[mode_key] as Button
 		var active: bool = int(mode_key) == _selected_mode
-		btn.modulate = Color(1.0, 0.86, 0.56, 1.0) if active else Color(0.76, 0.68, 0.60, 1.0)
+		btn.theme_type_variation = &"PrimaryButton" if active else &""
+		btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	for diff_key: Variant in _difficulty_buttons.keys():
 		var btn: Button = _difficulty_buttons[diff_key] as Button
 		var active: bool = int(diff_key) == _selected_difficulty
-		btn.modulate = Color(1.0, 0.86, 0.56, 1.0) if active else Color(0.76, 0.68, 0.60, 1.0)
+		btn.theme_type_variation = &"PrimaryButton" if active else &""
+		btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 
 func _is_sfx_enabled() -> bool:
@@ -338,7 +339,7 @@ func _refresh_sfx_button() -> void:
 	_sfx_toggle_button.icon = ICON_SOUND_ON if enabled else ICON_SOUND_OFF
 	_sfx_toggle_button.tooltip_text = "Som ativado" if enabled else "Som desativado"
 	_sfx_toggle_button.modulate = (
-		Color(1.0, 1.0, 1.0, 1.0) if enabled else Color(0.74, 0.68, 0.62, 0.92)
+		Color(1.0, 1.0, 1.0, 1.0) if enabled else Color(0.85, 0.80, 0.75, 0.90)
 	)
 
 

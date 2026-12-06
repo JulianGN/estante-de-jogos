@@ -23,7 +23,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.11, 0.075, 0.055, 1)
+color = Color(0.97, 0.945, 0.9, 1)
 
 [node name="WoodGrainBg" type="TextureRect" parent="."]
 layout_mode = 1
@@ -44,14 +44,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 144
-theme_override_constants/margin_right = 20
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 172
+theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 24
 
 [node name="Layout" type="VBoxContainer" parent="MainMargin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
 [node name="ScoreRow" type="HBoxContainer" parent="MainMargin/Layout"]
 layout_mode = 2
@@ -67,16 +67,16 @@ theme_override_constants/separation = 2
 
 [node name="ScoreCaption" type="Label" parent="MainMargin/Layout/ScoreRow/ScoreCard/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.74, 0.61, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 28
 text = "PONTOS"
 horizontal_alignment = 1
 
 [node name="ScoreValueLabel" type="Label" parent="MainMargin/Layout/ScoreRow/ScoreCard/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.93, 0.86, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 44
 text = "0"
 horizontal_alignment = 1
 
@@ -90,16 +90,16 @@ theme_override_constants/separation = 2
 
 [node name="BestCaption" type="Label" parent="MainMargin/Layout/ScoreRow/BestCard/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.74, 0.61, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 28
 text = "RECORDE"
 horizontal_alignment = 1
 
 [node name="BestValueLabel" type="Label" parent="MainMargin/Layout/ScoreRow/BestCard/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.78, 0.44, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 44
 text = "0"
 horizontal_alignment = 1
 
@@ -113,20 +113,21 @@ theme_override_constants/separation = 2
 
 [node name="MaxCaption" type="Label" parent="MainMargin/Layout/ScoreRow/MaxTileCard/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.74, 0.61, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 28
 text = "MAIOR"
 horizontal_alignment = 1
 
 [node name="MaxTileValueLabel" type="Label" parent="MainMargin/Layout/ScoreRow/MaxTileCard/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.97, 0.93, 0.86, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 44
 text = "2"
 horizontal_alignment = 1
 
 [node name="InfoPanel" type="PanelContainer" parent="MainMargin/Layout"]
+visible = false
 custom_minimum_size = Vector2(0, 74)
 layout_mode = 2
 
@@ -134,8 +135,8 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.95, 0.9, 0.81, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 32
 text = "Deslize para unir blocos iguais até formar 2048."
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -153,11 +154,11 @@ layout_mode = 2
 
 [node name="ActionsRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
 [node name="UndoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
+custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -165,12 +166,12 @@ text = "Desfazer"
 
 [node name="NewGameActionButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
+custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_type_variation = &"PrimaryButton"
-text = "Nova Partida"
+text = "Novo Jogo"
 
 [node name="ResumeOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -181,7 +182,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.06, 0.04, 0.02, 0.82)
+color = Color(0.14, 0.09, 0.05, 0.58)
 
 [node name="CenterBox" type="MarginContainer" parent="ResumeOverlay"]
 layout_mode = 1
@@ -190,8 +191,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 64
-theme_override_constants/margin_right = 64
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_right = 48
 
 [node name="ResumeCard" type="PanelContainer" parent="ResumeOverlay/CenterBox"]
 layout_mode = 2
@@ -203,16 +204,16 @@ theme_override_constants/separation = 20
 
 [node name="ResumeTitle" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
-theme_override_font_sizes/font_size = 38
-text = "Partida em andamento"
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 44
+text = "Continuar partida?"
 horizontal_alignment = 1
 
 [node name="ResumeDetailsLabel" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.91, 0.85, 0.76, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 34
 text = "Continuar?"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -223,14 +224,14 @@ theme_override_constants/separation = 16
 
 [node name="ResumeNewButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Nova Partida"
+text = "Nova"
 
 [node name="ResumeContinueButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
@@ -245,7 +246,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.06, 0.04, 0.02, 0.84)
+color = Color(0.14, 0.09, 0.05, 0.58)
 
 [node name="CenterBox" type="MarginContainer" parent="VictoryOverlay"]
 layout_mode = 1
@@ -254,8 +255,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 56
-theme_override_constants/margin_right = 56
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_right = 48
 
 [node name="VictoryCard" type="PanelContainer" parent="VictoryOverlay/CenterBox"]
 layout_mode = 2
@@ -267,26 +268,26 @@ theme_override_constants/separation = 18
 
 [node name="VictoryTitle" type="Label" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.78, 0.36, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 48
 text = "2048 Alcançado!"
 horizontal_alignment = 1
 
 [node name="VictoryDetailsLabel" type="Label" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.93, 0.88, 0.79, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 34
 text = "Vitória registrada na Estante."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="VictoryContinueButton" type="Button" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
-text = "Continuar (Modo Infinito)"
+text = "Continuar Jogando"
 
 [node name="SecondaryActions" type="HBoxContainer" parent="VictoryOverlay/CenterBox/VictoryCard/Column"]
 layout_mode = 2
@@ -294,14 +295,14 @@ theme_override_constants/separation = 14
 
 [node name="VictoryNewButton" type="Button" parent="VictoryOverlay/CenterBox/VictoryCard/Column/SecondaryActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Nova Partida"
+text = "Novo Jogo"
 
 [node name="VictoryExitButton" type="Button" parent="VictoryOverlay/CenterBox/VictoryCard/Column/SecondaryActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Estante"

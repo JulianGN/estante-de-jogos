@@ -11,7 +11,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.06, 0.04, 0.02, 0.86)
+color = Color(0.14, 0.09, 0.05, 0.58)
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
@@ -22,9 +22,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 32
+theme_override_constants/margin_left = 28
 theme_override_constants/margin_top = 64
-theme_override_constants/margin_right = 32
+theme_override_constants/margin_right = 28
 theme_override_constants/margin_bottom = 48
 
 [node name="RankingCard" type="PanelContainer" parent="Margin"]
@@ -42,13 +42,13 @@ theme_override_constants/separation = 16
 [node name="TitleLabel" type="Label" parent="Margin/RankingCard/Column/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.96, 0.92, 0.85, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 48
 text = "Ranking Local"
 
 [node name="CloseRankingButton" type="Button" parent="Margin/RankingCard/Column/HeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 84)
+custom_minimum_size = Vector2(170, 92)
 layout_mode = 2
 text = "Fechar"
 
@@ -58,8 +58,8 @@ layout_mode = 2
 [node name="OverallSummaryLabel" type="Label" parent="Margin/RankingCard/Column/SummaryPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.64, 0.35, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 32
 text = "Resumo Geral"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -87,8 +87,8 @@ theme_override_constants/separation = 14
 [node name="ConfirmResetLabel" type="Label" parent="Margin/RankingCard/Column/ConfirmResetBar/ConfirmRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.78, 0.44, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 32
 text = "Confirmar limpeza do placar?"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -99,14 +99,14 @@ theme_override_constants/separation = 14
 
 [node name="CancelResetButton" type="Button" parent="Margin/RankingCard/Column/ConfirmResetBar/ConfirmRow/ConfirmActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Cancelar"
 
 [node name="ApplyResetButton" type="Button" parent="Margin/RankingCard/Column/ConfirmResetBar/ConfirmRow/ConfirmActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
@@ -118,7 +118,7 @@ theme_override_constants/separation = 16
 
 [node name="ResetAllButton" type="Button" parent="Margin/RankingCard/Column/FooterRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Zerar Todos os Placares"
+text = "Zerar Tudo"

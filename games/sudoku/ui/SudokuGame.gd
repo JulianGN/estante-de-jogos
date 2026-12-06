@@ -8,8 +8,8 @@ const BoardScript = preload("res://games/sudoku/ui/SudokuBoard.gd")
 const KeypadScript = preload("res://games/sudoku/ui/SudokuKeypad.gd")
 
 const GAME_ID: String = "sudoku"
-const DEFAULT_INFO_TEXT: String = "Toque em uma célula vazia e escolha um número."
-const NOTES_INFO_TEXT: String = "Modo Notas ativo: marque os candidatos possíveis."
+const COLOR_INFO_NORMAL: Color = Color(0.14, 0.08, 0.04, 1.0)
+const COLOR_INFO_ERROR: Color = Color(0.69, 0.13, 0.11, 1.0)
 
 var _session: SessionScript
 var _selected_cell: int = -1
@@ -27,6 +27,7 @@ var _pending_generated: Dictionary = {}
 @onready var _hud: BaseGameHUD = %BaseGameHUD
 @onready var _board: BoardScript = %SudokuBoard
 @onready var _keypad: KeypadScript = %SudokuKeypad
+@onready var _info_panel: PanelContainer = %InfoPanel
 @onready var _info_label: Label = %InfoLabel
 @onready var _generating_overlay: ColorRect = %GeneratingOverlay
 @onready var _resume_overlay: ColorRect = %ResumeOverlay
@@ -191,8 +192,9 @@ func press_digit(digit: int) -> void:
 		_set_default_info_text()
 	else:
 		_play_sfx(AudioControllerService.SfxId.PIECE_HIT)
-		_info_label.text = (
-			"Número incorreto! (%d/%d erros)" % [_session.mistakes, _session.max_mistakes]
+		_show_info_message(
+			"Erro (%d/%d)" % [_session.mistakes, _session.max_mistakes],
+			COLOR_INFO_ERROR,
 		)
 
 	_refresh_after_board_edit()
@@ -245,7 +247,7 @@ func press_hint() -> void:
 	if not completed.is_empty():
 		_board.flash_units(completed)
 	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
-	_info_label.text = str(hint.get("explanation", ""))
+	_show_info_message(str(hint.get("explanation", "")), COLOR_INFO_NORMAL)
 	_refresh_after_board_edit()
 	if bool(hint.get("won", false)):
 		_finish_match(true)
@@ -274,16 +276,16 @@ func _setup_hud_extras() -> void:
 	_timer_label = Label.new()
 	_timer_label.name = "TimerLabel"
 	_timer_label.text = "00:00"
-	_timer_label.add_theme_font_size_override("font_size", 24)
-	_timer_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.81, 1.0))
+	_timer_label.add_theme_font_size_override("font_size", 32)
+	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	_hud.get_extra_slot().add_child(_timer_label)
 
 	_new_game_btn = Button.new()
 	_new_game_btn.name = "NewPuzzleButton"
 	_new_game_btn.text = "Novo"
-	_new_game_btn.custom_minimum_size = Vector2(96, 64)
+	_new_game_btn.custom_minimum_size = Vector2(116, 84)
 	_new_game_btn.focus_mode = Control.FOCUS_NONE
-	_new_game_btn.add_theme_font_size_override("font_size", 22)
+	_new_game_btn.add_theme_font_size_override("font_size", 32)
 	var err: Error = _new_game_btn.pressed.connect(_start_async_new_game)
 	if err != OK:
 		push_warning("SudokuGame: falha ao conectar botão Novo (%d)." % err)
@@ -302,15 +304,16 @@ func _begin_entry_flow() -> void:
 			_board.set_session(_session)
 			_board.set_selected_cell(-1)
 			_board.set_hint_cell(-1)
+			_set_default_info_text()
 			_refresh_all_ui()
 			_resume_details_label.text = (
-				"%s • Tempo: %s • Erros: %d/%d\nFaltam %d células para concluir."
+				"%s • %s\nFaltam %d • Erros %d/%d"
 				% [
 					CoreTypes.difficulty_label(_current_difficulty()),
 					CoreTypes.format_duration(_session.elapsed_seconds),
+					_session.count_remaining_cells(),
 					_session.mistakes,
 					_session.max_mistakes,
-					_session.count_remaining_cells(),
 				]
 			)
 			_resume_overlay.visible = true
@@ -376,7 +379,7 @@ func _refresh_all_ui() -> void:
 		var err_text: String = (
 			"%d/%d" % [_session.mistakes, _session.max_mistakes] if _session != null else "0/3"
 		)
-		_hud.configure_header("Sudoku", "Solo • %s • Erros: %s" % [diff_label, err_text])
+		_hud.configure_header("Sudoku", "%s • Erros %s" % [diff_label, err_text])
 
 	if _timer_label != null:
 		var secs: int = _session.elapsed_seconds if _session != null else 0
@@ -387,8 +390,18 @@ func _refresh_all_ui() -> void:
 
 
 func _set_default_info_text() -> void:
+	if _info_panel != null:
+		_info_panel.visible = false
 	if _info_label != null:
-		_info_label.text = NOTES_INFO_TEXT if _notes_mode else DEFAULT_INFO_TEXT
+		_info_label.text = ""
+
+
+func _show_info_message(message: String, color: Color) -> void:
+	if _info_label != null:
+		_info_label.text = message
+		_info_label.add_theme_color_override("font_color", color)
+	if _info_panel != null:
+		_info_panel.visible = not message.strip_edges().is_empty()
 
 
 func _finish_match(won: bool) -> void:

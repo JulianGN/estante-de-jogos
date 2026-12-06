@@ -8,7 +8,7 @@ var _views: Array[DieView] = []
 
 func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override("separation", 18)
+	add_theme_constant_override("separation", 20)
 
 
 func set_dice(
@@ -39,7 +39,7 @@ func set_dice(
 			active_flags[i] = true
 			remaining_pool.remove_at(found_at)
 
-	var view_side: float = 72.0 if target_count > 2 else 88.0
+	var view_side: float = 84.0 if target_count > 2 else 100.0
 	var pip_tint: Color = (
 		Color(0.96, 0.92, 0.84, 1.0)
 		if die_tint.get_luminance() < 0.35

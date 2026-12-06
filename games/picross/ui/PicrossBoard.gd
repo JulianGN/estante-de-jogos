@@ -12,24 +12,24 @@ const PuzzleScript = preload("res://games/picross/logic/PicrossPuzzle.gd")
 const SessionScript = preload("res://games/picross/logic/PicrossSession.gd")
 const GridDrawer = preload("res://shared/board/BoardGridDrawer.gd")
 
-const COLOR_FRAME: Color = Color(0.18, 0.11, 0.07, 1.0)
-const COLOR_FRAME_BORDER: Color = Color(0.47, 0.33, 0.21, 1.0)
-const COLOR_CLUE_PANEL: Color = Color(0.24, 0.15, 0.10, 1.0)
-const COLOR_CLUE_PANEL_ALT: Color = Color(0.28, 0.18, 0.12, 1.0)
-const COLOR_CLUE_ACTIVE: Color = Color(0.42, 0.28, 0.16, 1.0)
-const COLOR_CLUE_TEXT: Color = Color(0.95, 0.89, 0.78, 1.0)
-const COLOR_CLUE_DONE: Color = Color(0.56, 0.47, 0.38, 0.55)
-const COLOR_CELL_LIGHT: Color = Color(0.95, 0.90, 0.81, 1.0)
-const COLOR_CELL_ALT: Color = Color(0.91, 0.85, 0.75, 1.0)
-const COLOR_GUIDE_BG: Color = Color(0.86, 0.72, 0.45, 0.24)
-const COLOR_FILLED_INK: Color = Color(0.20, 0.13, 0.08, 1.0)
-const COLOR_FILLED_HIGHLIGHT: Color = Color(0.32, 0.21, 0.13, 1.0)
-const COLOR_CROSS_INK: Color = Color(0.62, 0.44, 0.28, 0.75)
-const COLOR_GRID_THIN: Color = Color(0.62, 0.52, 0.40, 0.85)
+const COLOR_FRAME: Color = Color(0.46, 0.28, 0.15, 1.0)
+const COLOR_FRAME_BORDER: Color = Color(0.75, 0.49, 0.24, 1.0)
+const COLOR_CLUE_PANEL: Color = Color(0.94, 0.89, 0.80, 1.0)
+const COLOR_CLUE_PANEL_ALT: Color = Color(0.89, 0.82, 0.71, 1.0)
+const COLOR_CLUE_ACTIVE: Color = Color(0.97, 0.78, 0.55, 1.0)
+const COLOR_CLUE_TEXT: Color = Color(0.13, 0.07, 0.03, 1.0)
+const COLOR_CLUE_DONE: Color = Color(0.62, 0.54, 0.45, 0.72)
+const COLOR_CELL_LIGHT: Color = Color(1.0, 0.985, 0.955, 1.0)
+const COLOR_CELL_ALT: Color = Color(0.95, 0.91, 0.84, 1.0)
+const COLOR_GUIDE_BG: Color = Color(0.94, 0.74, 0.42, 0.28)
+const COLOR_FILLED_INK: Color = Color(0.20, 0.12, 0.06, 1.0)
+const COLOR_FILLED_HIGHLIGHT: Color = Color(0.35, 0.22, 0.12, 1.0)
+const COLOR_CROSS_INK: Color = Color(0.74, 0.34, 0.08, 0.92)
+const COLOR_GRID_THIN: Color = Color(0.62, 0.50, 0.38, 0.85)
 const COLOR_GRID_MAJOR: Color = Color(0.24, 0.14, 0.08, 1.0)
-const COLOR_HINT_BG: Color = Color(0.36, 0.76, 0.50, 0.42)
+const COLOR_HINT_BG: Color = Color(0.32, 0.74, 0.48, 0.42)
 const COLOR_ERROR_BG: Color = Color(0.86, 0.22, 0.18, 0.55)
-const COLOR_FLASH_BG: Color = Color(0.45, 0.82, 0.48, 0.46)
+const COLOR_FLASH_BG: Color = Color(0.40, 0.80, 0.45, 0.46)
 
 var animations_enabled: bool = true
 
@@ -285,7 +285,7 @@ func _compute_layout() -> Dictionary:
 		}
 
 	var p: PuzzleScript = _session.puzzle
-	var clue_ratio: float = 0.62 if maxi(p.width, p.height) <= 10 else 0.78
+	var clue_ratio: float = 0.68 if maxi(p.width, p.height) <= 10 else 0.82
 	var denom_x: float = float(p.width) + float(p.max_row_clue_count) * clue_ratio
 	var denom_y: float = float(p.height) + float(p.max_col_clue_count) * clue_ratio
 	var cell_size: float = floorf(minf(avail.x / denom_x, avail.y / denom_y))
@@ -332,7 +332,7 @@ func _draw_frame(outer_rect: Rect2) -> void:
 func _draw_clues(grid_rect: Rect2, cell_size: float, clue_step: float) -> void:
 	var p: PuzzleScript = _session.puzzle
 	var font: Font = get_theme_default_font()
-	var clue_font_size: int = clampi(int(round(clue_step * 0.62)), 11, 28)
+	var clue_font_size: int = clampi(int(round(clue_step * 0.72)), 16, 36)
 
 	var corner_rect: Rect2 = Rect2(
 		grid_rect.position.x - float(p.max_row_clue_count) * clue_step,
@@ -340,7 +340,7 @@ func _draw_clues(grid_rect: Rect2, cell_size: float, clue_step: float) -> void:
 		float(p.max_row_clue_count) * clue_step,
 		float(p.max_col_clue_count) * clue_step,
 	)
-	draw_rect(corner_rect, COLOR_FRAME)
+	draw_rect(corner_rect, COLOR_CLUE_PANEL_ALT)
 
 	for r: int in range(p.height):
 		var strip_w: float = float(p.max_row_clue_count) * clue_step

@@ -219,13 +219,13 @@ func get_pips_text() -> String:
 func _setup_hud_extras() -> void:
 	_pips_label = Label.new()
 	_pips_label.name = "PipsLabel"
-	_pips_label.add_theme_font_size_override("font_size", 22)
-	_pips_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.81, 1.0))
+	_pips_label.add_theme_font_size_override("font_size", 30)
+	_pips_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	_hud.get_extra_slot().add_child(_pips_label)
 
 	_auto_button = Button.new()
 	_auto_button.name = "AutoButton"
-	_auto_button.custom_minimum_size = Vector2(76, 76)
+	_auto_button.custom_minimum_size = Vector2(88, 88)
 	_auto_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_auto_button.theme_type_variation = &"IconButton"
 	_auto_button.toggle_mode = true
@@ -263,14 +263,15 @@ func _configure_hud_header() -> void:
 	if _hud == null:
 		return
 	var mode: CoreTypes.GameMode = _current_mode()
-	var subtitle: String = CoreTypes.game_mode_label(mode)
+	var subtitle: String = ""
 	if mode == CoreTypes.GameMode.VS_AI:
-		subtitle = "%s • %s" % [subtitle, CoreTypes.difficulty_label(_current_difficulty())]
+		subtitle = "IA • %s" % CoreTypes.difficulty_label(_current_difficulty())
 		if _auto_play:
 			subtitle = "%s • Auto" % subtitle
 		elif _state.current_turn == BackgammonTypes.Player.PLAYER_TWO:
-			subtitle = "%s • IA" % subtitle
+			subtitle = "%s • Vez IA" % subtitle
 	else:
+		subtitle = CoreTypes.game_mode_label(mode)
 		if _auto_play:
 			subtitle = "%s • Auto" % subtitle
 		else:
@@ -689,9 +690,14 @@ func _refresh_buttons() -> void:
 		_auto_button.text = ""
 		_auto_button.theme_type_variation = &"PrimaryIconButton" if _auto_play else &"IconButton"
 		_auto_button.set_pressed_no_signal(_auto_play)
-		_auto_button.modulate = (
-			Color(1.0, 0.94, 0.78, 1.0) if _auto_play else Color(1.0, 1.0, 1.0, 1.0)
+		_auto_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		var icon_col: Color = (
+			Color(1.0, 0.99, 0.97, 1.0) if _auto_play else Color(0.18, 0.10, 0.05, 1.0)
 		)
+		_auto_button.add_theme_color_override("icon_normal_color", icon_col)
+		_auto_button.add_theme_color_override("icon_hover_color", icon_col)
+		_auto_button.add_theme_color_override("icon_pressed_color", icon_col)
+		_auto_button.add_theme_color_override("icon_focus_color", icon_col)
 		_auto_button.tooltip_text = (
 			"Pausar avanço automático" if _auto_play else "Ativar avanço automático"
 		)
@@ -722,7 +728,7 @@ func _sync_roll_pulse() -> void:
 		. tween_property(
 			_roll_button,
 			"modulate",
-			Color(1.22, 1.13, 0.94, 1.0),
+			Color(1.14, 1.08, 0.98, 1.0),
 			0.7,
 		)
 	)
@@ -733,7 +739,7 @@ func _sync_roll_pulse() -> void:
 		. tween_property(
 			_roll_button,
 			"modulate",
-			Color(0.92, 0.88, 0.82, 1.0),
+			Color(0.93, 0.89, 0.85, 1.0),
 			0.7,
 		)
 	)
@@ -758,7 +764,7 @@ func _update_pips_label() -> void:
 		return
 	var p1_pips: int = _state.get_pip_count(BackgammonTypes.Player.PLAYER_ONE)
 	var p2_pips: int = _state.get_pip_count(BackgammonTypes.Player.PLAYER_TWO)
-	_pips_label.text = "Pips  B:%d | P:%d" % [p1_pips, p2_pips]
+	_pips_label.text = "B:%d  P:%d" % [p1_pips, p2_pips]
 
 
 func _can_start_auto_immediately() -> bool:

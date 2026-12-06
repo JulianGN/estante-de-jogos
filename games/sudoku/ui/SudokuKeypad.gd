@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Teclado numérico (1-9 com contagem restante) e botões de ação do Sudoku.
+## Teclado numérico (1-9 em duas linhas com contagem restante) e botões de ação do Sudoku.
 
 signal digit_pressed(digit: int)
 signal undo_pressed
@@ -22,7 +22,7 @@ var _count_labels: Array[Label] = []
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
 	_build_actions_row()
-	_build_digits_row()
+	_build_digits_rows()
 
 
 func refresh(session: SessionScript, selected_cell: int, notes_mode: bool) -> void:
@@ -41,10 +41,11 @@ func refresh(session: SessionScript, selected_cell: int, notes_mode: bool) -> vo
 	_hint_button.disabled = game_over
 	_notes_button.disabled = game_over
 	_notes_button.set_pressed_no_signal(notes_mode)
-	_notes_button.text = "Notas: ON" if notes_mode else "Notas: OFF"
-	_notes_button.modulate = (
-		Color(1.0, 0.86, 0.56, 1.0) if notes_mode else Color(1.0, 1.0, 1.0, 1.0)
-	)
+	_notes_button.text = "Notas"
+	var target_var: StringName = &"PrimaryButton" if notes_mode else &""
+	if _notes_button.theme_type_variation != target_var:
+		_apply_button_variation(_notes_button, target_var)
+	_notes_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	for i in range(Types.SIZE):
 		var digit: int = i + 1
@@ -54,7 +55,7 @@ func refresh(session: SessionScript, selected_cell: int, notes_mode: bool) -> vo
 		btn.disabled = game_over or locked_cell or completed
 		_digit_labels[i].modulate.a = 0.35 if btn.disabled else 1.0
 		_count_labels[i].text = "✓" if completed else str(remaining)
-		_count_labels[i].modulate.a = 0.45 if btn.disabled else 0.85
+		_count_labels[i].modulate.a = 0.45 if btn.disabled else 0.90
 
 
 func get_digit_button(digit: int) -> Button:
@@ -86,10 +87,10 @@ func _build_actions_row() -> void:
 
 	_undo_button = _make_action_button("Desfazer")
 	_erase_button = _make_action_button("Apagar")
-	_notes_button = _make_action_button("Notas: OFF")
+	_notes_button = _make_action_button("Notas")
 	_notes_button.toggle_mode = true
 	_hint_button = _make_action_button("Dica")
-	_hint_button.theme_type_variation = &"PrimaryButton"
+	_apply_button_variation(_hint_button, &"PrimaryButton")
 
 	row.add_child(_undo_button)
 	row.add_child(_erase_button)
@@ -104,61 +105,80 @@ func _build_actions_row() -> void:
 		push_warning("SudokuKeypad: falha ao conectar botões de ação.")
 
 
-func _build_digits_row() -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	add_child(row)
+func _build_digits_rows() -> void:
+	var row_top: HBoxContainer = HBoxContainer.new()
+	row_top.add_theme_constant_override("separation", 10)
+	add_child(row_top)
+
+	var row_bottom: HBoxContainer = HBoxContainer.new()
+	row_bottom.add_theme_constant_override("separation", 10)
+	add_child(row_bottom)
 
 	for d in range(1, Types.SIZE + 1):
-		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(0, 112)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.tooltip_text = "Inserir %d" % d
-		_apply_compact_padding(btn)
+		var btn: Button = _make_digit_button(d)
+		if d <= 5:
+			row_top.add_child(btn)
+		else:
+			row_bottom.add_child(btn)
 
-		var vbox: VBoxContainer = VBoxContainer.new()
-		vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_theme_constant_override("separation", 2)
-		btn.add_child(vbox)
 
-		var num_lbl: Label = Label.new()
-		num_lbl.text = str(d)
-		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		num_lbl.add_theme_font_size_override("font_size", 38)
-		num_lbl.add_theme_color_override("font_color", Color(0.96, 0.92, 0.85, 1.0))
-		vbox.add_child(num_lbl)
+func _make_digit_button(d: int) -> Button:
+	var btn: Button = Button.new()
+	btn.custom_minimum_size = Vector2(0, 104)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = "Inserir %d" % d
+	_apply_compact_padding(btn)
 
-		var count_lbl: Label = Label.new()
-		count_lbl.text = "9"
-		count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		count_lbl.add_theme_font_size_override("font_size", 18)
-		count_lbl.add_theme_color_override("font_color", Color(0.84, 0.74, 0.61, 1.0))
-		vbox.add_child(count_lbl)
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", 0)
+	btn.add_child(vbox)
 
-		var conn_err: Error = btn.pressed.connect(_on_digit_button_pressed.bind(d))
-		if conn_err != OK:
-			push_warning("SudokuKeypad: falha ao conectar dígito %d (%d)." % [d, conn_err])
+	var num_lbl: Label = Label.new()
+	num_lbl.text = str(d)
+	num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	num_lbl.add_theme_font_size_override("font_size", 48)
+	num_lbl.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
+	vbox.add_child(num_lbl)
 
-		row.add_child(btn)
-		_digit_buttons.append(btn)
-		_digit_labels.append(num_lbl)
-		_count_labels.append(count_lbl)
+	var count_lbl: Label = Label.new()
+	count_lbl.text = "9"
+	count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count_lbl.add_theme_font_size_override("font_size", 24)
+	count_lbl.add_theme_color_override("font_color", Color(0.45, 0.28, 0.14, 1.0))
+	vbox.add_child(count_lbl)
+
+	var conn_err: Error = btn.pressed.connect(_on_digit_button_pressed.bind(d))
+	if conn_err != OK:
+		push_warning("SudokuKeypad: falha ao conectar dígito %d (%d)." % [d, conn_err])
+
+	_digit_buttons.append(btn)
+	_digit_labels.append(num_lbl)
+	_count_labels.append(count_lbl)
+	return btn
 
 
 func _make_action_button(label_text: String) -> Button:
 	var btn: Button = Button.new()
 	btn.text = label_text
-	btn.custom_minimum_size = Vector2(0, 80)
+	btn.custom_minimum_size = Vector2(0, 92)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 24)
+	btn.add_theme_font_size_override("font_size", 32)
 	_apply_compact_padding(btn)
 	return btn
+
+
+func _apply_button_variation(btn: Button, variation: StringName) -> void:
+	for state_name: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		btn.remove_theme_stylebox_override(state_name)
+	btn.theme_type_variation = variation
+	_apply_compact_padding(btn)
 
 
 func _apply_compact_padding(btn: Button) -> void:

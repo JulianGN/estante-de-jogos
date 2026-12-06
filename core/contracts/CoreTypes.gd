@@ -33,7 +33,7 @@ static func game_mode_label(mode: GameMode) -> String:
 		GameMode.VS_AI:
 			return "Contra IA"
 		GameMode.LOCAL_TWO_PLAYERS:
-			return "2 Jogadores (Local)"
+			return "2 Jogadores"
 		GameMode.SOLO:
 			return "Solo"
 	return "Desconhecido"

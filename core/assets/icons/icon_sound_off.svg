@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- Alto-falante suave -->
-  <path d="M11 24 H21 L34 13 C35.5 11.8 37 12.6 37 14.5 V49.5 C37 51.4 35.5 52.2 34 51 L21 40 H11 C9.3 40 8 38.7 8 37 V27 C8 25.3 9.3 24 11 24 Z" fill="#CBB8A0"/>
+  <path d="M11 24 H21 L34 13 C35.5 11.8 37 12.6 37 14.5 V49.5 C37 51.4 35.5 52.2 34 51 L21 40 H11 C9.3 40 8 38.7 8 37 V27 C8 25.3 9.3 24 11 24 Z" fill="#7A6350"/>
   <!-- X de mudo -->
-  <line x1="43" y1="25" x2="56" y2="39" stroke="#CBB8A0" stroke-width="4.5" stroke-linecap="round"/>
-  <line x1="56" y1="25" x2="43" y2="39" stroke="#CBB8A0" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="43" y1="25" x2="56" y2="39" stroke="#7A6350" stroke-width="4.8" stroke-linecap="round"/>
+  <line x1="56" y1="25" x2="43" y2="39" stroke="#7A6350" stroke-width="4.8" stroke-linecap="round"/>
 </svg>

@@ -16,7 +16,6 @@ var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
 var _entry_started: bool = false
 var _timer_label: Label
-var _new_game_btn: Button
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
 @onready var _board: BoardScript = %Board2048
@@ -257,20 +256,9 @@ func _setup_hud_extras() -> void:
 	_timer_label = Label.new()
 	_timer_label.name = "TimerLabel"
 	_timer_label.text = "00:00"
-	_timer_label.add_theme_font_size_override("font_size", 24)
-	_timer_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.81, 1.0))
+	_timer_label.add_theme_font_size_override("font_size", 34)
+	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	_hud.get_extra_slot().add_child(_timer_label)
-
-	_new_game_btn = Button.new()
-	_new_game_btn.name = "NewPuzzleButton"
-	_new_game_btn.text = "Novo"
-	_new_game_btn.custom_minimum_size = Vector2(96, 64)
-	_new_game_btn.focus_mode = Control.FOCUS_NONE
-	_new_game_btn.add_theme_font_size_override("font_size", 22)
-	var err: Error = _new_game_btn.pressed.connect(_on_new_game_pressed)
-	if err != OK:
-		push_warning("Game2048: falha ao conectar botão Novo (%d)." % err)
-	_hud.get_extra_slot().add_child(_new_game_btn)
 
 
 func _ensure_started() -> void:
@@ -293,14 +281,14 @@ func _begin_entry_flow() -> void:
 			_board.set_session(_session)
 			_refresh_all_ui()
 			_resume_details_label.text = (
-				"%s (%dx%d) • Pontos: %s\nMaior bloco: %d • Tempo: %s"
+				"%s (%dx%d) • %s\nPontos: %s • Maior: %d"
 				% [
 					CoreTypes.difficulty_label(_current_difficulty()),
 					_session.board_size,
 					_session.board_size,
+					CoreTypes.format_duration(_session.elapsed_seconds),
 					Types.format_score(_session.score),
 					_session.get_max_tile(),
-					CoreTypes.format_duration(_session.elapsed_seconds),
 				]
 			)
 			_resume_overlay.visible = true
@@ -320,7 +308,7 @@ func _handle_target_reached() -> void:
 	_persist_active_match()
 
 	_victory_details_label.text = (
-		"Pontuação: %s • Tempo: %s\nDeseja continuar no Modo Infinito?"
+		"Pontos: %s • Tempo: %s\nContinuar jogando?"
 		% [Types.format_score(_session.score), CoreTypes.format_duration(_session.elapsed_seconds)]
 	)
 	_victory_overlay.visible = true
@@ -386,7 +374,12 @@ func _refresh_all_ui() -> void:
 	var size_val: int = _session.board_size if _session != null else 4
 	if _hud != null:
 		var diff_label: String = CoreTypes.difficulty_label(_current_difficulty())
-		_hud.configure_header("2048", "Solo • %s (%dx%d)" % [diff_label, size_val, size_val])
+		var endless_suffix: String = (
+			" • Infinito" if (_session != null and _session.endless_mode) else ""
+		)
+		_hud.configure_header(
+			"2048", "%s (%dx%d)%s" % [diff_label, size_val, size_val, endless_suffix]
+		)
 
 	if _timer_label != null:
 		var secs: int = _session.elapsed_seconds if _session != null else 0
@@ -445,7 +438,7 @@ func _on_resume_continue_pressed() -> void:
 	_refresh_all_ui()
 	if _session != null and _session.is_awaiting_endless_choice():
 		_victory_details_label.text = (
-			"Pontuação: %s • Tempo: %s\nDeseja continuar no Modo Infinito?"
+			"Pontos: %s • Tempo: %s\nContinuar jogando?"
 			% [
 				Types.format_score(_session.score),
 				CoreTypes.format_duration(_session.elapsed_seconds),

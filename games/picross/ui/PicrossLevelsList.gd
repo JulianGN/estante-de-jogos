@@ -39,16 +39,15 @@ static func populate(
 		)
 		if is_done:
 			var info: Dictionary = completed[p.id] as Dictionary
-			subtitle += (
-				" • Concluído (%s)" % CoreTypes.format_duration(int(info.get("best_time", 0)))
-			)
+			subtitle += " • ✓ %s" % CoreTypes.format_duration(int(info.get("best_time", 0)))
 
 		var btn: Button = Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 72)
+		btn.custom_minimum_size = Vector2(0, 96)
 		btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		btn.text = "%s\n%s" % [title_text, subtitle]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.add_theme_font_size_override("font_size", 30)
 		if is_done:
 			btn.theme_type_variation = &"PrimaryButton"
 		var err: Error = btn.pressed.connect(on_select.bind(p.id))

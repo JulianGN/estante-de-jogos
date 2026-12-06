@@ -3,21 +3,21 @@ extends Control
 
 signal point_tapped(point_index: int)
 
-const COLOR_FRAME: Color = Color(0.18, 0.11, 0.07, 1.0)
-const COLOR_FRAME_BORDER: Color = Color(0.45, 0.31, 0.2, 1.0)
-const COLOR_FELT: Color = Color(0.12, 0.2, 0.15, 1.0)
-const COLOR_BAR: Color = Color(0.15, 0.09, 0.06, 1.0)
-const COLOR_TRAY: Color = Color(0.11, 0.07, 0.045, 1.0)
-const COLOR_TRI_LIGHT: Color = Color(0.76, 0.61, 0.43, 1.0)
-const COLOR_TRI_DARK: Color = Color(0.46, 0.23, 0.14, 1.0)
-const COLOR_P1_FILL: Color = Color(0.95, 0.9, 0.81, 1.0)
-const COLOR_P1_RING: Color = Color(0.75, 0.66, 0.54, 1.0)
-const COLOR_P2_FILL: Color = Color(0.15, 0.11, 0.09, 1.0)
-const COLOR_P2_RING: Color = Color(0.55, 0.4, 0.26, 1.0)
-const COLOR_HIGHLIGHT_ORIGIN: Color = Color(0.92, 0.72, 0.32, 0.75)
-const COLOR_HIGHLIGHT_SELECTED: Color = Color(1.0, 0.85, 0.42, 0.95)
-const COLOR_HIGHLIGHT_DEST: Color = Color(0.36, 0.82, 0.52, 0.88)
-const COLOR_HIGHLIGHT_HIT: Color = Color(0.92, 0.32, 0.26, 0.92)
+const COLOR_FRAME: Color = Color(0.46, 0.28, 0.15, 1.0)
+const COLOR_FRAME_BORDER: Color = Color(0.75, 0.49, 0.24, 1.0)
+const COLOR_FELT: Color = Color(0.94, 0.89, 0.80, 1.0)
+const COLOR_BAR: Color = Color(0.54, 0.34, 0.19, 1.0)
+const COLOR_TRAY: Color = Color(0.87, 0.79, 0.68, 1.0)
+const COLOR_TRI_LIGHT: Color = Color(0.80, 0.43, 0.16, 1.0)
+const COLOR_TRI_DARK: Color = Color(0.42, 0.26, 0.15, 1.0)
+const COLOR_P1_FILL: Color = Color(0.99, 0.97, 0.92, 1.0)
+const COLOR_P1_RING: Color = Color(0.48, 0.35, 0.22, 1.0)
+const COLOR_P2_FILL: Color = Color(0.16, 0.11, 0.08, 1.0)
+const COLOR_P2_RING: Color = Color(0.76, 0.56, 0.34, 1.0)
+const COLOR_HIGHLIGHT_ORIGIN: Color = Color(0.85, 0.45, 0.08, 0.92)
+const COLOR_HIGHLIGHT_SELECTED: Color = Color(0.95, 0.55, 0.06, 1.0)
+const COLOR_HIGHLIGHT_DEST: Color = Color(0.14, 0.58, 0.28, 0.95)
+const COLOR_HIGHLIGHT_HIT: Color = Color(0.82, 0.16, 0.14, 0.95)
 
 var animations_enabled: bool = true
 
@@ -302,9 +302,9 @@ func _draw_checker_stack(
 	if count > 5:
 		var top_center: Vector2 = _checker_center_in_rect(rect, is_top, radius, 4)
 		var font: Font = ThemeDB.fallback_font
-		var font_size: int = int(clampf(radius * 0.95, 14.0, 26.0))
+		var font_size: int = int(clampf(radius * 1.15, 20.0, 32.0))
 		var text_color: Color = (
-			Color(0.16, 0.1, 0.06, 1.0) if is_player_one else Color(0.96, 0.92, 0.84, 1.0)
+			Color(0.16, 0.1, 0.06, 1.0) if is_player_one else Color(0.98, 0.95, 0.88, 1.0)
 		)
 		var text: String = str(count)
 		var text_size: Vector2 = font.get_string_size(
@@ -373,10 +373,8 @@ func _draw_bear_off_tray(tray_rect: Rect2) -> void:
 
 func _draw_tray_half(half_rect: Rect2, count: int, is_player_one: bool) -> void:
 	var font: Font = ThemeDB.fallback_font
-	var font_size: int = int(clampf(half_rect.size.x * 0.24, 16.0, 26.0))
-	var label_color: Color = (
-		Color(0.95, 0.9, 0.81, 0.92) if is_player_one else Color(0.84, 0.72, 0.56, 0.92)
-	)
+	var font_size: int = int(clampf(half_rect.size.x * 0.30, 22.0, 32.0))
+	var label_color: Color = Color(0.16, 0.09, 0.04, 1.0)
 	var label_y: float = (
 		half_rect.end.y - 16.0 if is_player_one else half_rect.position.y + font_size + 12.0
 	)
@@ -460,7 +458,7 @@ func _draw_marker_on_point(
 
 func _draw_centered_badge(center: Vector2, text: String, radius: float, color: Color) -> void:
 	var font: Font = ThemeDB.fallback_font
-	var font_size: int = int(clampf(radius * 0.95, 14.0, 24.0))
+	var font_size: int = int(clampf(radius * 1.15, 20.0, 32.0))
 	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 	draw_string(
 		font,

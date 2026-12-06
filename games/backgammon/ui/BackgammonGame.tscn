@@ -24,7 +24,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.11, 0.075, 0.055, 1)
+color = Color(0.97, 0.945, 0.9, 1)
 
 [node name="WoodGrainBg" type="TextureRect" parent="."]
 layout_mode = 1
@@ -45,9 +45,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 144
-theme_override_constants/margin_right = 20
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 172
+theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 24
 
 [node name="Layout" type="VBoxContainer" parent="MainMargin"]
@@ -80,7 +80,7 @@ theme_override_constants/separation = 16
 
 [node name="DiceTray" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel/ControlsColumn"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 alignment = 1
 script = ExtResource("5_dice_tray")
@@ -91,22 +91,22 @@ theme_override_constants/separation = 14
 
 [node name="UndoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Desfazer"
 
 [node name="RollButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
-text = "Rolar Dados"
+text = "Rolar"
 
 [node name="ConfirmButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
