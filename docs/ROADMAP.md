@@ -91,3 +91,21 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar motor lógico puro do **Picross** (`games/picross/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com parsing ASCII/JSON versionado (`schema_version = 1`) pronto para pacotes externos da comunidade, Line Solver DP, contador de soluções para unicidade, dicas inteligentes, gerador procedural determinístico (incluindo grades retangulares `5×5` a `15×15`) e catálogo inicial de 24 fases curadas (10 de `5×5`, 8 de `10×10` e 6 de `15×15`).
 - [x] Implementar sessão pura suportando modo padrão com feedback imediato e limite de **3 erros**, **Modo Livre** opcional, **Auto-X** configurável ao fechar linha/coluna, arraste agrupado em lote para **Desfazer** e serialização para autosave.
 - [x] Implementar interface Portrait procedural (`PicrossBoard` via `_draw` com arraste travado por eixo, `PicrossMiniPreview` na galeria de fases e `PicrossGame` com geração em thread, seleção de fases, grade personalizada e retomada de partida) e registrar `picross.tres` + `icons/picross.svg`.
+
+### Etapa 10: Resta Um / Peg Solitaire (v1.4)
+- [x] Implementar motor lógico puro do **Resta Um** (`games/peg_solitaire/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), suportando 3 tabuleiros clássicos por dificuldade (**Fácil:** Triangular 15 casas, **Médio:** Inglês clássico 33 casas e **Difícil:** Europeu/Francês 37 casas com posição inicial comprovadamente solúvel), validação de saltos, detecção de vitória/derrota, detecção de vitória perfeita (pino final no centro ou posição inicial), desfazer completo e serialização para autosave.
+- [x] Implementar interface Portrait procedural (`PegSolitaireBoard` via `_draw` com estética em madeira/marfim, interação *Tap-to-Move* com realce de destinos válidos, animações `Tween` de salto e captura, e `PegSolitaireGame` com contador de pinos, movimentos, cronômetro, áudio e retomada de partida).
+- [x] Registrar `peg_solitaire.tres` e `icons/peg_solitaire.svg` no catálogo base e validar suíte completa (`tests/games/peg_solitaire/`, fronteiras arquiteturais e smoke test no Hub).
+
+### Etapa 11: Senha Lógica / Mastermind (v1.5)
+- [ ] Implementar motor lógico puro da **Senha Lógica** (`games/mastermind/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), suportando 3 dificuldades (**Fácil:** 4 posições / 6 símbolos sem repetição / 10 tentativas, **Médio:** 4 posições / 6 símbolos com repetição / 10 tentativas e **Difícil:** 5 posições / 8 símbolos com repetição / 12 tentativas), geração determinística por semente, cálculo exato de pistas (exatos e parciais sem dupla contagem), histórico de tentativas, dica opcional e serialização para autosave.
+- [ ] Implementar interface Portrait (`MastermindBoard` com histórico vertical, compartimento oculto da senha no topo, pinos coloridos com símbolos geométricos gravados para acessibilidade a daltônicos, seletor tátil na base e `MastermindGame` com cronômetro, áudio e retomada de partida).
+- [ ] Registrar `mastermind.tres` e `icons/mastermind.svg` no catálogo base e validar suíte completa (`tests/games/mastermind/`, fronteiras arquiteturais e smoke test no Hub).
+
+---
+
+## Backlog de Futuros Jogos (Lógica & Raciocínio)
+- [ ] **Campo Minado (Minesweeper No-Guess):** gerador com solver dedutivo garantindo partidas solúveis sem chute, grades *Portrait* em 3 dificuldades, bandeiras e *chording*.
+- [ ] **Klotski / Desbloqueio de Blocos:** peças deslizantes em madeira com solver BFS para cálculo do número mínimo de jogadas (*par*) e dicas ótimas.
+- [ ] **Hashi (Pontes / Hashiwokakero) ou Slitherlink:** lógica topológica em grafos com gerador determinístico, verificação de conectividade/unicidade e dicas explicadas.
+- [ ] **Jogo dos 15 (15-Puzzle):** grades deslizantes `3×3`, `4×4` e `5×5` em madeira/marfim com validação de paridade de inversões e deslize de múltiplos blocos.

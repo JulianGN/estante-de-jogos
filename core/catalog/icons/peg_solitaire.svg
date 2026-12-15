@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A2B18"/>
+      <stop offset="100%" stop-color="#27160C"/>
+    </linearGradient>
+    <radialGradient id="boardWood" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#7B4D2B"/>
+      <stop offset="100%" stop-color="#462916"/>
+    </radialGradient>
+    <radialGradient id="ivoryPeg" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="70%" stop-color="#EFE2CC"/>
+      <stop offset="100%" stop-color="#B99971"/>
+    </radialGradient>
+    <radialGradient id="goldPeg" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFF2B8"/>
+      <stop offset="60%" stop-color="#E7B345"/>
+      <stop offset="100%" stop-color="#9A6616"/>
+    </radialGradient>
+  </defs>
+  <!-- Moldura em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Tabuleiro circular em madeira -->
+  <circle cx="128" cy="128" r="96" fill="url(#boardWood)" stroke="#D99B52" stroke-width="4"/>
+  <circle cx="128" cy="128" r="86" fill="none" stroke="#2D190C" stroke-width="2.5" opacity="0.7"/>
+
+  <!-- Cavidades da cruz -->
+  <circle cx="128" cy="68" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+  <circle cx="128" cy="98" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+  <circle cx="128" cy="158" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+  <circle cx="128" cy="188" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+  <circle cx="68" cy="128" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+  <circle cx="98" cy="128" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+  <circle cx="158" cy="128" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+  <circle cx="188" cy="128" r="14" fill="#261409" stroke="#3D2211" stroke-width="2"/>
+
+  <!-- Pinos de marfim ao redor -->
+  <circle cx="128" cy="68" r="11" fill="url(#ivoryPeg)" stroke="#9C7A52" stroke-width="2"/>
+  <circle cx="128" cy="188" r="11" fill="url(#ivoryPeg)" stroke="#9C7A52" stroke-width="2"/>
+  <circle cx="68" cy="128" r="11" fill="url(#ivoryPeg)" stroke="#9C7A52" stroke-width="2"/>
+  <circle cx="188" cy="128" r="11" fill="url(#ivoryPeg)" stroke="#9C7A52" stroke-width="2"/>
+
+  <!-- Alvo central dourado com o último pino em destaque -->
+  <circle cx="128" cy="128" r="19" fill="none" stroke="#F0C35A" stroke-width="2.5" opacity="0.85"/>
+  <circle cx="128" cy="128" r="13" fill="url(#goldPeg)" stroke="#FFF2BD" stroke-width="2"/>
+</svg>

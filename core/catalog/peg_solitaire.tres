@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/peg_solitaire.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "peg_solitaire"
+title = "Resta Um"
+description = "Salte pinos sobre pinos adjacentes até restar apenas um no tabuleiro. Escolha entre Triangular (15), Inglês (33) ou Europeu (37)."
+category = "Lógica"
+icon = ExtResource("2_icon")
+accent_color = Color(0.84, 0.62, 0.28, 1)
+scene_path = "res://games/peg_solitaire/ui/PegSolitaireGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 50

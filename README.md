@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.3.0)
+## 🎲 Jogos Disponíveis (v1.4.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -63,6 +63,16 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - Modo padrão com **feedback imediato e limite de 3 erros** e opção de **Modo Livre** sem penalidade.
   - Ferramentas **Preencher (`■`)** e **Marcar (`✕`)**, **arraste travado por eixo** com **Desfazer** em lote, **Auto-X** configurável ao fechar linhas/colunas, **Dica** dedutiva e galeria com miniaturas reveladas ao concluir.
 
+### 🎯 Resta Um (Peg Solitaire)
+- **Modo Solo Offline:** 3 tabuleiros clássicos por dificuldade:
+  - **Fácil:** Triangular (15 casas, 14 pinos).
+  - **Médio:** Inglês clássico (33 casas, 32 pinos).
+  - **Difícil:** Europeu/Francês (37 casas, 36 pinos com abertura solúvel).
+- **Destaques de Gameplay:**
+  - Tabuleiro procedural desenhado via `_draw` em madeira nogueira, latão e pinos de marfim com animações `Tween` de salto parabólico e captura.
+  - Interação via **Tap-to-Move** (seleciona pino e destaca destinos válidos) e suporte a arraste direto.
+  - Reconhecimento de **Vitória Perfeita** quando o último pino termina exatamente no alvo destacado, **Desfazer** completo, recorde de menor número de pinos, cronômetro e **salvamento automático** por dificuldade.
+
 ---
 
 ## ⚡ Atalhos Rápidos de Desenvolvimento (`run.ps1`)
@@ -90,8 +100,8 @@ O código segue padrões rigorosos de Clean Architecture e tipagem estrita no Go
 
 - **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`).
 - **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`).
-- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`) e do 2048 (`games/2048/logic/`) é 100% pura em `RefCounted`. Tanto o Sudoku quanto o 2048 seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
-- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku e 2048, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
+- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`) e do Resta Um (`games/peg_solitaire/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross e Resta Um seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
+- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross e Resta Um, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
 
 Para detalhes completos de design e engenharia, consulte:
 - [Documentação de Arquitetura e Guia para Novos Jogos](docs/ARCHITECTURE.md)

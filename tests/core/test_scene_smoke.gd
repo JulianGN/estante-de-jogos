@@ -130,6 +130,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Picross abre confirmação.")
 	assert_eq(router.get_active_game_id(), "picross")
 
+	# Também valida lançamento do Resta Um (modo Solo) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_peg: MainMenu = router.get_current_scene() as MainMenu
+	var meta_peg: GameMetadata = GameCatalog.find_by_id("peg_solitaire")
+	assert_not_null(meta_peg, "Resta Um deve constar no catálogo.")
+	menu_peg.open_launch_modal(meta_peg)
+	menu_peg.select_difficulty(CoreTypes.Difficulty.MEDIUM)
+	menu_peg.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "peg_solitaire")
+	var node_peg: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_peg)
+	node_peg.call("set_animations_enabled", false)
+	node_peg.call("start_new_game")
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Resta Um abre confirmação.")
+	assert_eq(router.get_active_game_id(), "peg_solitaire")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()
