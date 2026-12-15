@@ -168,6 +168,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back na Senha Lógica abre confirmação.")
 	assert_eq(router.get_active_game_id(), "mastermind")
 
+	# Também valida lançamento do Campo Minado (modo Solo) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_mine: MainMenu = router.get_current_scene() as MainMenu
+	var meta_mine: GameMetadata = GameCatalog.find_by_id("minesweeper")
+	assert_not_null(meta_mine, "Campo Minado deve constar no catálogo.")
+	menu_mine.open_launch_modal(meta_mine)
+	menu_mine.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_mine.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "minesweeper")
+	var node_mine: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_mine)
+	node_mine.call("set_animations_enabled", false)
+	node_mine.call("start_new_game", 55)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Campo Minado abre confirmação.")
+	assert_eq(router.get_active_game_id(), "minesweeper")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

@@ -102,10 +102,14 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar interface Portrait (`MastermindBoard` com histórico vertical, compartimento oculto da senha no topo, pinos coloridos com símbolos geométricos gravados para acessibilidade a daltônicos, seletor tátil na base e `MastermindGame` com cronômetro, áudio e retomada de partida).
 - [x] Registrar `mastermind.tres` e `icons/mastermind.svg` no catálogo base e validar suíte completa (`tests/games/mastermind/`, fronteiras arquiteturais e smoke test no Hub).
 
+### Etapa 12: Campo Minado / Minesweeper No-Guess (v1.6)
+- [x] Implementar motor lógico puro do **Campo Minado** (`games/minesweeper/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com solver dedutivo em 4 camadas (célula única, pares acoplados, contagem global e backtracking local de fronteira), gerador determinístico **No-Guess** acionado no primeiro toque com proteção `3×3`, *flood-fill*, bandeiras, *chording*, dicas explicadas e serialização para autosave.
+- [x] Implementar interface Portrait procedural (`MinesweeperBoard` via `_draw` em nogueira, latão e marfim com toque longo para bandeira, e `MinesweeperGame` com alternador **Abrir / Bandeira**, dicas, reiniciar, cronômetro com melhor tempo por dificuldade e retomada de partida).
+- [x] Registrar `minesweeper.tres` e `icons/minesweeper.svg` no catálogo base e validar suíte completa (`tests/games/minesweeper/`, fronteiras arquiteturais e smoke test no Hub).
+
 ---
 
 ## Backlog de Futuros Jogos (Lógica & Raciocínio)
-- [ ] **Campo Minado (Minesweeper No-Guess):** gerador com solver dedutivo garantindo partidas solúveis sem chute, grades *Portrait* em 3 dificuldades, bandeiras e *chording*.
 - [ ] **Klotski / Desbloqueio de Blocos:** peças deslizantes em madeira com solver BFS para cálculo do número mínimo de jogadas (*par*) e dicas ótimas.
 - [ ] **Hashi (Pontes / Hashiwokakero) ou Slitherlink:** lógica topológica em grafos com gerador determinístico, verificação de conectividade/unicidade e dicas explicadas.
 - [ ] **Jogo dos 15 (15-Puzzle):** grades deslizantes `3×3`, `4×4` e `5×5` em madeira/marfim com validação de paridade de inversões e deslize de múltiplos blocos.

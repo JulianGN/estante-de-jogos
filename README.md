@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.5.0)
+## 🎲 Jogos Disponíveis (v1.6.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -83,6 +83,15 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - Pinos coloridos com **símbolos geométricos gravados** para leitura clara e acessibilidade a daltônicos.
   - Edição direta por slot, seletor tátil na base, atalhos de teclado (`1-8`, `Backspace`, `Enter`, `H`), recorde de menor número de tentativas, cronômetro e **salvamento automático** por dificuldade.
 
+### 💣 Campo Minado (Minesweeper No-Guess)
+- **Modo Solo Offline:** 3 níveis de dificuldade em proporção *Portrait*:
+  - **Fácil:** grade `8×10` com 10 minas (3 dicas).
+  - **Médio:** grade `10×14` com 26 minas (2 dicas).
+  - **Difícil:** grade `12×18` com 46 minas (1 dica).
+- **Destaques de Gameplay:**
+  - Gerador **No-Guess** acionado no primeiro toque, protegendo a área `3×3` inicial e validado por solver dedutivo em camadas para dispensar sorte.
+  - Tabuleiro procedural em nogueira, latão e marfim com **chording** em números satisfeitos, **toque longo** para bandeira, alternador **Abrir / Bandeira**, dicas lógicas explicadas, melhor tempo por dificuldade e **salvamento automático**.
+
 ---
 
 ## ⚡ Atalhos Rápidos de Desenvolvimento (`run.ps1`)
@@ -110,8 +119,8 @@ O código segue padrões rigorosos de Clean Architecture e tipagem estrita no Go
 
 - **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`).
 - **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`).
-- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`) e da Senha Lógica (`games/mastermind/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um e Senha Lógica seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
-- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross, Resta Um e Senha Lógica, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
+- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`), da Senha Lógica (`games/mastermind/logic/`) e do Campo Minado (`games/minesweeper/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um, Senha Lógica e Campo Minado seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
+- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross, Resta Um, Senha Lógica e Campo Minado, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
 
 Para detalhes completos de design e engenharia, consulte:
 - [Documentação de Arquitetura e Guia para Novos Jogos](docs/ARCHITECTURE.md)

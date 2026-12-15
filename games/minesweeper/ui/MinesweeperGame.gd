@@ -1,0 +1,535 @@
+extends GameModule
+## Controlador principal do Campo Minado No-Guess (pack-ready, sem class_name).
+
+const Types = preload("res://games/minesweeper/logic/MinesweeperTypes.gd")
+const SessionScript = preload("res://games/minesweeper/logic/MinesweeperSession.gd")
+const BoardScript = preload("res://games/minesweeper/ui/MinesweeperBoard.gd")
+
+const GAME_ID: String = Types.GAME_ID
+const DEFAULT_INFO_TEXT: String = "Campo sem chute: toque para abrir ou segure para bandeira."
+
+var _session: SessionScript
+var _save_manager: SaveManagerService
+var _tool_mode: int = Types.ToolMode.REVEAL
+var _best_time_seconds: int = 0
+var _animations_enabled: bool = true
+var _skip_saved_prompt_for_test: bool = false
+var _entry_started: bool = false
+var _timer_label: Label
+
+@onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _board: BoardScript = %MinesweeperBoard
+@onready var _mines_value_label: Label = %MinesValueLabel
+@onready var _hints_value_label: Label = %HintsValueLabel
+@onready var _best_value_label: Label = %BestValueLabel
+@onready var _info_label: Label = %InfoLabel
+@onready var _tool_reveal_btn: Button = %ToolRevealButton
+@onready var _tool_flag_btn: Button = %ToolFlagButton
+@onready var _hint_button: Button = %HintButton
+@onready var _restart_button: Button = %RestartButton
+@onready var _resume_overlay: ColorRect = %ResumeOverlay
+@onready var _resume_details_label: Label = %ResumeDetailsLabel
+@onready var _resume_continue_btn: Button = %ResumeContinueButton
+@onready var _resume_new_btn: Button = %ResumeNewButton
+@onready var _match_timer: Timer = %MatchTimer
+
+
+func _ready() -> void:
+	_setup_hud_extras()
+	_connect_signals()
+	if _session == null:
+		if session_config != null:
+			_begin_entry_flow()
+		else:
+			call_deferred("_ensure_started")
+
+
+func _exit_tree() -> void:
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+
+
+func _notification(what: int) -> void:
+	if (
+		(what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT)
+		and _session != null
+		and not _session.is_game_over()
+	):
+		_persist_active_match()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _session == null or _is_input_blocked():
+		return
+	if event is InputEventKey:
+		var key_evt: InputEventKey = event as InputEventKey
+		if not key_evt.pressed or key_evt.echo:
+			return
+		if key_evt.keycode == KEY_F:
+			set_tool_mode(
+				(
+					Types.ToolMode.FLAG
+					if _tool_mode == Types.ToolMode.REVEAL
+					else Types.ToolMode.REVEAL
+				)
+			)
+			get_viewport().set_input_as_handled()
+		elif key_evt.keycode == KEY_H:
+			_consume_bool(press_hint())
+			get_viewport().set_input_as_handled()
+		elif key_evt.keycode == KEY_R:
+			press_restart()
+			get_viewport().set_input_as_handled()
+
+
+func setup_session(config: GameSessionConfig) -> void:
+	super.setup_session(config)
+	if is_node_ready():
+		_begin_entry_flow()
+
+
+func handle_back_request() -> bool:
+	if _hud != null:
+		return _hud.handle_back_request()
+	return false
+
+
+func set_animations_enabled(enabled: bool) -> void:
+	_animations_enabled = enabled
+	if is_node_ready() and _board != null:
+		_board.animations_enabled = enabled
+
+
+func set_skip_saved_prompt_for_test(skip: bool) -> void:
+	_skip_saved_prompt_for_test = skip
+
+
+func set_save_manager(manager: SaveManagerService) -> void:
+	_save_manager = manager
+
+
+func start_new_game(seed_value: int = 0) -> void:
+	_entry_started = true
+	_session = SessionScript.create(_current_difficulty(), seed_value)
+	_tool_mode = Types.ToolMode.REVEAL
+	_best_time_seconds = _load_best_time(_current_difficulty())
+	if is_node_ready():
+		_hud.hide_overlays()
+		_resume_overlay.visible = false
+		_board.animations_enabled = _animations_enabled
+		_board.set_session(_session)
+		_set_info_text(DEFAULT_INFO_TEXT)
+		_refresh_all_ui()
+		_match_timer.start()
+
+
+func load_session_for_testing(custom_session: SessionScript) -> void:
+	_entry_started = true
+	_session = custom_session
+	_tool_mode = Types.ToolMode.REVEAL
+	_best_time_seconds = _load_best_time(_current_difficulty())
+	if is_node_ready():
+		_hud.hide_overlays()
+		_resume_overlay.visible = false
+		_board.animations_enabled = _animations_enabled
+		_board.set_session(_session)
+		_set_info_text(DEFAULT_INFO_TEXT)
+		_refresh_all_ui()
+		if _session != null and not _session.is_game_over():
+			_match_timer.start()
+		else:
+			_match_timer.stop()
+
+
+func get_session() -> SessionScript:
+	return _session
+
+
+func set_tool_mode(mode: int) -> void:
+	_tool_mode = mode
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK, 1.05)
+	_refresh_all_ui()
+
+
+func handle_cell_tap(cell_index: int) -> void:
+	if _session == null or _is_input_blocked() or _session.is_game_over():
+		return
+	_board.set_hint_cell(-1)
+	if _tool_mode == Types.ToolMode.FLAG and _session.revealed[cell_index] == 0:
+		_toggle_flag_at(cell_index)
+		return
+	_reveal_at(cell_index)
+
+
+func handle_cell_long_press(cell_index: int) -> void:
+	if _session == null or _is_input_blocked() or _session.is_game_over():
+		return
+	_board.set_hint_cell(-1)
+	_toggle_flag_at(cell_index)
+
+
+func press_hint() -> bool:
+	if _session == null or _is_input_blocked() or _session.is_game_over():
+		return false
+	var res: Dictionary = _session.use_hint()
+	if not bool(res.get("used", false)):
+		return false
+	_board.set_hint_cell(int(res["index"]))
+	_set_info_text(str(res.get("reason", DEFAULT_INFO_TEXT)))
+	_play_sfx(AudioControllerService.SfxId.PIECE_HIT, 1.15)
+	_refresh_all_ui()
+	if _session.is_game_over():
+		_finish_match()
+	else:
+		_persist_active_match()
+	return true
+
+
+func press_restart() -> void:
+	if _is_input_blocked():
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
+
+
+func is_resume_overlay_open() -> bool:
+	return _resume_overlay != null and _resume_overlay.visible
+
+
+func get_mines_text() -> String:
+	return _mines_value_label.text if _mines_value_label != null else ""
+
+
+func get_hints_text() -> String:
+	return _hints_value_label.text if _hints_value_label != null else ""
+
+
+func get_best_text() -> String:
+	return _best_value_label.text if _best_value_label != null else ""
+
+
+func get_info_text() -> String:
+	return _info_label.text if _info_label != null else ""
+
+
+func _reveal_at(cell_index: int) -> void:
+	var res: Dictionary = _session.reveal(cell_index)
+	if not bool(res.get("changed", false)):
+		return
+	var opened: Array[int] = res.get("opened_cells", []) as Array[int]
+	_board.play_reveal_animation(opened)
+	_refresh_all_ui()
+
+	if _session.is_game_over():
+		_finish_match()
+	else:
+		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
+		_set_info_text(DEFAULT_INFO_TEXT)
+		_persist_active_match()
+
+
+func _toggle_flag_at(cell_index: int) -> void:
+	var res: Dictionary = _session.toggle_flag(cell_index)
+	if not bool(res.get("changed", false)):
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK, 0.96)
+	_refresh_all_ui()
+	_persist_active_match()
+
+
+func _connect_signals() -> void:
+	var conns: Array[Error] = [
+		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
+		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_board.cell_tapped.connect(handle_cell_tap),
+		_board.cell_long_pressed.connect(handle_cell_long_press),
+		_tool_reveal_btn.pressed.connect(_on_tool_reveal_pressed),
+		_tool_flag_btn.pressed.connect(_on_tool_flag_pressed),
+		_hint_button.pressed.connect(_on_hint_pressed),
+		_restart_button.pressed.connect(press_restart),
+		_resume_continue_btn.pressed.connect(_on_resume_continue_pressed),
+		_resume_new_btn.pressed.connect(_on_resume_new_pressed),
+		_match_timer.timeout.connect(_on_match_timer_timeout),
+	]
+	for err in conns:
+		if err != OK:
+			push_warning("MinesweeperGame: falha ao conectar sinal (%d)." % err)
+
+
+func _setup_hud_extras() -> void:
+	_timer_label = Label.new()
+	_timer_label.name = "TimerLabel"
+	_timer_label.text = "00:00"
+	_timer_label.add_theme_font_size_override("font_size", 34)
+	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
+	_hud.get_extra_slot().add_child(_timer_label)
+
+
+func _ensure_started() -> void:
+	if not _entry_started and _session == null:
+		_begin_entry_flow()
+
+
+func _begin_entry_flow() -> void:
+	_entry_started = true
+	_hud.hide_overlays()
+	_board.animations_enabled = _animations_enabled
+	_best_time_seconds = _load_best_time(_current_difficulty())
+
+	if not _skip_saved_prompt_for_test:
+		var saved: SessionScript = _load_saved_match(_current_difficulty())
+		if saved != null:
+			_session = saved
+			_board.set_session(_session)
+			_refresh_all_ui()
+			_resume_details_label.text = (
+				"%s • %s\nMinas restantes: %d"
+				% [
+					CoreTypes.difficulty_label(_current_difficulty()),
+					CoreTypes.format_duration(_session.elapsed_seconds),
+					_session.remaining_mines(),
+				]
+			)
+			_resume_overlay.visible = true
+			_match_timer.stop()
+			return
+
+	start_new_game()
+
+
+func _finish_match() -> void:
+	_match_timer.stop()
+	_clear_saved_match(_current_difficulty())
+
+	var won: bool = _session.is_won()
+	var score_label: String = ""
+	if won:
+		score_label = "Sem Dicas" if _session.hints_used == 0 else "Campo Limpo"
+		var elapsed: int = maxi(1, _session.elapsed_seconds)
+		if _best_time_seconds <= 0 or elapsed < _best_time_seconds:
+			_best_time_seconds = elapsed
+		_play_sfx(AudioControllerService.SfxId.VICTORY)
+		_set_info_text("Campo limpo em %s!" % CoreTypes.format_duration(elapsed))
+	else:
+		_play_sfx(AudioControllerService.SfxId.DEFEAT)
+		_set_info_text("Mina detonada! Veja o campo revelado.")
+
+	if not _session.result_reported:
+		_session.result_reported = true
+		var cfg: Dictionary = Types.config_for(_current_difficulty())
+		var summary: PackedStringArray = PackedStringArray(
+			[
+				"Campo: %s" % str(cfg["label"]),
+				"Dicas utilizadas: %d" % _session.hints_used,
+			]
+		)
+		var outcome: CoreTypes.MatchOutcome = (
+			CoreTypes.MatchOutcome.WIN if won else CoreTypes.MatchOutcome.LOSS
+		)
+		var result: GameResult = (
+			GameResult
+			. create(
+				GAME_ID,
+				CoreTypes.GameMode.SOLO,
+				outcome,
+				_current_difficulty(),
+				"",
+				1,
+				score_label,
+				maxi(1, _session.elapsed_seconds),
+				{
+					"cols": _session.cols,
+					"rows": _session.rows,
+					"mines": _session.mine_count,
+					"hints_used": _session.hints_used,
+					"seed": _session.seed_value,
+				},
+				won,
+				summary,
+			)
+		)
+		game_finished.emit(result)
+		_refresh_all_ui()
+		_hud.show_result_dialog(result)
+
+
+func _refresh_all_ui() -> void:
+	var cfg: Dictionary = Types.config_for(_current_difficulty())
+	if _hud != null:
+		var diff_label: String = CoreTypes.difficulty_label(_current_difficulty())
+		_hud.configure_header("Campo Minado", "%s • %s" % [diff_label, str(cfg["label"])])
+
+	if _timer_label != null:
+		var secs: int = _session.elapsed_seconds if _session != null else 0
+		_timer_label.text = CoreTypes.format_duration(secs)
+
+	if _mines_value_label != null:
+		var rem: int = _session.remaining_mines() if _session != null else int(cfg["mines"])
+		_mines_value_label.text = str(rem)
+
+	if _hints_value_label != null:
+		var rem_h: int = (
+			maxi(0, _session.max_hints - _session.hints_used) if _session != null else 0
+		)
+		_hints_value_label.text = str(rem_h)
+
+	if _best_value_label != null:
+		_best_value_label.text = (
+			"-" if _best_time_seconds <= 0 else CoreTypes.format_duration(_best_time_seconds)
+		)
+
+	if _tool_reveal_btn != null and _tool_flag_btn != null:
+		_tool_reveal_btn.theme_type_variation = (
+			&"PrimaryButton" if _tool_mode == Types.ToolMode.REVEAL else &""
+		)
+		_tool_flag_btn.theme_type_variation = (
+			&"PrimaryButton" if _tool_mode == Types.ToolMode.FLAG else &""
+		)
+
+	if _hint_button != null:
+		_hint_button.disabled = _session == null or not _session.can_use_hint()
+
+	if _board != null:
+		_board.queue_redraw()
+
+
+func _set_info_text(text: String) -> void:
+	if _info_label != null:
+		_info_label.text = text
+
+
+func _is_input_blocked() -> bool:
+	return (_hud != null and _hud.is_overlay_open()) or _resume_overlay.visible
+
+
+func _on_tool_reveal_pressed() -> void:
+	set_tool_mode(Types.ToolMode.REVEAL)
+
+
+func _on_tool_flag_pressed() -> void:
+	set_tool_mode(Types.ToolMode.FLAG)
+
+
+func _on_hint_pressed() -> void:
+	_consume_bool(press_hint())
+
+
+func _on_resume_continue_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_resume_overlay.visible = false
+	_set_info_text(DEFAULT_INFO_TEXT)
+	_refresh_all_ui()
+	_match_timer.start()
+
+
+func _on_resume_new_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
+
+
+func _on_hud_exit_confirmed() -> void:
+	_match_timer.stop()
+	if _session != null and not _session.is_game_over():
+		_persist_active_match()
+	exit_requested.emit()
+
+
+func _on_hud_replay_requested() -> void:
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
+
+
+func _on_match_timer_timeout() -> void:
+	if _session == null or _session.is_game_over():
+		_match_timer.stop()
+		return
+	if _is_input_blocked():
+		return
+	_session.elapsed_seconds += 1
+	if _timer_label != null:
+		_timer_label.text = CoreTypes.format_duration(_session.elapsed_seconds)
+
+
+func _persist_active_match() -> void:
+	if _session == null or _session.is_game_over() or not _session.has_progress():
+		return
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Dictionary = data.get("active_matches", {}) as Dictionary
+	matches[CoreTypes.difficulty_to_key(_session.difficulty)] = _session.to_dict()
+	data["active_matches"] = matches
+	var err: Error = manager.set_game_custom_data(GAME_ID, data)
+	if err != OK:
+		push_warning("MinesweeperGame: falha ao salvar partida (%d)." % err)
+
+
+func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return null
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Variant = data.get("active_matches", {})
+	if not matches is Dictionary:
+		return null
+	var key: String = CoreTypes.difficulty_to_key(difficulty)
+	var raw: Variant = (matches as Dictionary).get(key, {})
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return null
+	var loaded: SessionScript = SessionScript.from_dict(raw as Dictionary)
+	if loaded == null or loaded.is_game_over() or not loaded.has_progress():
+		_clear_saved_match(difficulty)
+		return null
+	return loaded
+
+
+func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var matches: Variant = data.get("active_matches", {})
+	if not matches is Dictionary:
+		return
+	var dict: Dictionary = matches as Dictionary
+	var key: String = CoreTypes.difficulty_to_key(difficulty)
+	if dict.erase(key):
+		data["active_matches"] = dict
+		var err: Error = manager.set_game_custom_data(GAME_ID, data)
+		if err != OK:
+			push_warning("MinesweeperGame: falha ao limpar save (%d)." % err)
+
+
+func _load_best_time(difficulty: CoreTypes.Difficulty) -> int:
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager == null:
+		return 0
+	return manager.get_best_time(GAME_ID, difficulty)
+
+
+func _current_difficulty() -> CoreTypes.Difficulty:
+	if session_config != null:
+		return session_config.difficulty
+	return CoreTypes.Difficulty.MEDIUM
+
+
+func _resolve_save_manager() -> SaveManagerService:
+	if _save_manager != null:
+		return _save_manager
+	var node: Node = get_node_or_null("/root/SaveManager")
+	if node is SaveManagerService:
+		return node as SaveManagerService
+	return null
+
+
+func _play_sfx(sfx_id: AudioControllerService.SfxId, pitch_scale: float = 1.0) -> void:
+	var node: Node = get_node_or_null("/root/AudioController")
+	if node is AudioControllerService:
+		(node as AudioControllerService).play_preset(sfx_id, pitch_scale)
+
+
+func _consume_bool(_val: bool) -> void:
+	pass

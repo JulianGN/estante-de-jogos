@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/minesweeper.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "minesweeper"
+title = "Campo Minado"
+description = "Deduza onde estão as minas sem depender de sorte. Gerador sem chute com grades 8×10, 10×14 e 12×18, bandeiras, chording e dicas lógicas."
+category = "Lógica"
+icon = ExtResource("2_icon")
+accent_color = Color(0.78, 0.24, 0.20, 1)
+scene_path = "res://games/minesweeper/ui/MinesweeperGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 70
