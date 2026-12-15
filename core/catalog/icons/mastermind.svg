@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A2B18"/>
+      <stop offset="100%" stop-color="#27160C"/>
+    </linearGradient>
+    <linearGradient id="boardRecess" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B2314"/>
+      <stop offset="100%" stop-color="#2A180D"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Tabuleiro interno em madeira escura -->
+  <rect x="26" y="26" width="204" height="204" rx="18" fill="url(#boardRecess)" stroke="#24140B" stroke-width="4"/>
+
+  <!-- Faixa superior secreta com pontos de interrogação -->
+  <rect x="40" y="38" width="176" height="44" rx="10" fill="#221208" stroke="#D99B52" stroke-width="2.5"/>
+  <text x="68" y="69" font-family="sans-serif" font-weight="800" font-size="28" text-anchor="middle" fill="#D99B52">?</text>
+  <text x="108" y="69" font-family="sans-serif" font-weight="800" font-size="28" text-anchor="middle" fill="#D99B52">?</text>
+  <text x="148" y="69" font-family="sans-serif" font-weight="800" font-size="28" text-anchor="middle" fill="#D99B52">?</text>
+  <text x="188" y="69" font-family="sans-serif" font-weight="800" font-size="28" text-anchor="middle" fill="#D99B52">?</text>
+
+  <!-- Linha de tentativa com pinos coloridos e símbolos gravados -->
+  <rect x="40" y="96" width="176" height="58" rx="12" fill="#4D2F1B" stroke="#D99B52" stroke-width="2"/>
+  <circle cx="64" cy="125" r="15" fill="#C23633" stroke="#F28F85" stroke-width="2.5"/>
+  <circle cx="64" cy="125" r="6" fill="none" stroke="#FAF5EA" stroke-width="2.2"/>
+
+  <circle cx="101" cy="125" r="15" fill="#E08F29" stroke="#FAC773" stroke-width="2.5"/>
+  <polygon points="101,117 108,130 94,130" fill="none" stroke="#FAF5EA" stroke-width="2.2"/>
+
+  <circle cx="138" cy="125" r="15" fill="#2E8A57" stroke="#7DCC9E" stroke-width="2.5"/>
+  <rect x="132" y="119" width="12" height="12" fill="none" stroke="#FAF5EA" stroke-width="2.2"/>
+
+  <!-- Cluster de pinos de feedback (dourado e marfim) -->
+  <circle cx="177" cy="116" r="6.5" fill="#F2C247"/>
+  <circle cx="197" cy="116" r="6.5" fill="#F2C247"/>
+  <circle cx="177" cy="134" r="6.5" fill="#F2E8D4"/>
+  <circle cx="197" cy="134" r="6.5" fill="#221208" stroke="#5E3B24" stroke-width="1.5"/>
+
+  <!-- Linha inferior complementar -->
+  <rect x="40" y="166" width="176" height="48" rx="12" fill="#3D2414"/>
+  <circle cx="64" cy="190" r="14" fill="#2E6BAD" stroke="#82B8F0" stroke-width="2.5"/>
+  <polygon points="64,182 71,190 64,198 57,190" fill="none" stroke="#FAF5EA" stroke-width="2"/>
+
+  <circle cx="101" cy="190" r="14" fill="#804A99" stroke="#C497E0" stroke-width="2.5"/>
+  <circle cx="101" cy="190" r="4.5" fill="#FAF5EA"/>
+
+  <circle cx="138" cy="190" r="14" fill="#F2E6CC" stroke="#B8976E" stroke-width="2.5"/>
+  <circle cx="138" cy="190" r="4.5" fill="#2E1C10"/>
+
+  <circle cx="177" cy="182" r="6" fill="#F2C247"/>
+  <circle cx="197" cy="182" r="6" fill="#F2E8D4"/>
+  <circle cx="177" cy="199" r="6" fill="#221208" stroke="#5E3B24" stroke-width="1.5"/>
+  <circle cx="197" cy="199" r="6" fill="#221208" stroke="#5E3B24" stroke-width="1.5"/>
+</svg>

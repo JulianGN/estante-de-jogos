@@ -149,6 +149,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Resta Um abre confirmação.")
 	assert_eq(router.get_active_game_id(), "peg_solitaire")
 
+	# Também valida lançamento da Senha Lógica (modo Solo) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_mm: MainMenu = router.get_current_scene() as MainMenu
+	var meta_mm: GameMetadata = GameCatalog.find_by_id("mastermind")
+	assert_not_null(meta_mm, "Senha Lógica deve constar no catálogo.")
+	menu_mm.open_launch_modal(meta_mm)
+	menu_mm.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_mm.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "mastermind")
+	var node_mm: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_mm)
+	node_mm.call("set_animations_enabled", false)
+	node_mm.call("start_new_game", 33)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back na Senha Lógica abre confirmação.")
+	assert_eq(router.get_active_game_id(), "mastermind")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

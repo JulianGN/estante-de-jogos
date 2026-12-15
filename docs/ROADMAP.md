@@ -98,9 +98,9 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Registrar `peg_solitaire.tres` e `icons/peg_solitaire.svg` no catálogo base e validar suíte completa (`tests/games/peg_solitaire/`, fronteiras arquiteturais e smoke test no Hub).
 
 ### Etapa 11: Senha Lógica / Mastermind (v1.5)
-- [ ] Implementar motor lógico puro da **Senha Lógica** (`games/mastermind/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), suportando 3 dificuldades (**Fácil:** 4 posições / 6 símbolos sem repetição / 10 tentativas, **Médio:** 4 posições / 6 símbolos com repetição / 10 tentativas e **Difícil:** 5 posições / 8 símbolos com repetição / 12 tentativas), geração determinística por semente, cálculo exato de pistas (exatos e parciais sem dupla contagem), histórico de tentativas, dica opcional e serialização para autosave.
-- [ ] Implementar interface Portrait (`MastermindBoard` com histórico vertical, compartimento oculto da senha no topo, pinos coloridos com símbolos geométricos gravados para acessibilidade a daltônicos, seletor tátil na base e `MastermindGame` com cronômetro, áudio e retomada de partida).
-- [ ] Registrar `mastermind.tres` e `icons/mastermind.svg` no catálogo base e validar suíte completa (`tests/games/mastermind/`, fronteiras arquiteturais e smoke test no Hub).
+- [x] Implementar motor lógico puro da **Senha Lógica** (`games/mastermind/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), suportando 3 dificuldades (**Fácil:** 4 posições / 6 símbolos sem repetição / 10 tentativas, **Médio:** 4 posições / 6 símbolos com repetição / 10 tentativas e **Difícil:** 5 posições / 8 símbolos com repetição / 12 tentativas), geração determinística por semente, cálculo exato de pistas (exatos e parciais sem dupla contagem), histórico de tentativas, dica opcional e serialização para autosave.
+- [x] Implementar interface Portrait (`MastermindBoard` com histórico vertical, compartimento oculto da senha no topo, pinos coloridos com símbolos geométricos gravados para acessibilidade a daltônicos, seletor tátil na base e `MastermindGame` com cronômetro, áudio e retomada de partida).
+- [x] Registrar `mastermind.tres` e `icons/mastermind.svg` no catálogo base e validar suíte completa (`tests/games/mastermind/`, fronteiras arquiteturais e smoke test no Hub).
 
 ---
 
