@@ -95,6 +95,15 @@ func is_game_over() -> bool:
 	return status != Types.MatchStatus.PLAYING
 
 
+func has_progress() -> bool:
+	if mistakes > 0 or hints_used > 0:
+		return true
+	for cell_val: int in board:
+		if cell_val != Types.CellState.EMPTY:
+			return true
+	return false
+
+
 func can_undo() -> bool:
 	return not _undo_stack.is_empty() and not is_game_over()
 

@@ -131,6 +131,44 @@ func test_peg_solitaire_ui_loss_and_resume_cycle() -> void:
 	await scene_tree.process_frame
 	assert_true(bool(second_game.call("is_resume_overlay_open")))
 
+	# LaunchIntent.RESUME pula o ResumeOverlay e restaura jogadas
+	var direct_resume: GameModule = GAME_SCENE.instantiate() as GameModule
+	direct_resume.call("set_animations_enabled", false)
+	direct_resume.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(direct_resume)
+	direct_resume.setup_session(
+		(
+			GameSessionConfig
+			. create("peg_solitaire", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.RESUME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(direct_resume.call("is_resume_overlay_open")))
+	assert_eq(int((direct_resume.call("get_session") as SessionScript).moves_count), 1)
+	scene_tree.root.remove_child(direct_resume)
+	direct_resume.free()
+	await scene_tree.process_frame
+
+	# LaunchIntent.NEW_GAME limpa o save e inicia novo sem ResumeOverlay
+	var direct_new: GameModule = GAME_SCENE.instantiate() as GameModule
+	direct_new.call("set_animations_enabled", false)
+	direct_new.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(direct_new)
+	direct_new.setup_session(
+		(
+			GameSessionConfig
+			. create("peg_solitaire", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(direct_new.call("is_resume_overlay_open")))
+	assert_eq(int((direct_new.call("get_session") as SessionScript).moves_count), 0)
+	scene_tree.root.remove_child(direct_new)
+	direct_new.free()
+	await scene_tree.process_frame
+
 	# Testa derrota com 2 pinos isolados após 1 salto
 	var results: Array[GameResult] = []
 	var conn_err: Error = second_game.game_finished.connect(

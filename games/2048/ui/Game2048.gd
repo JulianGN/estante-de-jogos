@@ -272,14 +272,27 @@ func _begin_entry_flow() -> void:
 	_victory_overlay.visible = false
 	_board.animations_enabled = _animations_enabled
 	_best_score = _load_best_score(_current_difficulty())
+	var intent: CoreTypes.LaunchIntent = _current_launch_intent()
+	if intent == CoreTypes.LaunchIntent.NEW_GAME:
+		_clear_saved_match(_current_difficulty())
+		start_new_game()
+		return
 
-	if not _skip_saved_prompt_for_test:
+	if not _skip_saved_prompt_for_test or intent == CoreTypes.LaunchIntent.RESUME:
 		var saved: SessionScript = _load_saved_match(_current_difficulty())
 		if saved != null:
 			_session = saved
 			_best_score = maxi(_best_score, _session.score)
 			_board.set_session(_session)
 			_refresh_all_ui()
+			if intent == CoreTypes.LaunchIntent.RESUME:
+				_resume_overlay.visible = false
+				_set_default_info_text()
+				if _session.is_awaiting_endless_choice():
+					_show_victory_choice_overlay()
+				else:
+					_match_timer.start()
+				return
 			_resume_details_label.text = (
 				"%s (%dx%d) • %s\nPontos: %s • Maior: %d"
 				% [
@@ -437,16 +450,20 @@ func _on_resume_continue_pressed() -> void:
 	_set_default_info_text()
 	_refresh_all_ui()
 	if _session != null and _session.is_awaiting_endless_choice():
-		_victory_details_label.text = (
-			"Pontos: %s • Tempo: %s\nContinuar jogando?"
-			% [
-				Types.format_score(_session.score),
-				CoreTypes.format_duration(_session.elapsed_seconds),
-			]
-		)
-		_victory_overlay.visible = true
+		_show_victory_choice_overlay()
 		return
 	_match_timer.start()
+
+
+func _show_victory_choice_overlay() -> void:
+	_victory_details_label.text = (
+		"Pontos: %s • Tempo: %s\nContinuar jogando?"
+		% [
+			Types.format_score(_session.score),
+			CoreTypes.format_duration(_session.elapsed_seconds),
+		]
+	)
+	_victory_overlay.visible = true
 
 
 func _on_resume_new_pressed() -> void:
@@ -500,7 +517,13 @@ func _persist_active_match() -> void:
 		return
 	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
 	var matches: Dictionary = data.get("active_matches", {}) as Dictionary
-	matches[CoreTypes.difficulty_to_key(_session.difficulty)] = _session.to_dict()
+	var payload: Dictionary = _session.to_dict()
+	payload["mode"] = CoreTypes.game_mode_to_key(CoreTypes.GameMode.SOLO)
+	payload["saved_at"] = int(Time.get_unix_time_from_system())
+	payload["hub_summary"] = (
+		"Pontos: %s • Maior: %d" % [Types.format_score(_session.score), _session.get_max_tile()]
+	)
+	matches[CoreTypes.difficulty_to_key(_session.difficulty)] = payload
 	data["active_matches"] = matches
 	var err: Error = manager.set_game_custom_data(GAME_ID, data)
 	if err != OK:
@@ -572,6 +595,12 @@ func _current_difficulty() -> CoreTypes.Difficulty:
 	if session_config != null:
 		return session_config.difficulty
 	return CoreTypes.Difficulty.MEDIUM
+
+
+func _current_launch_intent() -> CoreTypes.LaunchIntent:
+	if session_config != null:
+		return session_config.get_launch_intent()
+	return CoreTypes.LaunchIntent.AUTO
 
 
 func _resolve_save_manager() -> SaveManagerService:

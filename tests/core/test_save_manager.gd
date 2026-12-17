@@ -167,6 +167,76 @@ func test_compute_win_rate_and_reset_stats_isolation() -> void:
 	_cleanup_test_file()
 
 
+func test_pending_matches_discovery_sorting_and_filtering() -> void:
+	_cleanup_test_file()
+	var manager: SaveManagerService = SaveManagerService.new()
+	manager.save_file_path = TEST_SAVE_PATH
+	manager.load_data()
+
+	var sudoku_meta: GameMetadata = GameCatalog.find_by_id("sudoku")
+	assert_not_null(sudoku_meta)
+	assert_false(manager.has_pending_matches(sudoku_meta))
+	assert_true(manager.get_pending_matches(sudoku_meta).is_empty())
+
+	var raw_custom: Dictionary = {
+		"active_matches":
+		{
+			"easy":
+			{
+				"elapsed_seconds": 45,
+				"saved_at": 100,
+				"hub_summary": "Faltam 20",
+			},
+			"hard":
+			{
+				"elapsed_seconds": 120,
+				"saved_at": 250,
+				"hub_summary": "Faltam 40",
+				"mode": "solo",
+			},
+			"invalid_key": {"elapsed_seconds": 10},
+			"medium": {},
+		},
+	}
+	assert_eq(manager.set_game_custom_data("sudoku", raw_custom), OK)
+	assert_true(manager.has_pending_matches(sudoku_meta))
+
+	var pending: Array[Dictionary] = manager.get_pending_matches(sudoku_meta)
+	assert_eq(pending.size(), 2)
+	assert_eq(int(pending[0]["difficulty"]), CoreTypes.Difficulty.HARD)
+	assert_eq(int(pending[0]["elapsed_seconds"]), 120)
+	assert_eq(str(pending[0]["summary"]), "Faltam 40")
+	assert_eq(int(pending[0]["mode"]), CoreTypes.GameMode.SOLO)
+	assert_eq(int(pending[1]["difficulty"]), CoreTypes.Difficulty.EASY)
+	assert_eq(int(pending[1]["elapsed_seconds"]), 45)
+
+	# Save legado sem saved_at nem mode ordena por dificuldade (EASY antes de MEDIUM)
+	assert_eq(
+		(
+			manager
+			. set_game_custom_data(
+				"2048",
+				{
+					"active_matches":
+					{
+						"medium": {"elapsed_seconds": 30},
+						"easy": {"elapsed_seconds": 15},
+					},
+				},
+			)
+		),
+		OK,
+	)
+	var meta_2048: GameMetadata = GameCatalog.find_by_id("2048")
+	var pending_2048: Array[Dictionary] = manager.get_pending_matches(meta_2048)
+	assert_eq(pending_2048.size(), 2)
+	assert_eq(int(pending_2048[0]["difficulty"]), CoreTypes.Difficulty.EASY)
+	assert_eq(int(pending_2048[1]["difficulty"]), CoreTypes.Difficulty.MEDIUM)
+
+	manager.free()
+	_cleanup_test_file()
+
+
 func _cleanup_test_file() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

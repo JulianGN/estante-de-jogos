@@ -8,11 +8,15 @@ const GAME_ID: String = Types.GAME_ID
 
 
 static func save_active_match(manager: SaveManagerService, session: SessionScript) -> void:
-	if manager == null or session == null or session.is_game_over():
+	if manager == null or session == null or session.is_game_over() or not session.has_progress():
 		return
 	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
 	var matches: Dictionary = data.get("active_matches", {}) as Dictionary
-	matches[CoreTypes.difficulty_to_key(session.difficulty)] = session.to_dict()
+	var payload: Dictionary = session.to_dict()
+	payload["mode"] = CoreTypes.game_mode_to_key(CoreTypes.GameMode.SOLO)
+	payload["saved_at"] = int(Time.get_unix_time_from_system())
+	payload["hub_summary"] = "Progresso: %d%%" % int(round(session.get_progress_ratio() * 100.0))
+	matches[CoreTypes.difficulty_to_key(session.difficulty)] = payload
 	data["active_matches"] = matches
 	var err: Error = manager.set_game_custom_data(GAME_ID, data)
 	if err != OK:
@@ -33,7 +37,8 @@ static func load_saved_match(
 	if not raw is Dictionary or (raw as Dictionary).is_empty():
 		return null
 	var loaded: SessionScript = SessionScript.from_dict(raw as Dictionary)
-	if loaded == null or loaded.is_game_over():
+	if loaded == null or loaded.is_game_over() or not loaded.has_progress():
+		clear_saved_match(manager, difficulty)
 		return null
 	return loaded
 

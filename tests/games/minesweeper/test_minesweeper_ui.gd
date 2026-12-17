@@ -117,6 +117,44 @@ func test_minesweeper_ui_restart_and_resume_cycle() -> void:
 
 	scene_tree.root.remove_child(second_game)
 	second_game.free()
+	await scene_tree.process_frame
+
+	# LaunchIntent.RESUME retoma direto sem ResumeOverlay
+	var direct_resume: GameModule = GAME_SCENE.instantiate() as GameModule
+	direct_resume.call("set_animations_enabled", false)
+	direct_resume.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(direct_resume)
+	direct_resume.setup_session(
+		(
+			GameSessionConfig
+			. create("minesweeper", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+			. with_launch_intent(CoreTypes.LaunchIntent.RESUME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(direct_resume.call("is_resume_overlay_open")))
+	assert_true((direct_resume.call("get_session") as SessionScript).has_progress())
+	scene_tree.root.remove_child(direct_resume)
+	direct_resume.free()
+	await scene_tree.process_frame
+
+	# LaunchIntent.NEW_GAME descarta save e inicia limpo sem ResumeOverlay
+	var direct_new: GameModule = GAME_SCENE.instantiate() as GameModule
+	direct_new.call("set_animations_enabled", false)
+	direct_new.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(direct_new)
+	direct_new.setup_session(
+		(
+			GameSessionConfig
+			. create("minesweeper", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(direct_new.call("is_resume_overlay_open")))
+	assert_false((direct_new.call("get_session") as SessionScript).has_progress())
+	scene_tree.root.remove_child(direct_new)
+	direct_new.free()
 	save_manager.free()
 	await scene_tree.process_frame
 	_cleanup_resume_test_file()

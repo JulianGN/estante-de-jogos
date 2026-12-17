@@ -5,6 +5,7 @@ enum GameMode { VS_AI, LOCAL_TWO_PLAYERS, SOLO }
 enum Difficulty { EASY, MEDIUM, HARD }
 enum MatchOutcome { WIN, LOSS, DRAW, ABORTED }
 enum DeliveryMode { BUNDLED, ON_DEMAND }
+enum LaunchIntent { AUTO, RESUME, NEW_GAME }
 
 
 static func game_mode_to_key(mode: GameMode) -> String:
@@ -119,6 +120,25 @@ static func delivery_mode_from_key(key: String) -> DeliveryMode:
 			return DeliveryMode.ON_DEMAND
 		_:
 			return DeliveryMode.BUNDLED
+
+
+static func launch_intent_to_key(intent: LaunchIntent) -> String:
+	match intent:
+		LaunchIntent.RESUME:
+			return "resume"
+		LaunchIntent.NEW_GAME:
+			return "new_game"
+	return "auto"
+
+
+static func launch_intent_from_key(key: String) -> LaunchIntent:
+	match key.strip_edges().to_lower():
+		"resume":
+			return LaunchIntent.RESUME
+		"new_game":
+			return LaunchIntent.NEW_GAME
+		_:
+			return LaunchIntent.AUTO
 
 
 ## Formata segundos como "mm:ss" (ou "h:mm:ss" acima de 1 hora).

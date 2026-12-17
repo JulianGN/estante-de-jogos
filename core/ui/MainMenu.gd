@@ -15,6 +15,8 @@ var _selected_mode: CoreTypes.GameMode = CoreTypes.GameMode.VS_AI
 var _selected_difficulty: CoreTypes.Difficulty = CoreTypes.Difficulty.MEDIUM
 var _mode_buttons: Dictionary = {}
 var _difficulty_buttons: Dictionary = {}
+var _pending_matches: Array[Dictionary] = []
+var _in_pending_step: bool = false
 
 @onready var _ranking_button: Button = %RankingButton
 @onready var _sfx_toggle_button: Button = %SfxToggleButton
@@ -26,6 +28,13 @@ var _difficulty_buttons: Dictionary = {}
 @onready var _modal_info_button: Button = %ModalInfoButton
 @onready var _modal_description_label: Label = %ModalDescriptionLabel
 @onready var _modal_stats_label: Label = %ModalStatsLabel
+@onready var _pending_section: VBoxContainer = %PendingSection
+@onready var _pending_title_label: Label = %PendingTitleLabel
+@onready var _pending_details_label: Label = %PendingDetailsLabel
+@onready var _pending_buttons_box: VBoxContainer = %PendingButtonsBox
+@onready var _pending_cancel_button: Button = %PendingCancelButton
+@onready var _pending_new_game_button: Button = %PendingNewGameButton
+@onready var _setup_section: VBoxContainer = %SetupSection
 @onready var _mode_buttons_box: HBoxContainer = %ModeButtonsBox
 @onready var _difficulty_section: VBoxContainer = %DifficultySection
 @onready var _difficulty_buttons_box: HBoxContainer = %DifficultyButtonsBox
@@ -36,23 +45,20 @@ var _difficulty_buttons: Dictionary = {}
 
 
 func _ready() -> void:
-	var rnk_err: Error = _ranking_button.pressed.connect(open_ranking_modal)
-	var sfx_err: Error = _sfx_toggle_button.pressed.connect(_on_sfx_toggle_pressed)
-	var abt_err: Error = _about_button.pressed.connect(open_about_modal)
-	var minfo_err: Error = _modal_info_button.pressed.connect(toggle_modal_description)
-	var cancel_err: Error = _cancel_modal_button.pressed.connect(_close_modal)
-	var start_err: Error = _start_match_button.pressed.connect(confirm_launch)
-	var changed_err: Error = _ranking_modal.stats_changed.connect(reload_catalog)
-	if (
-		rnk_err != OK
-		or sfx_err != OK
-		or abt_err != OK
-		or minfo_err != OK
-		or cancel_err != OK
-		or start_err != OK
-		or changed_err != OK
-	):
-		push_warning("MainMenu: falha ao conectar botões.")
+	var conns: Array[Error] = [
+		_ranking_button.pressed.connect(open_ranking_modal),
+		_sfx_toggle_button.pressed.connect(_on_sfx_toggle_pressed),
+		_about_button.pressed.connect(open_about_modal),
+		_modal_info_button.pressed.connect(toggle_modal_description),
+		_cancel_modal_button.pressed.connect(_on_cancel_setup_pressed),
+		_start_match_button.pressed.connect(confirm_launch),
+		_pending_cancel_button.pressed.connect(_close_modal),
+		_pending_new_game_button.pressed.connect(show_new_game_setup),
+		_ranking_modal.stats_changed.connect(reload_catalog),
+	]
+	for err: Error in conns:
+		if err != OK:
+			push_warning("MainMenu: falha ao conectar botões (%d)." % err)
 
 	_mode_modal_overlay.visible = false
 	_refresh_sfx_button()
@@ -123,6 +129,11 @@ func open_launch_modal(metadata: GameMetadata) -> void:
 	var supported_modes: Array[CoreTypes.GameMode] = metadata.get_supported_modes()
 	_selected_mode = supported_modes[0]
 	_selected_difficulty = metadata.get_default_difficulty()
+	var manager: SaveManagerService = _resolve_save_manager()
+	_pending_matches = (
+		manager.get_pending_matches(metadata) if manager != null else [] as Array[Dictionary]
+	)
+	_in_pending_step = not _pending_matches.is_empty()
 
 	if not is_node_ready():
 		return
@@ -135,6 +146,10 @@ func open_launch_modal(metadata: GameMetadata) -> void:
 	_rebuild_mode_buttons(supported_modes)
 	_rebuild_difficulty_buttons(metadata.supported_difficulties)
 	_refresh_modal_selection_ui()
+	if _in_pending_step:
+		_show_pending_step()
+	else:
+		_show_setup_step()
 	_mode_modal_overlay.visible = true
 
 
@@ -176,9 +191,44 @@ func confirm_launch() -> void:
 			_selected_mode,
 			_selected_difficulty,
 		)
+		. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
 	)
 	if not config.is_valid_for(_selected_metadata):
 		push_warning("MainMenu: configuração de sessão inválida para '%s'." % _selected_metadata.id)
+		return
+
+	_play_ui_click()
+	var metadata: GameMetadata = _selected_metadata
+	_close_modal()
+	launch_requested.emit(metadata, config)
+
+
+func is_pending_step_open() -> bool:
+	return _selected_metadata != null and _in_pending_step
+
+
+func show_new_game_setup() -> void:
+	if _selected_metadata == null:
+		return
+	_play_ui_click()
+	_show_setup_step()
+
+
+func confirm_resume_match(index: int = 0) -> void:
+	if _selected_metadata == null or index < 0 or index >= _pending_matches.size():
+		return
+	var entry: Dictionary = _pending_matches[index]
+	var mode: CoreTypes.GameMode = int(entry.get("mode", _selected_mode)) as CoreTypes.GameMode
+	var diff: CoreTypes.Difficulty = (
+		int(entry.get("difficulty", _selected_difficulty)) as CoreTypes.Difficulty
+	)
+	var config: GameSessionConfig = (
+		GameSessionConfig
+		. create(_selected_metadata.id, mode, diff)
+		. with_launch_intent(CoreTypes.LaunchIntent.RESUME)
+	)
+	if not config.is_valid_for(_selected_metadata):
+		push_warning("MainMenu: configuração pendente inválida para '%s'." % _selected_metadata.id)
 		return
 
 	_play_ui_click()
@@ -233,6 +283,9 @@ func handle_back_request() -> bool:
 	if _ranking_modal != null and _ranking_modal.handle_back_request():
 		return true
 	if _selected_metadata != null:
+		if not _in_pending_step and not _pending_matches.is_empty():
+			_show_pending_step()
+			return true
 		_close_modal()
 		return true
 	return false
@@ -240,9 +293,96 @@ func handle_back_request() -> bool:
 
 func _close_modal() -> void:
 	_selected_metadata = null
+	_pending_matches.clear()
+	_in_pending_step = false
 	if is_node_ready():
 		_set_modal_description_visible(false)
+		_clear_children(_pending_buttons_box)
 		_mode_modal_overlay.visible = false
+
+
+func _on_cancel_setup_pressed() -> void:
+	_play_ui_click()
+	if not _in_pending_step and not _pending_matches.is_empty():
+		_show_pending_step()
+		return
+	_close_modal()
+
+
+func _show_pending_step() -> void:
+	_in_pending_step = true
+	if not is_node_ready() or _selected_metadata == null:
+		return
+	_pending_section.visible = true
+	_setup_section.visible = false
+	_clear_children(_pending_buttons_box)
+
+	if _pending_matches.size() == 1:
+		_pending_title_label.text = "Partida em andamento"
+		_pending_details_label.text = _format_pending_details(
+			_selected_metadata, _pending_matches[0]
+		)
+		var btn: Button = _create_pending_button("Continuar partida", 104, 0)
+		_pending_buttons_box.add_child(btn)
+		return
+
+	_pending_title_label.text = "Partidas em andamento"
+	_pending_details_label.text = "Escolha qual partida deseja retomar ou comece um novo jogo."
+	for idx: int in range(_pending_matches.size()):
+		var entry: Dictionary = _pending_matches[idx]
+		var btn_label: String = _format_pending_button_text(_selected_metadata, entry)
+		var btn: Button = _create_pending_button(btn_label, 96, idx)
+		_pending_buttons_box.add_child(btn)
+
+
+func _show_setup_step() -> void:
+	_in_pending_step = false
+	if not is_node_ready():
+		return
+	_pending_section.visible = false
+	_setup_section.visible = true
+	_cancel_modal_button.text = "Voltar" if not _pending_matches.is_empty() else "Cancelar"
+
+
+func _create_pending_button(label_text: String, min_height: int, index: int) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(0, min_height)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.theme_type_variation = &"PrimaryButton"
+	var err: Error = btn.pressed.connect(confirm_resume_match.bind(index))
+	if err != OK:
+		push_warning("MainMenu: falha ao conectar botão de retomada (%d)." % err)
+	return btn
+
+
+func _format_pending_details(metadata: GameMetadata, entry: Dictionary) -> String:
+	var head: String = _format_pending_header(metadata, entry)
+	var summary: String = str(entry.get("summary", "")).strip_edges()
+	if summary.is_empty():
+		return head
+	return "%s\n%s" % [head, summary]
+
+
+func _format_pending_button_text(metadata: GameMetadata, entry: Dictionary) -> String:
+	return "Continuar %s" % _format_pending_header(metadata, entry)
+
+
+func _format_pending_header(metadata: GameMetadata, entry: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	var mode: CoreTypes.GameMode = (
+		int(entry.get("mode", CoreTypes.GameMode.SOLO)) as CoreTypes.GameMode
+	)
+	if metadata != null and metadata.get_supported_modes().size() > 1:
+		parts.append(CoreTypes.game_mode_label(mode))
+	if CoreTypes.mode_uses_difficulty(mode):
+		var diff: CoreTypes.Difficulty = (
+			int(entry.get("difficulty", CoreTypes.Difficulty.MEDIUM)) as CoreTypes.Difficulty
+		)
+		parts.append(CoreTypes.difficulty_label(diff))
+	var elapsed: int = int(entry.get("elapsed_seconds", 0))
+	parts.append(CoreTypes.format_duration(elapsed))
+	return " • ".join(parts)
 
 
 func _set_modal_description_visible(visible_state: bool) -> void:

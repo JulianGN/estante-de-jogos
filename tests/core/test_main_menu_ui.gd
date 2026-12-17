@@ -148,6 +148,131 @@ func test_about_modal_and_optional_game_descriptions() -> void:
 	_cleanup_test_file()
 
 
+func test_launch_modal_inverts_question_order_when_pending_matches_exist() -> void:
+	_cleanup_test_file()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var sudoku_meta: GameMetadata = GameCatalog.find_by_id("sudoku")
+	assert_not_null(sudoku_meta)
+	var launched: Array[GameSessionConfig] = []
+
+	# 1. Sem pendência: abre direto na escolha de dificuldade e emite NEW_GAME
+	var menu: MainMenu = MAIN_MENU_SCENE.instantiate() as MainMenu
+	menu.set_save_manager(save_manager)
+	scene_tree.root.add_child(menu)
+	await scene_tree.process_frame
+	var conn_err: Error = menu.launch_requested.connect(
+		func(_meta: GameMetadata, cfg: GameSessionConfig) -> void: launched.append(cfg)
+	)
+	assert_eq(conn_err, OK)
+
+	menu.open_launch_modal(sudoku_meta)
+	assert_true(menu.is_modal_open())
+	assert_false(menu.is_pending_step_open())
+	var setup_section: Control = menu.find_child("SetupSection", true, false) as Control
+	var pending_section: Control = menu.find_child("PendingSection", true, false) as Control
+	assert_true(setup_section.visible)
+	assert_false(pending_section.visible)
+	menu.select_difficulty(CoreTypes.Difficulty.HARD)
+	menu.confirm_launch()
+	assert_eq(launched.size(), 1)
+	assert_eq(launched[0].get_launch_intent(), CoreTypes.LaunchIntent.NEW_GAME)
+	assert_eq(launched[0].difficulty, CoreTypes.Difficulty.HARD)
+
+	# 2. Com 1 pendência no Fácil: pergunta primeiro se deseja continuar ou novo jogo
+	assert_eq(
+		(
+			save_manager
+			. set_game_custom_data(
+				"sudoku",
+				{
+					"active_matches":
+					{
+						"easy":
+						{
+							"elapsed_seconds": 95,
+							"saved_at": 1000,
+							"hub_summary": "Faltam 14 • Erros 1/3",
+						},
+					},
+				},
+			)
+		),
+		OK,
+	)
+	menu.open_launch_modal(sudoku_meta)
+	assert_true(menu.is_pending_step_open())
+	assert_true(pending_section.visible)
+	assert_false(setup_section.visible)
+
+	var pending_box: VBoxContainer = (
+		menu.find_child("PendingButtonsBox", true, false) as VBoxContainer
+	)
+	assert_eq(pending_box.get_child_count(), 1)
+	var resume_btn: Button = pending_box.get_child(0) as Button
+	resume_btn.pressed.emit()
+	assert_eq(launched.size(), 2)
+	assert_eq(launched[1].get_launch_intent(), CoreTypes.LaunchIntent.RESUME)
+	assert_eq(launched[1].difficulty, CoreTypes.Difficulty.EASY)
+
+	# 3. Fluxo Novo jogo -> seleção de dificuldade -> Voltar ao passo pendente -> fechar
+	menu.open_launch_modal(sudoku_meta)
+	assert_true(menu.is_pending_step_open())
+	var new_btn: Button = menu.find_child("PendingNewGameButton", true, false) as Button
+	new_btn.pressed.emit()
+	assert_false(menu.is_pending_step_open())
+	assert_true(setup_section.visible)
+	var cancel_setup_btn: Button = menu.find_child("CancelModalButton", true, false) as Button
+	assert_eq(cancel_setup_btn.text, "Voltar")
+	assert_true(menu.handle_back_request())
+	assert_true(menu.is_pending_step_open())
+	assert_true(menu.handle_back_request())
+	assert_false(menu.is_modal_open())
+
+	# 4. Com múltiplas pendências: lista um botão para cada pendência em ordem
+	assert_eq(
+		(
+			save_manager
+			. set_game_custom_data(
+				"sudoku",
+				{
+					"active_matches":
+					{
+						"easy": {"elapsed_seconds": 60, "saved_at": 100},
+						"hard": {"elapsed_seconds": 240, "saved_at": 500},
+					},
+				},
+			)
+		),
+		OK,
+	)
+	menu.open_launch_modal(sudoku_meta)
+	assert_true(menu.is_pending_step_open())
+	assert_eq(pending_box.get_child_count(), 2)
+	var second_btn: Button = pending_box.get_child(1) as Button
+	second_btn.pressed.emit()
+	assert_eq(launched.size(), 3)
+	assert_eq(launched[2].get_launch_intent(), CoreTypes.LaunchIntent.RESUME)
+	assert_eq(launched[2].difficulty, CoreTypes.Difficulty.EASY)
+
+	# Escolher Novo jogo e confirmar Difícil emite NEW_GAME
+	menu.open_launch_modal(sudoku_meta)
+	menu.show_new_game_setup()
+	menu.select_difficulty(CoreTypes.Difficulty.HARD)
+	menu.confirm_launch()
+	assert_eq(launched.size(), 4)
+	assert_eq(launched[3].get_launch_intent(), CoreTypes.LaunchIntent.NEW_GAME)
+	assert_eq(launched[3].difficulty, CoreTypes.Difficulty.HARD)
+
+	scene_tree.root.remove_child(menu)
+	menu.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_test_file()
+
+
 func _cleanup_test_file() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

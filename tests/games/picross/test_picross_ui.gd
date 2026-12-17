@@ -245,6 +245,92 @@ func test_picross_random_catalog_draw_avoids_repeats_until_exhausted() -> void:
 	_cleanup_save()
 
 
+func test_picross_autosave_requires_progress_and_launch_intents() -> void:
+	_cleanup_save()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	game.set_animations_enabled(false)
+	game.set_save_manager(save_manager)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	await scene_tree.process_frame
+	assert_true(game.start_catalog_level("easy_heart"))
+
+	# Sem jogadas, não deve criar pendência
+	var empty_matches: Dictionary = (
+		save_manager.get_game_custom_data("picross").get("active_matches", {}) as Dictionary
+	)
+	assert_true(empty_matches.is_empty())
+
+	# Marca uma célula válida para gerar progresso
+	var puzzle: PuzzleScript = Catalog.find_by_id("easy_heart")
+	var mark_r: int = 0
+	var mark_c: int = 1
+	assert_eq(puzzle.get_cell(mark_r, mark_c), 1)
+	game.tap_cell(mark_r, mark_c)
+
+	var saved_matches: Dictionary = (
+		save_manager.get_game_custom_data("picross").get("active_matches", {}) as Dictionary
+	)
+	assert_true(saved_matches.has("easy"))
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+	# RESUME restaura direto sem abrir ResumeOverlay
+	var resumed: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	resumed.set_animations_enabled(false)
+	resumed.set_save_manager(save_manager)
+	scene_tree.root.add_child(resumed)
+	resumed.setup_session(
+		(
+			GameSessionConfig
+			. create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.RESUME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(resumed.is_resume_overlay_open())
+	var restored: SessionScript = resumed.get_session()
+	assert_not_null(restored)
+	assert_eq(restored.get_cell_state(mark_r, mark_c), Types.CellState.FILLED)
+
+	scene_tree.root.remove_child(resumed)
+	resumed.free()
+	await scene_tree.process_frame
+
+	# NEW_GAME limpa pendência e inicia fase nova direto
+	var fresh: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	fresh.set_animations_enabled(false)
+	fresh.set_save_manager(save_manager)
+	scene_tree.root.add_child(fresh)
+	fresh.setup_session(
+		(
+			GameSessionConfig
+			. create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(fresh.is_resume_overlay_open())
+	var cleared_matches: Dictionary = (
+		save_manager.get_game_custom_data("picross").get("active_matches", {}) as Dictionary
+	)
+	assert_false(cleared_matches.has("easy"))
+
+	scene_tree.root.remove_child(fresh)
+	fresh.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_save()
+
+
 func _cleanup_save() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

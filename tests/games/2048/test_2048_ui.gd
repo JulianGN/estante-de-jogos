@@ -259,6 +259,50 @@ func test_2048_first_launch_and_resume_requires_progress() -> void:
 	second_game.free()
 	await scene_tree.process_frame
 
+	# 3b. LaunchIntent.RESUME retoma direto sem abrir ResumeOverlay
+	var direct_resume: GameModule = GAME_2048_SCENE.instantiate() as GameModule
+	direct_resume.call("set_animations_enabled", false)
+	direct_resume.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(direct_resume)
+	direct_resume.setup_session(
+		(
+			GameSessionConfig
+			. create("2048", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+			. with_launch_intent(CoreTypes.LaunchIntent.RESUME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(direct_resume.call("is_resume_overlay_open")))
+	assert_true((direct_resume.call("get_session") as SessionScript).has_progress())
+
+	scene_tree.root.remove_child(direct_resume)
+	direct_resume.free()
+	await scene_tree.process_frame
+
+	# 3c. LaunchIntent.NEW_GAME descarta o save e inicia limpo sem ResumeOverlay
+	var direct_new: GameModule = GAME_2048_SCENE.instantiate() as GameModule
+	direct_new.call("set_animations_enabled", false)
+	direct_new.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(direct_new)
+	direct_new.setup_session(
+		(
+			GameSessionConfig
+			. create("2048", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(direct_new.call("is_resume_overlay_open")))
+	assert_false((direct_new.call("get_session") as SessionScript).has_progress())
+	var after_new_matches: Dictionary = (
+		save_manager.get_game_custom_data("2048").get("active_matches", {}) as Dictionary
+	)
+	assert_false(after_new_matches.has("medium"))
+
+	scene_tree.root.remove_child(direct_new)
+	direct_new.free()
+	await scene_tree.process_frame
+
 	# 4. Save legado com 0 jogadas deve ser descartado sem abrir ResumeOverlay
 	var zero_session: SessionScript = SessionScript.create(CoreTypes.Difficulty.MEDIUM, 88)
 	var stale_data: Dictionary = {"active_matches": {"medium": zero_session.to_dict()}}

@@ -1,6 +1,8 @@
 class_name GameSessionConfig
 extends RefCounted
 
+const OPTION_LAUNCH_INTENT: String = "launch_intent"
+
 var game_id: String = ""
 var mode: CoreTypes.GameMode = CoreTypes.GameMode.VS_AI
 var difficulty: CoreTypes.Difficulty = CoreTypes.Difficulty.MEDIUM
@@ -44,3 +46,12 @@ func validate_against(metadata: GameMetadata) -> PackedStringArray:
 
 func is_valid_for(metadata: GameMetadata) -> bool:
 	return validate_against(metadata).is_empty()
+
+
+func get_launch_intent() -> CoreTypes.LaunchIntent:
+	return CoreTypes.launch_intent_from_key(str(options.get(OPTION_LAUNCH_INTENT, "auto")))
+
+
+func with_launch_intent(intent: CoreTypes.LaunchIntent) -> GameSessionConfig:
+	options[OPTION_LAUNCH_INTENT] = CoreTypes.launch_intent_to_key(intent)
+	return self

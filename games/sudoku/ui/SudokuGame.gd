@@ -12,10 +12,12 @@ const COLOR_INFO_NORMAL: Color = Color(0.14, 0.08, 0.04, 1.0)
 const COLOR_INFO_ERROR: Color = Color(0.69, 0.13, 0.11, 1.0)
 
 var _session: SessionScript
+var _save_manager: SaveManagerService
 var _selected_cell: int = -1
 var _notes_mode: bool = false
 var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
+var _entry_started: bool = false
 var _timer_label: Label
 var _new_game_btn: Button
 
@@ -42,7 +44,10 @@ func _ready() -> void:
 	_setup_hud_extras()
 	_connect_signals()
 	if _session == null:
-		_begin_entry_flow()
+		if session_config != null:
+			_begin_entry_flow()
+		else:
+			call_deferred("_ensure_started")
 
 
 func _exit_tree() -> void:
@@ -104,6 +109,14 @@ func set_animations_enabled(enabled: bool) -> void:
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
 	_skip_saved_prompt_for_test = skip
+
+
+func set_save_manager(manager: SaveManagerService) -> void:
+	_save_manager = manager
+
+
+func is_resume_overlay_open() -> bool:
+	return _resume_overlay != null and _resume_overlay.visible
 
 
 func start_new_game_sync(seed_value: int) -> void:
@@ -286,16 +299,28 @@ func _setup_hud_extras() -> void:
 	_new_game_btn.custom_minimum_size = Vector2(116, 84)
 	_new_game_btn.focus_mode = Control.FOCUS_NONE
 	_new_game_btn.add_theme_font_size_override("font_size", 32)
-	var err: Error = _new_game_btn.pressed.connect(_start_async_new_game)
+	var err: Error = _new_game_btn.pressed.connect(_on_new_game_button_pressed)
 	if err != OK:
 		push_warning("SudokuGame: falha ao conectar botão Novo (%d)." % err)
 	_hud.get_extra_slot().add_child(_new_game_btn)
 
 
+func _ensure_started() -> void:
+	if not _entry_started and _session == null:
+		_begin_entry_flow()
+
+
 func _begin_entry_flow() -> void:
+	_entry_started = true
 	_hud.hide_overlays()
 	_board.animations_enabled = _animations_enabled
-	if not _skip_saved_prompt_for_test:
+	var intent: CoreTypes.LaunchIntent = _current_launch_intent()
+	if intent == CoreTypes.LaunchIntent.NEW_GAME:
+		_clear_saved_match(_current_difficulty())
+		_start_async_new_game()
+		return
+
+	if not _skip_saved_prompt_for_test or intent == CoreTypes.LaunchIntent.RESUME:
 		var saved: SessionScript = _load_saved_match(_current_difficulty())
 		if saved != null:
 			_session = saved
@@ -306,6 +331,10 @@ func _begin_entry_flow() -> void:
 			_board.set_hint_cell(-1)
 			_set_default_info_text()
 			_refresh_all_ui()
+			if intent == CoreTypes.LaunchIntent.RESUME:
+				_resume_overlay.visible = false
+				_match_timer.start()
+				return
 			_resume_details_label.text = (
 				"%s • %s\nFaltam %d • Erros %d/%d"
 				% [
@@ -362,7 +391,6 @@ func _apply_generated_puzzle(generated: Dictionary) -> void:
 	_board.set_session(_session)
 	_set_default_info_text()
 	_refresh_all_ui()
-	_persist_active_match()
 	_match_timer.start()
 
 
@@ -370,7 +398,10 @@ func _refresh_after_board_edit() -> void:
 	_board.queue_redraw()
 	_refresh_all_ui()
 	if _session != null and not _session.is_game_over():
-		_persist_active_match()
+		if _session.has_progress():
+			_persist_active_match()
+		else:
+			_clear_saved_match(_current_difficulty())
 
 
 func _refresh_all_ui() -> void:
@@ -472,6 +503,12 @@ func _on_resume_new_pressed() -> void:
 	_start_async_new_game()
 
 
+func _on_new_game_button_pressed() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	_start_async_new_game()
+
+
 func _on_hud_exit_confirmed() -> void:
 	_generation_token += 1
 	_match_timer.stop()
@@ -486,14 +523,21 @@ func _on_hud_replay_requested() -> void:
 
 
 func _persist_active_match() -> void:
-	if _session == null or _session.is_game_over():
+	if _session == null or _session.is_game_over() or not _session.has_progress():
 		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return
 	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
 	var matches: Dictionary = data.get("active_matches", {}) as Dictionary
-	matches[CoreTypes.difficulty_to_key(_session.difficulty)] = _session.to_dict()
+	var payload: Dictionary = _session.to_dict()
+	payload["mode"] = CoreTypes.game_mode_to_key(CoreTypes.GameMode.SOLO)
+	payload["saved_at"] = int(Time.get_unix_time_from_system())
+	payload["hub_summary"] = (
+		"Faltam %d • Erros %d/%d"
+		% [_session.count_remaining_cells(), _session.mistakes, _session.max_mistakes]
+	)
+	matches[CoreTypes.difficulty_to_key(_session.difficulty)] = payload
 	data["active_matches"] = matches
 	var err: Error = manager.set_game_custom_data(GAME_ID, data)
 	if err != OK:
@@ -513,7 +557,8 @@ func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
 	if not raw is Dictionary or (raw as Dictionary).is_empty():
 		return null
 	var loaded: SessionScript = SessionScript.from_dict(raw as Dictionary)
-	if loaded == null or loaded.is_game_over():
+	if loaded == null or loaded.is_game_over() or not loaded.has_progress():
+		_clear_saved_match(difficulty)
 		return null
 	return loaded
 
@@ -541,6 +586,12 @@ func _current_difficulty() -> CoreTypes.Difficulty:
 	return CoreTypes.Difficulty.MEDIUM
 
 
+func _current_launch_intent() -> CoreTypes.LaunchIntent:
+	if session_config != null:
+		return session_config.get_launch_intent()
+	return CoreTypes.LaunchIntent.AUTO
+
+
 func _wait_generation_task() -> void:
 	if _generation_task_id != -1:
 		WorkerThreadPool.wait_for_task_completion(_generation_task_id)
@@ -548,6 +599,8 @@ func _wait_generation_task() -> void:
 
 
 func _resolve_save_manager() -> SaveManagerService:
+	if _save_manager != null:
+		return _save_manager
 	var node: Node = get_node_or_null("/root/SaveManager")
 	if node is SaveManagerService:
 		return node as SaveManagerService

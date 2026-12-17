@@ -206,45 +206,94 @@ theme_override_font_sizes/font_size = 32
 text = "Histórico"
 autowrap_mode = 3
 
-[node name="ModeLabel" type="Label" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
-theme_override_font_sizes/font_size = 34
-text = "Modo"
-
-[node name="ModeButtonsBox" type="HBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn"]
+[node name="PendingSection" type="VBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="DifficultySection" type="VBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn"]
+[node name="PendingTitleLabel" type="Label" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/PendingSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 34
+text = "Partida em andamento"
+
+[node name="PendingDetailsLabel" type="Label" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/PendingSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.21, 0.13, 0.07, 1)
+theme_override_font_sizes/font_size = 32
+text = "Detalhes da partida pendente"
+autowrap_mode = 3
+
+[node name="PendingButtonsBox" type="VBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/PendingSection"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="DifficultyLabel" type="Label" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/DifficultySection"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
-theme_override_font_sizes/font_size = 34
-text = "Dificuldade"
-
-[node name="DifficultyButtonsBox" type="HBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/DifficultySection"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="ActionRow" type="HBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn"]
+[node name="PendingActionRow" type="HBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/PendingSection"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="CancelModalButton" type="Button" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/ActionRow"]
+[node name="PendingCancelButton" type="Button" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/PendingSection/PendingActionRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Cancelar"
 
-[node name="StartMatchButton" type="Button" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/ActionRow"]
+[node name="PendingNewGameButton" type="Button" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/PendingSection/PendingActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Novo jogo"
+
+[node name="SetupSection" type="VBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="ModeLabel" type="Label" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 34
+text = "Modo"
+
+[node name="ModeButtonsBox" type="HBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DifficultySection" type="VBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="DifficultyLabel" type="Label" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection/DifficultySection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 34
+text = "Dificuldade"
+
+[node name="DifficultyButtonsBox" type="HBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection/DifficultySection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ActionRow" type="HBoxContainer" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CancelModalButton" type="Button" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cancelar"
+
+[node name="StartMatchButton" type="Button" parent="ModeModalOverlay/CenterBox/ModalCard/ModalColumn/SetupSection/ActionRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2

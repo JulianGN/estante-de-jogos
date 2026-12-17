@@ -227,6 +227,69 @@ func set_game_custom_data(game_id: String, data: Dictionary) -> Error:
 	return save_data()
 
 
+func get_pending_matches(metadata: GameMetadata) -> Array[Dictionary]:
+	var pending: Array[Dictionary] = []
+	if metadata == null or metadata.id.strip_edges().is_empty():
+		return pending
+	var data: Dictionary = get_game_custom_data(metadata.id)
+	var raw_matches: Variant = data.get("active_matches", {})
+	if not raw_matches is Dictionary:
+		return pending
+
+	var supported_modes: Array[CoreTypes.GameMode] = metadata.get_supported_modes()
+	var default_mode: CoreTypes.GameMode = (
+		supported_modes[0] if not supported_modes.is_empty() else CoreTypes.GameMode.SOLO
+	)
+	var matches_dict: Dictionary = raw_matches as Dictionary
+	for diff_key: Variant in matches_dict.keys():
+		var raw_entry: Variant = matches_dict[diff_key]
+		if not raw_entry is Dictionary or (raw_entry as Dictionary).is_empty():
+			continue
+		var clean_key: String = str(diff_key).strip_edges().to_lower()
+		var diff: CoreTypes.Difficulty = CoreTypes.difficulty_from_key(clean_key)
+		if CoreTypes.difficulty_to_key(diff) != clean_key:
+			continue
+		if metadata.uses_difficulty() and not metadata.supports_difficulty(diff):
+			continue
+
+		var entry: Dictionary = raw_entry as Dictionary
+		var mode: CoreTypes.GameMode = default_mode
+		if entry.has("mode"):
+			var parsed_mode: CoreTypes.GameMode = CoreTypes.game_mode_from_key(str(entry["mode"]))
+			if metadata.supports_mode(parsed_mode):
+				mode = parsed_mode
+
+		(
+			pending
+			. append(
+				{
+					"game_id": metadata.id,
+					"difficulty": diff,
+					"difficulty_key": clean_key,
+					"mode": mode,
+					"elapsed_seconds": maxi(0, int(entry.get("elapsed_seconds", 0))),
+					"saved_at": maxi(0, int(entry.get("saved_at", 0))),
+					"summary": str(entry.get("hub_summary", "")).strip_edges(),
+				}
+			)
+		)
+
+	pending.sort_custom(_compare_pending_matches)
+	return pending
+
+
+func has_pending_matches(metadata: GameMetadata) -> bool:
+	return not get_pending_matches(metadata).is_empty()
+
+
+func _compare_pending_matches(a: Dictionary, b: Dictionary) -> bool:
+	var saved_a: int = int(a.get("saved_at", 0))
+	var saved_b: int = int(b.get("saved_at", 0))
+	if saved_a != saved_b:
+		return saved_a > saved_b
+	return int(a.get("difficulty", 0)) < int(b.get("difficulty", 0))
+
+
 func _ensure_loaded() -> void:
 	if not _loaded:
 		load_data()

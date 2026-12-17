@@ -75,6 +75,15 @@ func is_game_over() -> bool:
 	return is_won() or is_lost()
 
 
+func has_progress() -> bool:
+	if mistakes > 0 or hints_used > 0:
+		return true
+	for i in range(Types.CELLS):
+		if values[i] != puzzle[i] or notes[i] != 0:
+			return true
+	return false
+
+
 func can_undo() -> bool:
 	return not is_game_over() and not _undo_stack.is_empty()
 

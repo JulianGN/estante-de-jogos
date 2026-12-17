@@ -185,6 +185,7 @@ func start_catalog_level(level_id: String) -> bool:
 	_entry_started = true
 	_generation_token += 1
 	_wait_generation_task()
+	Storage.clear_saved_match(_resolve_save_manager(), _current_difficulty())
 	Storage.record_drawn_level(_resolve_save_manager(), puzzle.difficulty, puzzle.id, false)
 	_start_puzzle_session(puzzle, 0)
 	return true
@@ -194,6 +195,7 @@ func start_random_game_sync(width: int, height: int, seed_value: int = 0) -> voi
 	_entry_started = true
 	_generation_token += 1
 	_wait_generation_task()
+	Storage.clear_saved_match(_resolve_save_manager(), _current_difficulty())
 	var diff: CoreTypes.Difficulty = _current_difficulty()
 	var src: Types.PuzzleSource = (
 		Types.PuzzleSource.CUSTOM
@@ -357,6 +359,10 @@ func is_result_overlay_open() -> bool:
 	return is_node_ready() and _result_overlay.visible
 
 
+func is_resume_overlay_open() -> bool:
+	return is_node_ready() and _resume_overlay.visible
+
+
 func _ensure_started() -> void:
 	if not _entry_started and _session == null:
 		_begin_entry_flow()
@@ -429,32 +435,44 @@ func _begin_entry_flow() -> void:
 	_setup_overlay.visible = false
 	_generating_overlay.visible = false
 	_result_overlay.visible = false
-
-	var saved: SessionScript = Storage.load_saved_match(_resolve_save_manager(), diff)
-	if saved != null and not _skip_saved_prompt_for_test:
-		_session = saved
-		_rule_mode = saved.rule_mode
-		_auto_cross_enabled = saved.auto_cross_enabled
-		_board.animations_enabled = _animations_enabled
-		_board.set_session(_session)
-		_refresh_all_ui()
-		var p_title: String = _visible_puzzle_title()
-		_resume_details_label.text = (
-			"%s (%d×%d)\nProgresso: %d%% • Tempo: %s"
-			% [
-				p_title,
-				saved.puzzle.width,
-				saved.puzzle.height,
-				int(round(saved.get_progress_ratio() * 100.0)),
-				CoreTypes.format_duration(saved.elapsed_seconds),
-			]
-		)
-		_resume_overlay.visible = true
-		_match_timer.stop()
-		return
+	var intent: CoreTypes.LaunchIntent = _current_launch_intent()
+	if intent == CoreTypes.LaunchIntent.NEW_GAME:
+		Storage.clear_saved_match(_resolve_save_manager(), diff)
+	elif not _skip_saved_prompt_for_test or intent == CoreTypes.LaunchIntent.RESUME:
+		var saved: SessionScript = Storage.load_saved_match(_resolve_save_manager(), diff)
+		if saved != null:
+			_restore_saved_session(saved, intent == CoreTypes.LaunchIntent.RESUME)
+			return
 
 	if not _start_drawn_catalog_level(diff):
 		start_random_game_sync(dims.x, dims.y, 0)
+
+
+func _restore_saved_session(saved: SessionScript, auto_resume: bool) -> void:
+	_session = saved
+	_rule_mode = saved.rule_mode
+	_auto_cross_enabled = saved.auto_cross_enabled
+	_board.animations_enabled = _animations_enabled
+	_board.set_session(_session)
+	_refresh_all_ui()
+	if auto_resume:
+		_resume_overlay.visible = false
+		_set_default_info_text()
+		_match_timer.start()
+		return
+	var p_title: String = _visible_puzzle_title()
+	_resume_details_label.text = (
+		"%s (%d×%d)\nProgresso: %d%% • Tempo: %s"
+		% [
+			p_title,
+			saved.puzzle.width,
+			saved.puzzle.height,
+			int(round(saved.get_progress_ratio() * 100.0)),
+			CoreTypes.format_duration(saved.elapsed_seconds),
+		]
+	)
+	_resume_overlay.visible = true
+	_match_timer.stop()
 
 
 func _start_async_random_game(width: int, height: int) -> void:
@@ -520,7 +538,6 @@ func _start_puzzle_session(target_puzzle: PuzzleScript, seed_val: int) -> void:
 	_board.set_session(_session)
 	_set_default_info_text()
 	_refresh_all_ui()
-	_persist_active_match()
 	_match_timer.start()
 
 
@@ -593,7 +610,10 @@ func _refresh_after_board_edit() -> void:
 	_board.queue_redraw()
 	_refresh_all_ui()
 	if _session != null and not _session.is_game_over():
-		_persist_active_match()
+		if _session.has_progress():
+			_persist_active_match()
+		else:
+			Storage.clear_saved_match(_resolve_save_manager(), _current_difficulty())
 
 
 func _refresh_all_ui() -> void:
@@ -832,6 +852,7 @@ func _on_hud_exit_confirmed() -> void:
 
 func _on_hud_replay_requested() -> void:
 	var diff: CoreTypes.Difficulty = _current_difficulty()
+	Storage.clear_saved_match(_resolve_save_manager(), diff)
 	if _session != null and _session.puzzle != null:
 		if (
 			_session.puzzle.source == Types.PuzzleSource.CATALOG
@@ -950,6 +971,12 @@ func _current_difficulty() -> CoreTypes.Difficulty:
 	if session_config != null:
 		return session_config.difficulty
 	return CoreTypes.Difficulty.MEDIUM
+
+
+func _current_launch_intent() -> CoreTypes.LaunchIntent:
+	if session_config != null:
+		return session_config.get_launch_intent()
+	return CoreTypes.LaunchIntent.AUTO
 
 
 func _wait_generation_task() -> void:

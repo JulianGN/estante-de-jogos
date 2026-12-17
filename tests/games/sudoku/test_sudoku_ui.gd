@@ -4,6 +4,7 @@ const SUDOKU_SCENE: PackedScene = preload("res://games/sudoku/ui/SudokuGame.tscn
 const Types = preload("res://games/sudoku/logic/SudokuTypes.gd")
 const Generator = preload("res://games/sudoku/logic/SudokuGenerator.gd")
 const SessionScript = preload("res://games/sudoku/logic/SudokuSession.gd")
+const TEST_RESUME_SAVE_PATH: String = "user://test_sudoku_resume_save.json"
 
 
 func test_sudoku_ui_interactions_notes_hint_and_win() -> void:
@@ -92,3 +93,102 @@ func test_sudoku_ui_interactions_notes_hint_and_win() -> void:
 	scene_tree.root.remove_child(game)
 	game.free()
 	await scene_tree.process_frame
+
+
+func test_sudoku_ui_autosave_requires_progress_and_launch_intents() -> void:
+	_cleanup_resume_save()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_RESUME_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = SUDOKU_SCENE.instantiate() as GameModule
+	game.call("set_animations_enabled", false)
+	game.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("sudoku", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	await scene_tree.process_frame
+	game.call("start_new_game_sync", 6060)
+	await scene_tree.process_frame
+
+	# Sem jogadas, não deve criar pendência
+	var empty_matches: Dictionary = (
+		save_manager.get_game_custom_data("sudoku").get("active_matches", {}) as Dictionary
+	)
+	assert_true(empty_matches.is_empty())
+
+	var session: SessionScript = game.call("get_session") as SessionScript
+	var target: int = -1
+	for i: int in range(Types.CELLS):
+		if session.puzzle[i] == 0:
+			target = i
+			break
+	assert_true(target >= 0)
+	game.call("tap_cell", target)
+	game.call("press_digit", session.solution[target])
+
+	var saved_matches: Dictionary = (
+		save_manager.get_game_custom_data("sudoku").get("active_matches", {}) as Dictionary
+	)
+	assert_true(saved_matches.has("easy"))
+	assert_false((saved_matches["easy"] as Dictionary).get("hub_summary", "").is_empty())
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+	# LaunchIntent.RESUME abre a partida salva direto sem exibir ResumeOverlay
+	var resumed_game: GameModule = SUDOKU_SCENE.instantiate() as GameModule
+	resumed_game.call("set_animations_enabled", false)
+	resumed_game.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(resumed_game)
+	resumed_game.setup_session(
+		(
+			GameSessionConfig
+			. create("sudoku", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.RESUME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(resumed_game.call("is_resume_overlay_open")))
+	var restored: SessionScript = resumed_game.call("get_session") as SessionScript
+	assert_not_null(restored)
+	assert_eq(restored.values[target], session.solution[target])
+
+	scene_tree.root.remove_child(resumed_game)
+	resumed_game.free()
+	await scene_tree.process_frame
+
+	# LaunchIntent.NEW_GAME limpa o save pendente antes de iniciar nova partida
+	var new_game: GameModule = SUDOKU_SCENE.instantiate() as GameModule
+	new_game.call("set_animations_enabled", false)
+	new_game.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(new_game)
+	new_game.setup_session(
+		(
+			GameSessionConfig
+			. create("sudoku", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_false(bool(new_game.call("is_resume_overlay_open")))
+	var cleared_matches: Dictionary = (
+		save_manager.get_game_custom_data("sudoku").get("active_matches", {}) as Dictionary
+	)
+	assert_false(cleared_matches.has("easy"))
+
+	scene_tree.root.remove_child(new_game)
+	new_game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_resume_save()
+
+
+func _cleanup_resume_save() -> void:
+	if FileAccess.file_exists(TEST_RESUME_SAVE_PATH):
+		var err: Error = DirAccess.remove_absolute(
+			ProjectSettings.globalize_path(TEST_RESUME_SAVE_PATH)
+		)
+		assert_eq(err, OK)
