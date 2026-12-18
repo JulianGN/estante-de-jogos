@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A2B18"/>
+      <stop offset="100%" stop-color="#27160C"/>
+    </linearGradient>
+    <radialGradient id="feltBg" cx="50%" cy="48%" r="62%">
+      <stop offset="0%" stop-color="#225A3D"/>
+      <stop offset="100%" stop-color="#133624"/>
+    </radialGradient>
+    <linearGradient id="ivoryCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="100%" stop-color="#EFE3CE"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Mesa de feltro verde -->
+  <rect x="26" y="26" width="204" height="204" rx="22" fill="url(#feltBg)" stroke="#D99B52" stroke-width="3"/>
+
+  <!-- 4 células livres no topo -->
+  <rect x="44" y="46" width="36" height="48" rx="6" fill="#0F2D1D" stroke="#D6B06C" stroke-opacity="0.7" stroke-width="2.5"/>
+  <rect x="88" y="46" width="36" height="48" rx="6" fill="#0F2D1D" stroke="#D6B06C" stroke-opacity="0.7" stroke-width="2.5"/>
+  <rect x="132" y="46" width="36" height="48" rx="6" fill="#0F2D1D" stroke="#D6B06C" stroke-opacity="0.7" stroke-width="2.5"/>
+  <rect x="176" y="46" width="36" height="48" rx="6" fill="url(#ivoryCard)" stroke="#8F6E4B" stroke-width="2.5"/>
+  <polygon points="194,60 202,70 194,80 186,70" fill="#BF2424"/>
+
+  <!-- Coluna esquerda (carta 8 de Paus) -->
+  <rect x="52" y="114" width="68" height="94" rx="10" fill="url(#ivoryCard)" stroke="#8F6E4B" stroke-width="3"/>
+  <text x="62" y="138" font-family="sans-serif" font-size="22" font-weight="bold" fill="#231B18">8</text>
+  <circle cx="86" cy="160" r="8" fill="#231B18"/>
+  <circle cx="77" cy="172" r="8" fill="#231B18"/>
+  <circle cx="95" cy="172" r="8" fill="#231B18"/>
+  <polygon points="86,170 92,190 80,190" fill="#231B18"/>
+
+  <!-- Coluna direita (carta 7 de Copas) -->
+  <rect x="136" y="114" width="68" height="94" rx="10" fill="url(#ivoryCard)" stroke="#8F6E4B" stroke-width="3"/>
+  <text x="146" y="138" font-family="sans-serif" font-size="22" font-weight="bold" fill="#BF2424">7</text>
+  <circle cx="163" cy="164" r="9" fill="#BF2424"/>
+  <circle cx="177" cy="164" r="9" fill="#BF2424"/>
+  <polygon points="155,168 185,168 170,188" fill="#BF2424"/>
+</svg>

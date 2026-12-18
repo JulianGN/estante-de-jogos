@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/freecell.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "freecell"
+title = "FreeCell"
+description = "Todas as cartas ficam abertas desde o início. Use as células livres estrategicamente para levar os naipes de A a K às fundações."
+category = 1
+moods = Array[int]([4, 0])
+icon = ExtResource("2_icon")
+accent_color = Color(0.14, 0.42, 0.34, 1)
+scene_path = "res://games/freecell/ui/FreeCellGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 90

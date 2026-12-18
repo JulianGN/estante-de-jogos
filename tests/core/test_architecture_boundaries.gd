@@ -69,6 +69,7 @@ func test_game_logic_stays_pure_and_pack_ready_modules() -> void:
 		"mastermind",
 		"minesweeper",
 		"solitaire",
+		"freecell",
 	]:
 		var logic_dir: String = "res://games/%s/logic" % game_id
 		assert_not_null(
@@ -89,7 +90,14 @@ func test_game_logic_stays_pure_and_pack_ready_modules() -> void:
 			)
 
 	for pack_game_id: String in [
-		"sudoku", "2048", "picross", "peg_solitaire", "mastermind", "minesweeper", "solitaire"
+		"sudoku",
+		"2048",
+		"picross",
+		"peg_solitaire",
+		"mastermind",
+		"minesweeper",
+		"solitaire",
+		"freecell",
 	]:
 		var pack_files: PackedStringArray = PackedStringArray()
 		_collect_gd_files("res://games/%s" % pack_game_id, pack_files)

@@ -206,6 +206,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Paciência abre confirmação.")
 	assert_eq(router.get_active_game_id(), "solitaire")
 
+	# Também valida lançamento do FreeCell (modo Solo, Baralho) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_freecell: MainMenu = router.get_current_scene() as MainMenu
+	var meta_freecell: GameMetadata = GameCatalog.find_by_id("freecell")
+	assert_not_null(meta_freecell, "FreeCell deve constar no catálogo.")
+	menu_freecell.open_launch_modal(meta_freecell)
+	menu_freecell.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_freecell.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "freecell")
+	var node_freecell: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_freecell)
+	node_freecell.call("set_animations_enabled", false)
+	node_freecell.call("start_new_game", 88)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no FreeCell abre confirmação.")
+	assert_eq(router.get_active_game_id(), "freecell")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

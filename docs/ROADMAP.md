@@ -117,6 +117,10 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar motor lógico puro do **Paciência (Klondike)** (`games/solitaire/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com gerador reverso solúvel para o nível Fácil, Compra 1 (Fácil/Médio) e Compra 3 (Difícil), desfazer completo, dicas, autocompletar e serialização validada.
 - [x] Implementar interface Portrait procedural (`SolitaireBoard` via `_draw` em madeira nogueira e feltro verde com *Tap-to-Move*, envio rápido e *Drag & Drop*, além de `SolitaireGame` com cronômetro, pontuação, autocompletar animado e retomada de partida), registrar `solitaire.tres` + `icons/solitaire.svg` e validar a suíte completa.
 
+### Etapa 15: FreeCell (v1.8)
+- [x] Implementar motor lógico puro do **FreeCell** (`games/freecell/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), reaproveitando `shared/cards/`, com 4 células livres (Fácil/Médio) e 3 células livres (Difícil), distribuição amigável sem Ases enterrados no Fácil, cálculo de *supermove* com desconto para coluna destino vazia, envios seguros para fundação, desfazer completo, dicas lógicas, autocompletar e serialização validada.
+- [x] Implementar interface Portrait procedural (`FreeCellBoard` via `_draw` em madeira nogueira e feltro verde com grade simétrica de 8 colunas, *Tap-to-Move* e *Drag & Drop*, além de `FreeCellGame` com cronômetro, pontuação, autocompletar animado e retomada de partida), registrar `freecell.tres` + `icons/freecell.svg` e validar a suíte completa.
+
 ---
 
 ## Backlog de Jogos de Baralho (`shared/cards/`)

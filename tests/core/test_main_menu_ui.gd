@@ -285,7 +285,7 @@ func test_catalog_filters_by_category_and_shows_moods() -> void:
 	await scene_tree.process_frame
 
 	var initial_cards: Array[GameCard] = menu.get_game_cards()
-	assert_eq(initial_cards.size(), 8, "Estante deve listar inicialmente os 8 jogos.")
+	assert_eq(initial_cards.size(), 9, "Estante deve listar inicialmente os 9 jogos.")
 	var first_cat_lbl: Label = initial_cards[0].find_child("CategoryLabel", true, false) as Label
 	var first_moods_lbl: Label = initial_cards[0].find_child("MoodsLabel", true, false) as Label
 	assert_not_null(first_cat_lbl)
@@ -323,8 +323,9 @@ func test_catalog_filters_by_category_and_shows_moods() -> void:
 	cards_btn.pressed.emit()
 	await scene_tree.process_frame
 	var cards_list: Array[GameCard] = menu.get_game_cards()
-	assert_eq(cards_list.size(), 1, "Baralho deve exibir Paciência.")
+	assert_eq(cards_list.size(), 2, "Baralho deve exibir Paciência e FreeCell.")
 	assert_eq(cards_list[0].get_metadata().id, "solitaire")
+	assert_eq(cards_list[1].get_metadata().id, "freecell")
 
 	logic_btn.pressed.emit()
 	await scene_tree.process_frame
@@ -332,14 +333,14 @@ func test_catalog_filters_by_category_and_shows_moods() -> void:
 
 	all_btn.pressed.emit()
 	await scene_tree.process_frame
-	assert_eq(menu.get_game_cards().size(), 8, "Chip Todos deve restaurar os 8 jogos.")
+	assert_eq(menu.get_game_cards().size(), 9, "Chip Todos deve restaurar os 9 jogos.")
 
 	board_btn.pressed.emit()
 	await scene_tree.process_frame
 	assert_eq(menu.get_game_cards().size(), 2)
 	filter_bar.clear_filters()
 	await scene_tree.process_frame
-	assert_eq(menu.get_game_cards().size(), 8, "clear_filters deve restaurar todos os jogos.")
+	assert_eq(menu.get_game_cards().size(), 9, "clear_filters deve restaurar todos os jogos.")
 
 	scene_tree.root.remove_child(menu)
 	menu.free()
