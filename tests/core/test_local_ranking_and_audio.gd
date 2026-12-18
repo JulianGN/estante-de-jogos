@@ -101,6 +101,9 @@ func test_main_menu_local_ranking_shows_wed_and_resets() -> void:
 	var summary: String = modal.get_summary_text()
 	assert_contains(summary, "3 partidas")
 	assert_contains(summary, "1 Vitórias • 1 Empates • 1 Derrotas")
+	var entries_list: Control = modal.find_child("RankingEntriesList", true, false) as Control
+	assert_not_null(entries_list)
+	_assert_no_mouse_filter_stop(entries_list)
 
 	assert_true(menu.handle_back_request(), "Back deve fechar modal de ranking.")
 	assert_false(menu.is_ranking_open())
@@ -118,6 +121,16 @@ func test_main_menu_local_ranking_shows_wed_and_resets() -> void:
 	save_manager.free()
 	await scene_tree.process_frame
 	_cleanup_test_file()
+
+
+func _assert_no_mouse_filter_stop(node: Control) -> void:
+	assert_true(
+		node.mouse_filter != Control.MOUSE_FILTER_STOP,
+		"Controle '%s' dentro do RankingScroll não pode usar MOUSE_FILTER_STOP." % node.name,
+	)
+	for child in node.get_children():
+		if child is Control:
+			_assert_no_mouse_filter_stop(child as Control)
 
 
 func _cleanup_test_file() -> void:

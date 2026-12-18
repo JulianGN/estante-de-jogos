@@ -23,6 +23,7 @@ corner_radius_bottom_left = 12
 [node name="GameCard" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 248)
 size_flags_horizontal = 3
+mouse_filter = 1
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
@@ -105,6 +106,7 @@ custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Jogar"
+mouse_filter = 1
 theme_type_variation = &"PrimaryIconButton"
 icon = ExtResource("3_play")
 icon_alignment = 1
@@ -114,6 +116,7 @@ expand_icon = true
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_description_box")
 
 [node name="DetailsColumn" type="VBoxContainer" parent="CardColumn/DescriptionPanel"]
@@ -131,6 +134,7 @@ autowrap_mode = 3
 [node name="DetailsDivider" type="ColorRect" parent="CardColumn/DescriptionPanel/DetailsColumn"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
+mouse_filter = 2
 color = Color(0.76, 0.61, 0.45, 0.75)
 
 [node name="ModesLabel" type="Label" parent="CardColumn/DescriptionPanel/DetailsColumn"]

@@ -158,6 +158,7 @@ func _rebuild_entries() -> void:
 func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
@@ -165,6 +166,7 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 
 	var stripe: ColorRect = ColorRect.new()
 	stripe.custom_minimum_size = Vector2(10, 0)
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stripe.color = metadata.accent_color
 	row.add_child(stripe)
 
@@ -194,6 +196,7 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 	var reset_btn: Button = Button.new()
 	reset_btn.text = "Zerar"
 	reset_btn.custom_minimum_size = Vector2(148, 80)
+	reset_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	reset_btn.disabled = (played == 0)
 	var conn_err: Error = reset_btn.pressed.connect(request_reset_game.bind(metadata.id))
 	if conn_err != OK:

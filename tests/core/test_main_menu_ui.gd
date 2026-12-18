@@ -344,6 +344,49 @@ func test_catalog_filters_by_category_and_shows_moods() -> void:
 	_cleanup_test_file()
 
 
+func test_catalog_scroll_children_do_not_block_touch_drag() -> void:
+	_cleanup_test_file()
+	var deadzone: int = int(ProjectSettings.get_setting("gui/common/default_scroll_deadzone", 0))
+	assert_true(
+		deadzone >= 12, "default_scroll_deadzone deve permitir distinguir toque de arraste."
+	)
+
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var menu: MainMenu = MAIN_MENU_SCENE.instantiate() as MainMenu
+	menu.set_save_manager(save_manager)
+	scene_tree.root.add_child(menu)
+	await scene_tree.process_frame
+
+	var catalog_scroll: ScrollContainer = (
+		menu.find_child("CatalogScroll", true, false) as ScrollContainer
+	)
+	assert_not_null(catalog_scroll)
+	assert_true(catalog_scroll.scroll_deadzone >= 12)
+
+	var games_list: Control = menu.find_child("GamesList", true, false) as Control
+	assert_not_null(games_list)
+	_assert_no_mouse_filter_stop(games_list)
+
+	scene_tree.root.remove_child(menu)
+	menu.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_test_file()
+
+
+func _assert_no_mouse_filter_stop(node: Control) -> void:
+	assert_true(
+		node.mouse_filter != Control.MOUSE_FILTER_STOP,
+		"Controle '%s' dentro do ScrollContainer não pode usar MOUSE_FILTER_STOP." % node.name,
+	)
+	for child in node.get_children():
+		if child is Control:
+			_assert_no_mouse_filter_stop(child as Control)
+
+
 func _cleanup_test_file() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

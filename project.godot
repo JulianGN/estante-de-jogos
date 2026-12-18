@@ -41,6 +41,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[gui]
+
+common/default_scroll_deadzone=18
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

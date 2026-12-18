@@ -20,7 +20,7 @@ var _count_labels: Array[Label] = []
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 12)
+	add_theme_constant_override("separation", 14)
 	_build_actions_row()
 	_build_digits_rows()
 
@@ -42,9 +42,7 @@ func refresh(session: SessionScript, selected_cell: int, notes_mode: bool) -> vo
 	_notes_button.disabled = game_over
 	_notes_button.set_pressed_no_signal(notes_mode)
 	_notes_button.text = "Notas"
-	var target_var: StringName = &"PrimaryButton" if notes_mode else &""
-	if _notes_button.theme_type_variation != target_var:
-		_apply_button_variation(_notes_button, target_var)
+	_notes_button.theme_type_variation = &"PrimaryButton" if notes_mode else &""
 	_notes_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	for i in range(Types.SIZE):
@@ -53,9 +51,16 @@ func refresh(session: SessionScript, selected_cell: int, notes_mode: bool) -> vo
 		var completed: bool = remaining <= 0
 		var btn: Button = _digit_buttons[i]
 		btn.disabled = game_over or locked_cell or completed
-		_digit_labels[i].modulate.a = 0.35 if btn.disabled else 1.0
+		_digit_labels[i].modulate.a = 0.42 if btn.disabled else 1.0
 		_count_labels[i].text = "✓" if completed else str(remaining)
-		_count_labels[i].modulate.a = 0.45 if btn.disabled else 0.90
+		(
+			_count_labels[i]
+			. add_theme_color_override(
+				"font_color",
+				Color(0.14, 0.36, 0.20, 1.0) if completed else Color(0.45, 0.28, 0.14, 1.0),
+			)
+		)
+		_count_labels[i].modulate.a = 0.55 if btn.disabled else 0.92
 
 
 func get_digit_button(digit: int) -> Button:
@@ -82,7 +87,7 @@ func get_hint_button() -> Button:
 
 func _build_actions_row() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 
 	_undo_button = _make_action_button("Desfazer")
@@ -90,7 +95,7 @@ func _build_actions_row() -> void:
 	_notes_button = _make_action_button("Notas")
 	_notes_button.toggle_mode = true
 	_hint_button = _make_action_button("Dica")
-	_apply_button_variation(_hint_button, &"PrimaryButton")
+	_hint_button.theme_type_variation = &"PrimaryButton"
 
 	row.add_child(_undo_button)
 	row.add_child(_erase_button)
@@ -107,11 +112,11 @@ func _build_actions_row() -> void:
 
 func _build_digits_rows() -> void:
 	var row_top: HBoxContainer = HBoxContainer.new()
-	row_top.add_theme_constant_override("separation", 10)
+	row_top.add_theme_constant_override("separation", 12)
 	add_child(row_top)
 
 	var row_bottom: HBoxContainer = HBoxContainer.new()
-	row_bottom.add_theme_constant_override("separation", 10)
+	row_bottom.add_theme_constant_override("separation", 12)
 	add_child(row_bottom)
 
 	for d in range(1, Types.SIZE + 1):
@@ -124,11 +129,10 @@ func _build_digits_rows() -> void:
 
 func _make_digit_button(d: int) -> Button:
 	var btn: Button = Button.new()
-	btn.custom_minimum_size = Vector2(0, 104)
+	btn.custom_minimum_size = Vector2(0, 148)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.tooltip_text = "Inserir %d" % d
-	_apply_compact_padding(btn)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -141,7 +145,7 @@ func _make_digit_button(d: int) -> Button:
 	num_lbl.text = str(d)
 	num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	num_lbl.add_theme_font_size_override("font_size", 48)
+	num_lbl.add_theme_font_size_override("font_size", 56)
 	num_lbl.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	vbox.add_child(num_lbl)
 
@@ -149,7 +153,7 @@ func _make_digit_button(d: int) -> Button:
 	count_lbl.text = "9"
 	count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count_lbl.add_theme_font_size_override("font_size", 24)
+	count_lbl.add_theme_font_size_override("font_size", 26)
 	count_lbl.add_theme_color_override("font_color", Color(0.45, 0.28, 0.14, 1.0))
 	vbox.add_child(count_lbl)
 
@@ -166,31 +170,11 @@ func _make_digit_button(d: int) -> Button:
 func _make_action_button(label_text: String) -> Button:
 	var btn: Button = Button.new()
 	btn.text = label_text
-	btn.custom_minimum_size = Vector2(0, 92)
+	btn.custom_minimum_size = Vector2(0, 108)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", 32)
-	_apply_compact_padding(btn)
 	return btn
-
-
-func _apply_button_variation(btn: Button, variation: StringName) -> void:
-	for state_name: String in ["normal", "hover", "pressed", "focus", "disabled"]:
-		btn.remove_theme_stylebox_override(state_name)
-	btn.theme_type_variation = variation
-	_apply_compact_padding(btn)
-
-
-func _apply_compact_padding(btn: Button) -> void:
-	for state_name: String in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var sb: StyleBox = btn.get_theme_stylebox(state_name)
-		if sb != null:
-			var copy: StyleBox = sb.duplicate()
-			copy.content_margin_left = 6.0
-			copy.content_margin_right = 6.0
-			copy.content_margin_top = 8.0
-			copy.content_margin_bottom = 8.0
-			btn.add_theme_stylebox_override(state_name, copy)
 
 
 func _on_digit_button_pressed(digit: int) -> void:

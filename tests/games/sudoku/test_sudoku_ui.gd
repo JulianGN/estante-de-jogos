@@ -29,6 +29,30 @@ func test_sudoku_ui_interactions_notes_hint_and_win() -> void:
 	assert_not_null(board)
 	assert_not_null(keypad)
 
+	var undo_btn: Button = keypad.call("get_undo_button") as Button
+	var erase_btn: Button = keypad.call("get_erase_button") as Button
+	var notes_btn: Button = keypad.call("get_notes_button") as Button
+	var hint_btn: Button = keypad.call("get_hint_button") as Button
+	assert_not_null(undo_btn)
+	assert_not_null(erase_btn)
+	assert_not_null(notes_btn)
+	assert_not_null(hint_btn)
+	assert_true(undo_btn.custom_minimum_size.y >= 104.0)
+	assert_eq(hint_btn.theme_type_variation, &"PrimaryButton")
+	for action_btn: Button in [undo_btn, erase_btn, notes_btn, hint_btn]:
+		assert_false(
+			action_btn.has_theme_stylebox_override("normal"),
+			"Botões do Sudoku devem herdar estante_theme.tres sem stylebox override.",
+		)
+	for d: int in range(1, Types.SIZE + 1):
+		var digit_btn: Button = keypad.call("get_digit_button", d) as Button
+		assert_not_null(digit_btn)
+		assert_true(digit_btn.custom_minimum_size.y >= 140.0)
+		assert_false(
+			digit_btn.has_theme_stylebox_override("normal"),
+			"Botão de dígito %d deve herdar estante_theme.tres sem stylebox override." % d,
+		)
+
 	# Hit-test cobre todas as 81 células
 	var seen_cells: Dictionary = {}
 	for i in range(Types.CELLS):
@@ -58,9 +82,13 @@ func test_sudoku_ui_interactions_notes_hint_and_win() -> void:
 	# Modo notas
 	game.call("toggle_notes", true)
 	assert_true(bool(game.call("is_notes_mode")))
+	assert_eq(notes_btn.theme_type_variation, &"PrimaryButton")
+	assert_false(notes_btn.has_theme_stylebox_override("normal"))
 	game.call("press_digit", 1)
 	assert_true((session.notes[first] & Types.bit(1)) != 0)
 	game.call("toggle_notes", false)
+	assert_eq(notes_btn.theme_type_variation, &"")
+	assert_false(notes_btn.has_theme_stylebox_override("normal"))
 
 	# Jogada errada + desfazer
 	var wrong: int = 1 if session.solution[first] != 1 else 2
