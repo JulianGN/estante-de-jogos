@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://core/ui/MainMenu.gd" id="1_script"]
 [ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="2_theme"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://core/assets/icons/icon_trophy.svg" id="6_trophy"]
 [ext_resource type="Texture2D" path="res://core/assets/icons/icon_sound_on.svg" id="7_sound_on"]
 [ext_resource type="Texture2D" path="res://core/assets/icons/icon_info.svg" id="8_info"]
+[ext_resource type="PackedScene" path="res://core/ui/components/CatalogFilterBar.tscn" id="9_filter_bar"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -112,11 +113,21 @@ custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 color = Color(0.76, 0.61, 0.45, 0.9)
 
-[node name="EmptyStateLabel" type="Label" parent="SafeMargin/Layout"]
+[node name="CatalogFilterBar" parent="SafeMargin/Layout" instance=ExtResource("9_filter_bar")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EmptyStateBox" type="VBoxContainer" parent="SafeMargin/Layout"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="EmptyStateLabel" type="Label" parent="SafeMargin/Layout/EmptyStateBox"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
 theme_override_font_sizes/font_size = 34
 text = "Nenhum jogo habilitado no catálogo no momento."
@@ -124,7 +135,16 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
+[node name="ClearFiltersButton" type="Button" parent="SafeMargin/Layout/EmptyStateBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(300, 88)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Limpar filtros"
+
 [node name="CatalogScroll" type="ScrollContainer" parent="SafeMargin/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0

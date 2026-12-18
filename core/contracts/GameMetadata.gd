@@ -6,7 +6,8 @@ const PACK_SHA256_LENGTH: int = 64
 @export var id: String = ""
 @export var title: String = ""
 @export_multiline var description: String = ""
-@export var category: String = "Clássicos"
+@export var category: CoreTypes.GameCategory = CoreTypes.GameCategory.LOGIC
+@export var moods: Array[CoreTypes.GameMood] = [CoreTypes.GameMood.CHALLENGING]
 @export var icon: Texture2D
 @export var accent_color: Color = Color(0.85, 0.55, 0.2, 1.0)
 @export_file("*.tscn") var scene_path: String = ""
@@ -62,6 +63,23 @@ func validate() -> PackedStringArray:
 		if not is_valid_sha256(pack_sha256):
 			errors.append("Jogos ON_DEMAND exigem 'pack_sha256' com 64 caracteres hexadecimais.")
 
+	if not CoreTypes.all_categories().has(category):
+		errors.append("O campo 'category' deve conter uma categoria válida.")
+
+	if moods.is_empty():
+		errors.append("O jogo deve declarar ao menos um clima.")
+	else:
+		var valid_moods: Array[CoreTypes.GameMood] = CoreTypes.all_moods()
+		var seen_moods: Dictionary = {}
+		for mood in moods:
+			if not valid_moods.has(mood):
+				errors.append("O campo 'moods' contém um clima inválido.")
+				break
+			if seen_moods.has(mood):
+				errors.append("O campo 'moods' não pode conter climas duplicados.")
+				break
+			seen_moods[mood] = true
+
 	if not icon_path_valid(icon):
 		errors.append("O ícone deve ficar no catálogo do app base (res://core/catalog/).")
 
@@ -114,6 +132,32 @@ func get_default_difficulty() -> CoreTypes.Difficulty:
 
 func is_on_demand() -> bool:
 	return delivery == CoreTypes.DeliveryMode.ON_DEMAND
+
+
+func get_category_label() -> String:
+	return CoreTypes.category_label(category)
+
+
+func has_mood(mood: CoreTypes.GameMood) -> bool:
+	return moods.has(mood)
+
+
+func get_mood_labels() -> PackedStringArray:
+	var labels: PackedStringArray = PackedStringArray()
+	for mood in moods:
+		labels.append(CoreTypes.mood_label(mood))
+	return labels
+
+
+func matches_filter(
+	category_filter: int = CoreTypes.FILTER_NONE,
+	mood_filter: int = CoreTypes.FILTER_NONE,
+) -> bool:
+	if category_filter != CoreTypes.FILTER_NONE and int(category) != category_filter:
+		return false
+	if mood_filter != CoreTypes.FILTER_NONE and not moods.has(mood_filter as CoreTypes.GameMood):
+		return false
+	return true
 
 
 static func icon_path_valid(tex: Texture2D) -> bool:

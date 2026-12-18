@@ -22,7 +22,11 @@ var _in_pending_step: bool = false
 @onready var _sfx_toggle_button: Button = %SfxToggleButton
 @onready var _about_button: Button = %AboutButton
 @onready var _games_list: VBoxContainer = %GamesList
+@onready var _filter_bar: CatalogFilterBar = %CatalogFilterBar
+@onready var _empty_state_box: VBoxContainer = %EmptyStateBox
 @onready var _empty_state_label: Label = %EmptyStateLabel
+@onready var _clear_filters_button: Button = %ClearFiltersButton
+@onready var _catalog_scroll: ScrollContainer = %CatalogScroll
 @onready var _mode_modal_overlay: ColorRect = %ModeModalOverlay
 @onready var _modal_title_label: Label = %ModalTitleLabel
 @onready var _modal_info_button: Button = %ModalInfoButton
@@ -55,6 +59,8 @@ func _ready() -> void:
 		_pending_cancel_button.pressed.connect(_close_modal),
 		_pending_new_game_button.pressed.connect(show_new_game_setup),
 		_ranking_modal.stats_changed.connect(reload_catalog),
+		_filter_bar.filter_changed.connect(_on_filter_changed),
+		_clear_filters_button.pressed.connect(_on_clear_filters_pressed),
 	]
 	for err: Error in conns:
 		if err != OK:
@@ -83,20 +89,12 @@ func reload_catalog() -> void:
 	if not is_node_ready():
 		return
 
-	_clear_children(_games_list)
-	_empty_state_label.visible = _loaded_metadata.is_empty()
+	_filter_bar.configure(_loaded_metadata)
+	_rebuild_game_cards()
 
-	var manager: SaveManagerService = _resolve_save_manager()
-	for metadata in _loaded_metadata:
-		var card: GameCard = GAME_CARD_SCENE.instantiate() as GameCard
-		var stats: Dictionary = {}
-		if manager != null:
-			stats = manager.get_game_stats(metadata.id)
-		_games_list.add_child(card)
-		card.configure(metadata, stats, GamePackService.is_installed(metadata))
-		var card_err: Error = card.play_requested.connect(open_launch_modal)
-		if card_err != OK:
-			push_warning("MainMenu: falha ao conectar card '%s' (%d)." % [metadata.id, card_err])
+
+func get_filter_bar() -> CatalogFilterBar:
+	return _filter_bar
 
 
 func get_loaded_metadata() -> Array[GameMetadata]:
@@ -524,3 +522,55 @@ func _clear_children(container: Node) -> void:
 	for child in container.get_children():
 		container.remove_child(child)
 		child.queue_free()
+
+
+func _rebuild_game_cards() -> void:
+	_clear_children(_games_list)
+
+	var filtered: Array[GameMetadata] = (
+		GameCatalog
+		. filter_games(
+			_loaded_metadata,
+			_filter_bar.get_selected_category(),
+			CoreTypes.FILTER_NONE,
+		)
+	)
+
+	if _loaded_metadata.is_empty():
+		_empty_state_label.text = "Nenhum jogo habilitado no catálogo no momento."
+		_clear_filters_button.visible = false
+		_empty_state_box.visible = true
+		_catalog_scroll.visible = false
+		return
+
+	if filtered.is_empty():
+		_empty_state_label.text = "Nenhum jogo encontrado para os filtros selecionados."
+		_clear_filters_button.visible = true
+		_empty_state_box.visible = true
+		_catalog_scroll.visible = false
+		return
+
+	_empty_state_box.visible = false
+	_clear_filters_button.visible = false
+	_catalog_scroll.visible = true
+
+	var manager: SaveManagerService = _resolve_save_manager()
+	for metadata in filtered:
+		var card: GameCard = GAME_CARD_SCENE.instantiate() as GameCard
+		var stats: Dictionary = {}
+		if manager != null:
+			stats = manager.get_game_stats(metadata.id)
+		_games_list.add_child(card)
+		card.configure(metadata, stats, GamePackService.is_installed(metadata))
+		var card_err: Error = card.play_requested.connect(open_launch_modal)
+		if card_err != OK:
+			push_warning("MainMenu: falha ao conectar card '%s' (%d)." % [metadata.id, card_err])
+
+
+func _on_filter_changed(_category: int) -> void:
+	_rebuild_game_cards()
+
+
+func _on_clear_filters_pressed() -> void:
+	_play_ui_click()
+	_filter_bar.clear_filters()

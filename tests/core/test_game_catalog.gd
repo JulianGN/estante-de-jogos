@@ -28,4 +28,51 @@ func test_load_all_and_find_by_id_returns_backgammon() -> void:
 	assert_true(backgammon.supports_difficulty(CoreTypes.Difficulty.EASY))
 	assert_true(backgammon.supports_difficulty(CoreTypes.Difficulty.MEDIUM))
 	assert_true(backgammon.supports_difficulty(CoreTypes.Difficulty.HARD))
+	assert_eq(backgammon.category, CoreTypes.GameCategory.BOARD)
+	assert_true(backgammon.has_mood(CoreTypes.GameMood.STRATEGIC))
+	assert_true(backgammon.has_mood(CoreTypes.GameMood.CHALLENGING))
 	assert_null(GameCatalog.find_by_id("jogo_inexistente"))
+
+
+func test_catalog_taxonomy_and_filters() -> void:
+	var entries: Array[GameMetadata] = GameCatalog.load_all()
+	assert_eq(entries.size(), 7, "Catálogo deve conter os 7 jogos atuais.")
+
+	var peg: GameMetadata = GameCatalog.find_by_id("peg_solitaire")
+	assert_not_null(peg)
+	assert_eq(peg.category, CoreTypes.GameCategory.BOARD)
+
+	for logic_id: String in ["sudoku", "2048", "picross", "mastermind", "minesweeper"]:
+		var meta: GameMetadata = GameCatalog.find_by_id(logic_id)
+		assert_not_null(meta)
+		assert_eq(meta.category, CoreTypes.GameCategory.LOGIC)
+
+	var available_cats: Array[CoreTypes.GameCategory] = GameCatalog.get_available_categories(
+		entries
+	)
+	assert_eq(
+		available_cats,
+		(
+			[CoreTypes.GameCategory.BOARD, CoreTypes.GameCategory.LOGIC]
+			as Array[CoreTypes.GameCategory]
+		),
+	)
+
+	var available_moods: Array[CoreTypes.GameMood] = GameCatalog.get_available_moods(entries)
+	assert_eq(available_moods, CoreTypes.all_moods())
+
+	var board_games: Array[GameMetadata] = GameCatalog.filter_games(
+		entries, CoreTypes.GameCategory.BOARD, CoreTypes.FILTER_NONE
+	)
+	assert_eq(board_games.size(), 2)
+
+	var fast_games: Array[GameMetadata] = GameCatalog.filter_games(
+		entries, CoreTypes.FILTER_NONE, CoreTypes.GameMood.FAST
+	)
+	assert_eq(fast_games.size(), 4)
+
+	var board_strategic: Array[GameMetadata] = GameCatalog.filter_games(
+		entries, CoreTypes.GameCategory.BOARD, CoreTypes.GameMood.STRATEGIC
+	)
+	assert_eq(board_strategic.size(), 1)
+	assert_eq(board_strategic[0].id, "backgammon")

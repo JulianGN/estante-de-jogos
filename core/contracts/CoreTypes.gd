@@ -6,6 +6,10 @@ enum Difficulty { EASY, MEDIUM, HARD }
 enum MatchOutcome { WIN, LOSS, DRAW, ABORTED }
 enum DeliveryMode { BUNDLED, ON_DEMAND }
 enum LaunchIntent { AUTO, RESUME, NEW_GAME }
+enum GameCategory { BOARD, CARDS, LOGIC }
+enum GameMood { RELAXING, FUN, FAST, CHALLENGING, STRATEGIC }
+
+const FILTER_NONE: int = -1
 
 
 static func game_mode_to_key(mode: GameMode) -> String:
@@ -151,3 +155,101 @@ static func format_duration(total_seconds: int) -> String:
 	if hours > 0:
 		return "%d:%02d:%02d" % [hours, minutes, seconds]
 	return "%02d:%02d" % [minutes, seconds]
+
+
+static func category_to_key(category: GameCategory) -> String:
+	var key: String = "logic"
+	match category:
+		GameCategory.BOARD:
+			key = "board"
+		GameCategory.CARDS:
+			key = "cards"
+		GameCategory.LOGIC:
+			key = "logic"
+	return key
+
+
+static func category_from_key(key: String) -> GameCategory:
+	var category: GameCategory = GameCategory.LOGIC
+	match key.strip_edges().to_lower():
+		"board":
+			category = GameCategory.BOARD
+		"cards":
+			category = GameCategory.CARDS
+		_:
+			category = GameCategory.LOGIC
+	return category
+
+
+static func category_label(category: GameCategory) -> String:
+	var label: String = "Lógica"
+	match category:
+		GameCategory.BOARD:
+			label = "Tabuleiro"
+		GameCategory.CARDS:
+			label = "Baralho"
+		GameCategory.LOGIC:
+			label = "Lógica"
+	return label
+
+
+static func all_categories() -> Array[GameCategory]:
+	return [GameCategory.BOARD, GameCategory.CARDS, GameCategory.LOGIC]
+
+
+static func mood_to_key(mood: GameMood) -> String:
+	var key: String = "challenging"
+	match mood:
+		GameMood.RELAXING:
+			key = "relaxing"
+		GameMood.FUN:
+			key = "fun"
+		GameMood.FAST:
+			key = "fast"
+		GameMood.CHALLENGING:
+			key = "challenging"
+		GameMood.STRATEGIC:
+			key = "strategic"
+	return key
+
+
+static func mood_from_key(key: String) -> GameMood:
+	var mood: GameMood = GameMood.CHALLENGING
+	match key.strip_edges().to_lower():
+		"relaxing":
+			mood = GameMood.RELAXING
+		"fun":
+			mood = GameMood.FUN
+		"fast":
+			mood = GameMood.FAST
+		"strategic":
+			mood = GameMood.STRATEGIC
+		_:
+			mood = GameMood.CHALLENGING
+	return mood
+
+
+static func mood_label(mood: GameMood) -> String:
+	var label: String = "Desafiador"
+	match mood:
+		GameMood.RELAXING:
+			label = "Relaxante"
+		GameMood.FUN:
+			label = "Divertido"
+		GameMood.FAST:
+			label = "Rápido"
+		GameMood.CHALLENGING:
+			label = "Desafiador"
+		GameMood.STRATEGIC:
+			label = "Estratégico"
+	return label
+
+
+static func all_moods() -> Array[GameMood]:
+	return [
+		GameMood.RELAXING,
+		GameMood.FUN,
+		GameMood.FAST,
+		GameMood.CHALLENGING,
+		GameMood.STRATEGIC,
+	]

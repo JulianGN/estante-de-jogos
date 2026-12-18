@@ -45,6 +45,16 @@ func test_core_types_helpers() -> void:
 	assert_eq(CoreTypes.format_duration(3725), "1:02:05")
 	assert_eq(CoreTypes.delivery_mode_from_key("on_demand"), CoreTypes.DeliveryMode.ON_DEMAND)
 	assert_eq(CoreTypes.delivery_mode_to_key(CoreTypes.DeliveryMode.BUNDLED), "bundled")
+	assert_eq(CoreTypes.category_to_key(CoreTypes.GameCategory.BOARD), "board")
+	assert_eq(CoreTypes.category_to_key(CoreTypes.GameCategory.CARDS), "cards")
+	assert_eq(CoreTypes.category_to_key(CoreTypes.GameCategory.LOGIC), "logic")
+	assert_eq(CoreTypes.category_from_key("cards"), CoreTypes.GameCategory.CARDS)
+	assert_eq(CoreTypes.category_label(CoreTypes.GameCategory.CARDS), "Baralho")
+	assert_eq(CoreTypes.all_categories().size(), 3)
+	assert_eq(CoreTypes.mood_to_key(CoreTypes.GameMood.RELAXING), "relaxing")
+	assert_eq(CoreTypes.mood_from_key("strategic"), CoreTypes.GameMood.STRATEGIC)
+	assert_eq(CoreTypes.mood_label(CoreTypes.GameMood.FUN), "Divertido")
+	assert_eq(CoreTypes.all_moods().size(), 5)
 
 
 func test_on_demand_metadata_requires_valid_hash() -> void:

@@ -273,6 +273,77 @@ func test_launch_modal_inverts_question_order_when_pending_matches_exist() -> vo
 	_cleanup_test_file()
 
 
+func test_catalog_filters_by_category_and_shows_moods() -> void:
+	_cleanup_test_file()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var menu: MainMenu = MAIN_MENU_SCENE.instantiate() as MainMenu
+	menu.set_save_manager(save_manager)
+	scene_tree.root.add_child(menu)
+	await scene_tree.process_frame
+
+	var initial_cards: Array[GameCard] = menu.get_game_cards()
+	assert_eq(initial_cards.size(), 7, "Estante deve listar inicialmente os 7 jogos.")
+	var first_cat_lbl: Label = initial_cards[0].find_child("CategoryLabel", true, false) as Label
+	var first_moods_lbl: Label = initial_cards[0].find_child("MoodsLabel", true, false) as Label
+	assert_not_null(first_cat_lbl)
+	assert_not_null(first_moods_lbl)
+	assert_eq(first_cat_lbl.text, "TABULEIRO")
+	assert_eq(first_moods_lbl.text, "Estratégico • Desafiador")
+
+	var filter_bar: CatalogFilterBar = menu.get_filter_bar()
+	assert_not_null(filter_bar)
+	assert_null(
+		filter_bar.find_child("MoodRow", true, false),
+		"Filtro de clima deve permanecer desabilitado por enquanto.",
+	)
+	var cat_buttons: Dictionary = filter_bar.get_category_buttons()
+	assert_true(cat_buttons.has(CoreTypes.FILTER_NONE), "Chip 'Todos' deve existir.")
+	assert_true(
+		cat_buttons.has(int(CoreTypes.GameCategory.BOARD)), "Chip 'Tabuleiro' deve existir."
+	)
+	assert_true(cat_buttons.has(int(CoreTypes.GameCategory.LOGIC)), "Chip 'Lógica' deve existir.")
+	assert_false(
+		cat_buttons.has(int(CoreTypes.GameCategory.CARDS)),
+		"Categoria sem jogos cadastrados deve ficar oculta.",
+	)
+
+	var all_btn: Button = cat_buttons[CoreTypes.FILTER_NONE] as Button
+	var board_btn: Button = cat_buttons[int(CoreTypes.GameCategory.BOARD)] as Button
+	var logic_btn: Button = cat_buttons[int(CoreTypes.GameCategory.LOGIC)] as Button
+	assert_true(board_btn.custom_minimum_size.y >= 76.0, "Chip de categoria deve ter altura ampla.")
+
+	board_btn.pressed.emit()
+	await scene_tree.process_frame
+	var board_cards: Array[GameCard] = menu.get_game_cards()
+	assert_eq(board_cards.size(), 2, "Tabuleiro deve exibir Gamão e Resta Um.")
+	assert_eq(board_cards[0].get_metadata().id, "backgammon")
+	assert_eq(board_cards[1].get_metadata().id, "peg_solitaire")
+
+	logic_btn.pressed.emit()
+	await scene_tree.process_frame
+	assert_eq(menu.get_game_cards().size(), 5, "Lógica deve exibir os 5 jogos de lógica.")
+
+	all_btn.pressed.emit()
+	await scene_tree.process_frame
+	assert_eq(menu.get_game_cards().size(), 7, "Chip Todos deve restaurar os 7 jogos.")
+
+	board_btn.pressed.emit()
+	await scene_tree.process_frame
+	assert_eq(menu.get_game_cards().size(), 2)
+	filter_bar.clear_filters()
+	await scene_tree.process_frame
+	assert_eq(menu.get_game_cards().size(), 7, "clear_filters deve restaurar todos os jogos.")
+
+	scene_tree.root.remove_child(menu)
+	menu.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_test_file()
+
+
 func _cleanup_test_file() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

@@ -61,11 +61,37 @@ func test_default_difficulty_fallback() -> void:
 	assert_eq(meta.get_default_difficulty(), CoreTypes.Difficulty.HARD)
 
 
+func test_taxonomy_validation_and_filter_matching() -> void:
+	var meta: GameMetadata = _build_valid_metadata()
+	assert_eq(meta.get_category_label(), "Tabuleiro")
+	assert_true(meta.has_mood(CoreTypes.GameMood.STRATEGIC))
+	assert_true(meta.has_mood(CoreTypes.GameMood.CHALLENGING))
+	assert_false(meta.has_mood(CoreTypes.GameMood.RELAXING))
+	assert_eq(meta.get_mood_labels(), PackedStringArray(["Estratégico", "Desafiador"]))
+
+	assert_true(meta.matches_filter())
+	assert_true(meta.matches_filter(CoreTypes.GameCategory.BOARD, CoreTypes.FILTER_NONE))
+	assert_true(meta.matches_filter(CoreTypes.FILTER_NONE, CoreTypes.GameMood.STRATEGIC))
+	assert_true(meta.matches_filter(CoreTypes.GameCategory.BOARD, CoreTypes.GameMood.CHALLENGING))
+	assert_false(meta.matches_filter(CoreTypes.GameCategory.CARDS, CoreTypes.FILTER_NONE))
+	assert_false(meta.matches_filter(CoreTypes.FILTER_NONE, CoreTypes.GameMood.FUN))
+
+	var empty_moods: GameMetadata = _build_valid_metadata()
+	empty_moods.moods = []
+	assert_false(empty_moods.is_valid(), "Jogo sem nenhum clima deve falhar.")
+
+	var duplicate_moods: GameMetadata = _build_valid_metadata()
+	duplicate_moods.moods = [CoreTypes.GameMood.FUN, CoreTypes.GameMood.FUN]
+	assert_false(duplicate_moods.is_valid(), "Jogo com climas duplicados deve falhar.")
+
+
 func _build_valid_metadata() -> GameMetadata:
 	var meta: GameMetadata = GameMetadata.new()
 	meta.id = "backgammon"
 	meta.title = "Gamão"
 	meta.description = "Jogo de tabuleiro clássico."
+	meta.category = CoreTypes.GameCategory.BOARD
+	meta.moods = [CoreTypes.GameMood.STRATEGIC, CoreTypes.GameMood.CHALLENGING]
 	meta.scene_path = "res://games/backgammon/ui/BackgammonGame.tscn"
 	meta.supports_ai = true
 	meta.supports_local_multiplayer = true

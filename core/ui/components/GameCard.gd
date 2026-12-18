@@ -10,6 +10,7 @@ var _installed: bool = true
 @onready var _icon_rect: TextureRect = %IconRect
 @onready var _title_label: Label = %TitleLabel
 @onready var _category_label: Label = %CategoryLabel
+@onready var _moods_label: Label = %MoodsLabel
 @onready var _description_panel: PanelContainer = %DescriptionPanel
 @onready var _description_label: Label = %DescriptionLabel
 @onready var _modes_label: Label = %ModesLabel
@@ -78,7 +79,10 @@ func _refresh_ui() -> void:
 	_icon_rect.texture = _metadata.icon
 	_icon_rect.visible = _metadata.icon != null
 	_title_label.text = _metadata.title
-	_category_label.text = _metadata.category.to_upper()
+	_category_label.text = _metadata.get_category_label().to_upper()
+	var mood_labels: PackedStringArray = _metadata.get_mood_labels()
+	_moods_label.text = " • ".join(mood_labels)
+	_moods_label.visible = not mood_labels.is_empty()
 	_description_label.text = _metadata.description
 	_description_label.visible = not _metadata.description.strip_edges().is_empty()
 	_info_button.visible = true

@@ -107,6 +107,17 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar interface Portrait procedural (`MinesweeperBoard` via `_draw` em nogueira, latão e marfim com toque longo para bandeira, e `MinesweeperGame` com alternador **Abrir / Bandeira**, dicas, reiniciar, cronômetro com melhor tempo por dificuldade e retomada de partida).
 - [x] Registrar `minesweeper.tres` e `icons/minesweeper.svg` no catálogo base e validar suíte completa (`tests/games/minesweeper/`, fronteiras arquiteturais e smoke test no Hub).
 
+### Etapa 13: Taxonomia de Categorias e Clima + Filtros no Hub
+- [x] Promover `category` para o enum tipado `CoreTypes.GameCategory` (`Tabuleiro`, `Baralho`, `Lógica`) e adicionar `moods: Array[CoreTypes.GameMood]` (`Relaxante`, `Divertido`, `Rápido`, `Desafiador`, `Estratégico`), com validação estrita em `GameMetadata` e helpers em `GameCatalog`.
+- [x] Atualizar os 7 arquivos `.tres` do catálogo base, exibir os climas no `GameCard` e adicionar a barra acessível `CatalogFilterBar` para filtro por categoria no `MainMenu` (mantendo o suporte a filtros por clima pronto no domínio para expansão futura da estante).
+- [x] Cobrir a taxonomia e o filtro por categoria com testes unitários e de UI na suíte CLI headless.
+
+---
+
+## Backlog de Jogos de Baralho (`shared/cards/`)
+- [ ] **Paciência (Klondike):** módulo compartilhado `shared/cards/` (baralho, naipes, renderização procedural de cartas em estética madeira/feltro/marfim e animações `Tween`), gerador garantidamente solúvel em GDScript puro, dicas, autocompletar e retomada de partida.
+- [ ] **Buraco (Aberto / Fechado):** regras oficiais de canastra limpa/suja, morto e batida com IA offline em GDScript puro (avaliador heurístico e simulação leve para níveis Fácil, Médio e Difícil) e suporte a partidas contra IA.
+
 ---
 
 ## Backlog de Futuros Jogos (Lógica & Raciocínio)

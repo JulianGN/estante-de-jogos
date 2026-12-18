@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=24 format=3]
+[gd_resource type="Theme" load_steps=30 format=3]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_disabled"]
 content_margin_left = 20.0
@@ -421,6 +421,102 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_normal"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.95, 0.89, 0.81, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.66, 0.51, 0.36, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_hover"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.92, 0.84, 0.72, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.61, 0.45, 0.29, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_pressed"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.87, 0.77, 0.62, 1)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.4, 0.25, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_active_normal"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.78, 0.345, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.52, 0.21, 0.02, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_active_hover"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.84, 0.39, 0.1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.52, 0.21, 0.02, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_active_pressed"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.65, 0.275, 0.045, 1)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.18, 0.02, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
 [resource]
 default_font_size = 36
 Button/colors/font_color = Color(0.14, 0.08, 0.04, 1)
@@ -433,6 +529,26 @@ Button/styles/focus = SubResource("StyleBoxFlat_btn_focus")
 Button/styles/hover = SubResource("StyleBoxFlat_btn_hover")
 Button/styles/normal = SubResource("StyleBoxFlat_btn_normal")
 Button/styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+FilterChip/base_type = &"Button"
+FilterChip/colors/font_color = Color(0.21, 0.13, 0.07, 1)
+FilterChip/colors/font_focus_color = Color(0.21, 0.13, 0.07, 1)
+FilterChip/colors/font_hover_color = Color(0.21, 0.13, 0.07, 1)
+FilterChip/colors/font_pressed_color = Color(0.21, 0.13, 0.07, 1)
+FilterChip/font_sizes/font_size = 34
+FilterChip/styles/focus = SubResource("StyleBoxFlat_chip_hover")
+FilterChip/styles/hover = SubResource("StyleBoxFlat_chip_hover")
+FilterChip/styles/normal = SubResource("StyleBoxFlat_chip_normal")
+FilterChip/styles/pressed = SubResource("StyleBoxFlat_chip_pressed")
+FilterChipActive/base_type = &"Button"
+FilterChipActive/colors/font_color = Color(1, 0.99, 0.97, 1)
+FilterChipActive/colors/font_focus_color = Color(1, 0.99, 0.97, 1)
+FilterChipActive/colors/font_hover_color = Color(1, 0.99, 0.97, 1)
+FilterChipActive/colors/font_pressed_color = Color(1, 0.99, 0.97, 1)
+FilterChipActive/font_sizes/font_size = 34
+FilterChipActive/styles/focus = SubResource("StyleBoxFlat_chip_active_hover")
+FilterChipActive/styles/hover = SubResource("StyleBoxFlat_chip_active_hover")
+FilterChipActive/styles/normal = SubResource("StyleBoxFlat_chip_active_normal")
+FilterChipActive/styles/pressed = SubResource("StyleBoxFlat_chip_active_pressed")
 GhostIconButton/base_type = &"Button"
 GhostIconButton/styles/disabled = SubResource("StyleBoxFlat_ghost_normal")
 GhostIconButton/styles/focus = SubResource("StyleBoxFlat_ghost_hover")

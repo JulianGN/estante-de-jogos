@@ -70,6 +70,46 @@ static func find_by_id(
 	return null
 
 
+static func filter_games(
+	items: Array[GameMetadata],
+	category_filter: int = CoreTypes.FILTER_NONE,
+	mood_filter: int = CoreTypes.FILTER_NONE,
+) -> Array[GameMetadata]:
+	var filtered: Array[GameMetadata] = []
+	for item in items:
+		if item != null and item.matches_filter(category_filter, mood_filter):
+			filtered.append(item)
+	return filtered
+
+
+static func get_available_categories(
+	items: Array[GameMetadata],
+) -> Array[CoreTypes.GameCategory]:
+	var present: Dictionary = {}
+	for item in items:
+		if item != null:
+			present[item.category] = true
+	var categories: Array[CoreTypes.GameCategory] = []
+	for category in CoreTypes.all_categories():
+		if present.has(category):
+			categories.append(category)
+	return categories
+
+
+static func get_available_moods(items: Array[GameMetadata]) -> Array[CoreTypes.GameMood]:
+	var present: Dictionary = {}
+	for item in items:
+		if item == null:
+			continue
+		for mood in item.moods:
+			present[mood] = true
+	var available: Array[CoreTypes.GameMood] = []
+	for mood in CoreTypes.all_moods():
+		if present.has(mood):
+			available.append(mood)
+	return available
+
+
 static func _load_valid_metadata(resource_path: String) -> GameMetadata:
 	var loaded: Resource = ResourceLoader.load(resource_path)
 	if not loaded is GameMetadata:

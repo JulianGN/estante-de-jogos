@@ -56,11 +56,15 @@ Centraliza enums fortes e mapeamentos canônicos para eliminar *magic strings*:
 - `Difficulty`: `EASY`, `MEDIUM`, `HARD`
 - `MatchOutcome`: `WIN`, `LOSS`, `DRAW`, `ABORTED`
 - `DeliveryMode`: `BUNDLED`, `ON_DEMAND`
+- `LaunchIntent`: `AUTO`, `RESUME`, `NEW_GAME`
+- `GameCategory`: `BOARD` (Tabuleiro), `CARDS` (Baralho), `LOGIC` (Lógica)
+- `GameMood`: `RELAXING` (Relaxante), `FUN` (Divertido), `FAST` (Rápido), `CHALLENGING` (Desafiador), `STRATEGIC` (Estratégico)
+- `FILTER_NONE` (`-1`): sentinela canônica para filtros desativados na Estante.
 
 ### `GameMetadata` (`Resource`)
 Contrato declarativo de registro de um jogo na estante (`res://core/catalog/<id>.tres`):
 - `id`: slug único (`[a-z0-9_-]+`) usado também como namespace no `SaveManager`.
-- `title`, `description`, `category`, `icon` (sempre em `res://core/catalog/`), `accent_color`, `sort_order`, `enabled`.
+- `title`, `description`, `category` (`CoreTypes.GameCategory`), `moods` (`Array[CoreTypes.GameMood]`), `icon` (sempre em `res://core/catalog/`), `accent_color`, `sort_order`, `enabled`.
 - `scene_path`: caminho `res://.../*.tscn` da cena raiz do jogo.
 - `supports_ai`, `supports_local_multiplayer`, `supports_solo`, `supported_difficulties`.
 - `delivery`, `content_version`, `pack_sha256` (metadados para entrega sob demanda de pacotes `.pck`).
