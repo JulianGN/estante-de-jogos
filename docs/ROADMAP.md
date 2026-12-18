@@ -112,10 +112,14 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Atualizar os 7 arquivos `.tres` do catálogo base, exibir os climas no `GameCard` e adicionar a barra acessível `CatalogFilterBar` para filtro por categoria no `MainMenu` (mantendo o suporte a filtros por clima pronto no domínio para expansão futura da estante).
 - [x] Cobrir a taxonomia e o filtro por categoria com testes unitários e de UI na suíte CLI headless.
 
+### Etapa 14: Módulo de Baralho (`shared/cards/`) e Paciência / Klondike (v1.7)
+- [x] Criar o módulo compartilhado opt-in `shared/cards/` (`CardTypes.gd` para baralho simples/duplo e embaralhamento determinístico; `CardDrawer.gd` para renderização vetorial procedural de frente, verso, naipes e slots).
+- [x] Implementar motor lógico puro do **Paciência (Klondike)** (`games/solitaire/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com gerador reverso solúvel para o nível Fácil, Compra 1 (Fácil/Médio) e Compra 3 (Difícil), desfazer completo, dicas, autocompletar e serialização validada.
+- [x] Implementar interface Portrait procedural (`SolitaireBoard` via `_draw` em madeira nogueira e feltro verde com *Tap-to-Move*, envio rápido e *Drag & Drop*, além de `SolitaireGame` com cronômetro, pontuação, autocompletar animado e retomada de partida), registrar `solitaire.tres` + `icons/solitaire.svg` e validar a suíte completa.
+
 ---
 
 ## Backlog de Jogos de Baralho (`shared/cards/`)
-- [ ] **Paciência (Klondike):** módulo compartilhado `shared/cards/` (baralho, naipes, renderização procedural de cartas em estética madeira/feltro/marfim e animações `Tween`), gerador garantidamente solúvel em GDScript puro, dicas, autocompletar e retomada de partida.
 - [ ] **Buraco (Aberto / Fechado):** regras oficiais de canastra limpa/suja, morto e batida com IA offline em GDScript puro (avaliador heurístico e simulação leve para níveis Fácil, Médio e Difícil) e suporte a partidas contra IA.
 
 ---

@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.6.0)
+## 🎲 Jogos Disponíveis (v1.7.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -92,6 +92,16 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - Gerador **No-Guess** acionado no primeiro toque, protegendo a área `3×3` inicial e validado por solver dedutivo em camadas para dispensar sorte.
   - Tabuleiro procedural em nogueira, latão e marfim com **chording** em números satisfeitos, **toque longo** para bandeira, alternador **Abrir / Bandeira**, dicas lógicas explicadas, melhor tempo por dificuldade e **salvamento automático**.
 
+### 🃏 Paciência (Klondike)
+- **Modo Solo Offline:** 3 níveis de dificuldade:
+  - **Fácil:** compra **1 carta**, distribuição **garantidamente solúvel** e dicas ilimitadas.
+  - **Médio:** compra **1 carta**, baralho clássico aleatório e até 3 dicas.
+  - **Difícil:** compra **3 cartas**, baralho clássico aleatório e 1 dica.
+- **Destaques de Gameplay:**
+  - Mesa procedural em nogueira e feltro verde com cartas desenhadas via `_draw` (`shared/cards/`) e naipes vetoriais nítidos.
+  - Suporte completo a **Tap-to-Move**, toque duplo/repetido para envio rápido à fundação e **Drag & Drop** de cartas ou subpilhas.
+  - **Desfazer** completo, **Dicas** contextuais, **Autocompletar** em cascata quando todas as cartas ocultas forem reveladas, cronômetro, pontuação e **salvamento automático**.
+
 ---
 
 ## ⚡ Atalhos Rápidos de Desenvolvimento (`run.ps1`)
@@ -118,9 +128,9 @@ O projeto inclui um executor de atalhos simplificado na raiz para facilitar o fl
 O código segue padrões rigorosos de Clean Architecture e tipagem estrita no Godot 4:
 
 - **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`).
-- **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`).
-- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`), da Senha Lógica (`games/mastermind/logic/`) e do Campo Minado (`games/minesweeper/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um, Senha Lógica e Campo Minado seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
-- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross, Resta Um, Senha Lógica e Campo Minado, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
+- **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`, `BoardGridDrawer`, `CardTypes`, `CardDrawer`).
+- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`), da Senha Lógica (`games/mastermind/logic/`), do Campo Minado (`games/minesweeper/logic/`) e do Paciência (`games/solitaire/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado e Paciência seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
+- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado e Paciência, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
 
 Para detalhes completos de design e engenharia, consulte:
 - [Documentação de Arquitetura e Guia para Novos Jogos](docs/ARCHITECTURE.md)

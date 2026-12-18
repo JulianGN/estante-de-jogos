@@ -187,6 +187,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Campo Minado abre confirmação.")
 	assert_eq(router.get_active_game_id(), "minesweeper")
 
+	# Também valida lançamento do Paciência (modo Solo, Baralho) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_solitaire: MainMenu = router.get_current_scene() as MainMenu
+	var meta_solitaire: GameMetadata = GameCatalog.find_by_id("solitaire")
+	assert_not_null(meta_solitaire, "Paciência deve constar no catálogo.")
+	menu_solitaire.open_launch_modal(meta_solitaire)
+	menu_solitaire.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_solitaire.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "solitaire")
+	var node_solitaire: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_solitaire)
+	node_solitaire.call("set_animations_enabled", false)
+	node_solitaire.call("start_new_game", 77)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Paciência abre confirmação.")
+	assert_eq(router.get_active_game_id(), "solitaire")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

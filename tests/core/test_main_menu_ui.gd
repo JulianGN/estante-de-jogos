@@ -285,7 +285,7 @@ func test_catalog_filters_by_category_and_shows_moods() -> void:
 	await scene_tree.process_frame
 
 	var initial_cards: Array[GameCard] = menu.get_game_cards()
-	assert_eq(initial_cards.size(), 7, "Estante deve listar inicialmente os 7 jogos.")
+	assert_eq(initial_cards.size(), 8, "Estante deve listar inicialmente os 8 jogos.")
 	var first_cat_lbl: Label = initial_cards[0].find_child("CategoryLabel", true, false) as Label
 	var first_moods_lbl: Label = initial_cards[0].find_child("MoodsLabel", true, false) as Label
 	assert_not_null(first_cat_lbl)
@@ -304,14 +304,12 @@ func test_catalog_filters_by_category_and_shows_moods() -> void:
 	assert_true(
 		cat_buttons.has(int(CoreTypes.GameCategory.BOARD)), "Chip 'Tabuleiro' deve existir."
 	)
+	assert_true(cat_buttons.has(int(CoreTypes.GameCategory.CARDS)), "Chip 'Baralho' deve existir.")
 	assert_true(cat_buttons.has(int(CoreTypes.GameCategory.LOGIC)), "Chip 'Lógica' deve existir.")
-	assert_false(
-		cat_buttons.has(int(CoreTypes.GameCategory.CARDS)),
-		"Categoria sem jogos cadastrados deve ficar oculta.",
-	)
 
 	var all_btn: Button = cat_buttons[CoreTypes.FILTER_NONE] as Button
 	var board_btn: Button = cat_buttons[int(CoreTypes.GameCategory.BOARD)] as Button
+	var cards_btn: Button = cat_buttons[int(CoreTypes.GameCategory.CARDS)] as Button
 	var logic_btn: Button = cat_buttons[int(CoreTypes.GameCategory.LOGIC)] as Button
 	assert_true(board_btn.custom_minimum_size.y >= 76.0, "Chip de categoria deve ter altura ampla.")
 
@@ -322,20 +320,26 @@ func test_catalog_filters_by_category_and_shows_moods() -> void:
 	assert_eq(board_cards[0].get_metadata().id, "backgammon")
 	assert_eq(board_cards[1].get_metadata().id, "peg_solitaire")
 
+	cards_btn.pressed.emit()
+	await scene_tree.process_frame
+	var cards_list: Array[GameCard] = menu.get_game_cards()
+	assert_eq(cards_list.size(), 1, "Baralho deve exibir Paciência.")
+	assert_eq(cards_list[0].get_metadata().id, "solitaire")
+
 	logic_btn.pressed.emit()
 	await scene_tree.process_frame
 	assert_eq(menu.get_game_cards().size(), 5, "Lógica deve exibir os 5 jogos de lógica.")
 
 	all_btn.pressed.emit()
 	await scene_tree.process_frame
-	assert_eq(menu.get_game_cards().size(), 7, "Chip Todos deve restaurar os 7 jogos.")
+	assert_eq(menu.get_game_cards().size(), 8, "Chip Todos deve restaurar os 8 jogos.")
 
 	board_btn.pressed.emit()
 	await scene_tree.process_frame
 	assert_eq(menu.get_game_cards().size(), 2)
 	filter_bar.clear_filters()
 	await scene_tree.process_frame
-	assert_eq(menu.get_game_cards().size(), 7, "clear_filters deve restaurar todos os jogos.")
+	assert_eq(menu.get_game_cards().size(), 8, "clear_filters deve restaurar todos os jogos.")
 
 	scene_tree.root.remove_child(menu)
 	menu.free()

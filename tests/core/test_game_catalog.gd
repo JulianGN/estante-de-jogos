@@ -36,11 +36,15 @@ func test_load_all_and_find_by_id_returns_backgammon() -> void:
 
 func test_catalog_taxonomy_and_filters() -> void:
 	var entries: Array[GameMetadata] = GameCatalog.load_all()
-	assert_eq(entries.size(), 7, "Catálogo deve conter os 7 jogos atuais.")
+	assert_eq(entries.size(), 8, "Catálogo deve conter os 8 jogos atuais.")
 
 	var peg: GameMetadata = GameCatalog.find_by_id("peg_solitaire")
 	assert_not_null(peg)
 	assert_eq(peg.category, CoreTypes.GameCategory.BOARD)
+
+	var solitaire: GameMetadata = GameCatalog.find_by_id("solitaire")
+	assert_not_null(solitaire)
+	assert_eq(solitaire.category, CoreTypes.GameCategory.CARDS)
 
 	for logic_id: String in ["sudoku", "2048", "picross", "mastermind", "minesweeper"]:
 		var meta: GameMetadata = GameCatalog.find_by_id(logic_id)
@@ -53,7 +57,11 @@ func test_catalog_taxonomy_and_filters() -> void:
 	assert_eq(
 		available_cats,
 		(
-			[CoreTypes.GameCategory.BOARD, CoreTypes.GameCategory.LOGIC]
+			[
+				CoreTypes.GameCategory.BOARD,
+				CoreTypes.GameCategory.CARDS,
+				CoreTypes.GameCategory.LOGIC,
+			]
 			as Array[CoreTypes.GameCategory]
 		),
 	)

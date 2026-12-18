@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/solitaire.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "solitaire"
+title = "Paciência"
+description = "Klondike clássico com naipes em marfim e feltro verde. Escolha entre Compra 1 solúvel (Fácil), Compra 1 clássico (Médio) ou Compra 3 (Difícil)."
+category = 1
+moods = Array[int]([0, 1])
+icon = ExtResource("2_icon")
+accent_color = Color(0.16, 0.44, 0.28, 1)
+scene_path = "res://games/solitaire/ui/SolitaireGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 80

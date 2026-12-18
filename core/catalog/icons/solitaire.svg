@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A2B18"/>
+      <stop offset="100%" stop-color="#27160C"/>
+    </linearGradient>
+    <radialGradient id="feltBg" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#225A3D"/>
+      <stop offset="100%" stop-color="#133624"/>
+    </radialGradient>
+    <linearGradient id="ivoryCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="100%" stop-color="#EFE3CE"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Mesa de feltro verde -->
+  <rect x="26" y="26" width="204" height="204" rx="22" fill="url(#feltBg)" stroke="#D99B52" stroke-width="3"/>
+
+  <!-- Carta de trás (K de Copas) -->
+  <g transform="translate(102 132) rotate(-13)">
+    <rect x="-44" y="-62" width="88" height="124" rx="11" fill="url(#ivoryCard)" stroke="#8F6E4B" stroke-width="3"/>
+    <text x="-34" y="-36" font-family="sans-serif" font-size="22" font-weight="bold" fill="#BF2424">K</text>
+    <!-- Copas -->
+    <circle cx="-6" cy="2" r="10" fill="#BF2424"/>
+    <circle cx="6" cy="2" r="10" fill="#BF2424"/>
+    <polygon points="-16,5 16,5 0,24" fill="#BF2424"/>
+  </g>
+
+  <!-- Carta da frente (A de Espadas) -->
+  <g transform="translate(148 126) rotate(10)">
+    <rect x="-44" y="-62" width="88" height="124" rx="11" fill="url(#ivoryCard)" stroke="#8F6E4B" stroke-width="3"/>
+    <text x="-34" y="-36" font-family="sans-serif" font-size="22" font-weight="bold" fill="#231B18">A</text>
+    <!-- Espadas -->
+    <circle cx="-7" cy="8" r="9" fill="#231B18"/>
+    <circle cx="7" cy="8" r="9" fill="#231B18"/>
+    <polygon points="0,-16 15,6 -15,6" fill="#231B18"/>
+    <polygon points="0,4 7,24 -7,24" fill="#231B18"/>
+  </g>
+</svg>
