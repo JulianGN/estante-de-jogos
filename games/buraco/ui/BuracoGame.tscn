@@ -1,10 +1,22 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://games/buraco/ui/BuracoGame.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
 [ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
 [ext_resource type="Script" path="res://games/buraco/ui/BuracoBoard.gd" id="4_board"]
 [ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="5_wood_bg"]
+[ext_resource type="PackedScene" path="res://core/ui/components/HelpModal.tscn" id="6_help"]
+[ext_resource type="PackedScene" path="res://core/ui/components/TutorialToast.tscn" id="7_toast"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_meld.svg" id="8_meld"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_extend.svg" id="9_extend"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_discard.svg" id="10_discard"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_hint.svg" id="11_hint"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_sort.svg" id="12_sort"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_undo.svg" id="13_undo"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_open.svg" id="14_open"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_chevron_down.svg" id="15_down"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_chevron_up.svg" id="16_up"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_help.svg" id="17_help_icon"]
 
 [node name="BuracoGame" type="Control"]
 layout_mode = 3
@@ -38,6 +50,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="MainMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -47,77 +60,69 @@ grow_vertical = 2
 theme_override_constants/margin_left = 14
 theme_override_constants/margin_top = 166
 theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_bottom = 16
 
 [node name="Layout" type="VBoxContainer" parent="MainMargin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="StatsRow" type="HBoxContainer" parent="MainMargin/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="PlayerScoreCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/PlayerScoreCard"]
+[node name="HBox" type="HBoxContainer" parent="MainMargin/Layout/StatsRow/PlayerScoreCard"]
 layout_mode = 2
-theme_override_constants/separation = 0
+alignment = 1
+theme_override_constants/separation = 10
 
-[node name="Caption" type="Label" parent="MainMargin/Layout/StatsRow/PlayerScoreCard/VBox"]
+[node name="Caption" type="Label" parent="MainMargin/Layout/StatsRow/PlayerScoreCard/HBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.32, 0.20, 0.11, 1)
+theme_override_font_sizes/font_size = 26
 text = "VOCÊ"
-horizontal_alignment = 1
 
-[node name="PlayerScoreLabel" type="Label" parent="MainMargin/Layout/StatsRow/PlayerScoreCard/VBox"]
+[node name="PlayerScoreLabel" type="Label" parent="MainMargin/Layout/StatsRow/PlayerScoreCard/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.10, 0.05, 0.02, 1)
+theme_override_font_sizes/font_size = 40
 text = "0"
-horizontal_alignment = 1
 
 [node name="AiScoreCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/AiScoreCard"]
+[node name="HBox" type="HBoxContainer" parent="MainMargin/Layout/StatsRow/AiScoreCard"]
 layout_mode = 2
-theme_override_constants/separation = 0
+alignment = 1
+theme_override_constants/separation = 10
 
-[node name="Caption" type="Label" parent="MainMargin/Layout/StatsRow/AiScoreCard/VBox"]
+[node name="Caption" type="Label" parent="MainMargin/Layout/StatsRow/AiScoreCard/HBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.32, 0.20, 0.11, 1)
+theme_override_font_sizes/font_size = 26
 text = "IA"
-horizontal_alignment = 1
 
-[node name="AiScoreLabel" type="Label" parent="MainMargin/Layout/StatsRow/AiScoreCard/VBox"]
+[node name="AiScoreLabel" type="Label" parent="MainMargin/Layout/StatsRow/AiScoreCard/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.10, 0.05, 0.02, 1)
+theme_override_font_sizes/font_size = 40
 text = "0"
-horizontal_alignment = 1
 
 [node name="VariantButton" type="Button" parent="MainMargin/Layout/StatsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(210, 64)
+custom_minimum_size = Vector2(236, 82)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Modo: Aberto"
-
-[node name="InfoLabel" type="Label" parent="MainMargin/Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.28, 0.17, 0.09, 1)
-theme_override_font_sizes/font_size = 22
-text = "Toque no monte ou no lixo para comprar."
-horizontal_alignment = 1
-autowrap_mode = 2
+theme_override_font_sizes/font_size = 26
+icon = ExtResource("14_open")
+text = "Aberto"
+expand_icon = true
 
 [node name="BuracoBoard" type="Control" parent="MainMargin/Layout"]
 unique_name_in_owner = true
@@ -125,63 +130,139 @@ layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("4_board")
 
-[node name="ActionsRowTop" type="HBoxContainer" parent="MainMargin/Layout"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="MeldButton" type="Button" parent="MainMargin/Layout/ActionsRowTop"]
+[node name="ActionsDock" type="VBoxContainer" parent="MainMargin/Layout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ActionsRowTop" type="HBoxContainer" parent="MainMargin/Layout/ActionsDock"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="MeldButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowTop"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
-text = "Baixar Jogo"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("8_meld")
+text = "Baixar"
+expand_icon = true
 
-[node name="ExtendButton" type="Button" parent="MainMargin/Layout/ActionsRowTop"]
+[node name="ExtendButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowTop"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("9_extend")
 text = "Encaixar"
+expand_icon = true
 
-[node name="DiscardButton" type="Button" parent="MainMargin/Layout/ActionsRowTop"]
+[node name="DiscardButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowTop"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("10_discard")
 text = "Descartar"
+expand_icon = true
 
-[node name="ActionsRowBottom" type="HBoxContainer" parent="MainMargin/Layout"]
+[node name="ActionsRowBottom" type="HBoxContainer" parent="MainMargin/Layout/ActionsDock"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="HintButton" type="Button" parent="MainMargin/Layout/ActionsRowBottom"]
+[node name="HintButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowBottom"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 86)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "Dica"
+tooltip_text = "Dica"
+icon = ExtResource("11_hint")
+icon_alignment = 1
+expand_icon = true
 
-[node name="SortButton" type="Button" parent="MainMargin/Layout/ActionsRowBottom"]
+[node name="SortButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowBottom"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 86)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "Ordem: Naipe"
+tooltip_text = "Alternar ordem por naipe ou valor"
+icon = ExtResource("12_sort")
+icon_alignment = 1
+expand_icon = true
 
-[node name="UndoButton" type="Button" parent="MainMargin/Layout/ActionsRowBottom"]
+[node name="UndoButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowBottom"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 86)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "Desfazer"
+tooltip_text = "Desfazer"
+icon = ExtResource("13_undo")
+icon_alignment = 1
+expand_icon = true
+
+[node name="FooterHelpButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowBottom"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 86)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Ajuda e tutorial"
+icon = ExtResource("17_help_icon")
+icon_alignment = 1
+expand_icon = true
+
+[node name="CollapseFooterButton" type="Button" parent="MainMargin/Layout/ActionsDock/ActionsRowBottom"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 86)
+layout_mode = 2
+tooltip_text = "Recolher botões"
+icon = ExtResource("15_down")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ExpandFooterButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -132.0
+offset_top = -66.0
+offset_right = -18.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+tooltip_text = "Mostrar botões"
+icon = ExtResource("16_up")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ToastAnchor" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 264.0
+offset_bottom = 380.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="TutorialToast" parent="ToastAnchor" instance=ExtResource("7_toast")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
 
 [node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HelpModal" parent="." instance=ExtResource("6_help")]
 unique_name_in_owner = true
 layout_mode = 1
 
@@ -205,44 +286,44 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Card" type="PanelContainer" parent="ResumeOverlay/Center"]
-custom_minimum_size = Vector2(780, 0)
+custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="ResumeOverlay/Center/Card"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="ResumeOverlay/Center/Card/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 38
+theme_override_font_sizes/font_size = 42
 text = "Partida em Andamento"
 horizontal_alignment = 1
 
 [node name="ResumeDetailsLabel" type="Label" parent="ResumeOverlay/Center/Card/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 text = "Aberto"
 horizontal_alignment = 1
 
 [node name="Buttons" type="HBoxContainer" parent="ResumeOverlay/Center/Card/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
 [node name="ResumeNewButton" type="Button" parent="ResumeOverlay/Center/Card/VBox/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 72)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 text = "Nova Partida"
 
 [node name="ResumeContinueButton" type="Button" parent="ResumeOverlay/Center/Card/VBox/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 72)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 text = "Continuar"
 
 [node name="MatchTimer" type="Timer" parent="."]

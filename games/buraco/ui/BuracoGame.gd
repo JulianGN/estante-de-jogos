@@ -8,8 +8,14 @@ const AI = preload("res://games/buraco/logic/BuracoAI.gd")
 const SessionScript = preload("res://games/buraco/logic/BuracoSession.gd")
 const BoardScript = preload("res://games/buraco/ui/BuracoBoard.gd")
 
+const ICON_OPEN: Texture2D = preload("res://games/buraco/assets/icons/icon_open.svg")
+const ICON_CLOSED: Texture2D = preload("res://games/buraco/assets/icons/icon_closed.svg")
+
 const GAME_ID: String = Types.GAME_ID
-const DEFAULT_INFO: String = "Toque no monte ou no lixo para comprar."
+const TOP_MARGIN_EXPANDED: int = 166
+const TOP_MARGIN_COLLAPSED: int = 16
+const BOTTOM_MARGIN_EXPANDED: int = 16
+const BOTTOM_MARGIN_COLLAPSED: int = 72
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -17,21 +23,29 @@ var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
 var _entry_started: bool = false
 var _ai_busy: bool = false
+var _footer_collapsed: bool = false
 var _preferred_variant: Types.Variant = Types.Variant.OPEN
 var _timer_label: Label
 
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _stats_row: HBoxContainer = %StatsRow
+@onready var _actions_dock: VBoxContainer = %ActionsDock
 @onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _toast: TutorialToast = %TutorialToast
 @onready var _board: BoardScript = %BuracoBoard
 @onready var _player_score_label: Label = %PlayerScoreLabel
 @onready var _ai_score_label: Label = %AiScoreLabel
 @onready var _variant_button: Button = %VariantButton
-@onready var _info_label: Label = %InfoLabel
 @onready var _meld_button: Button = %MeldButton
 @onready var _extend_button: Button = %ExtendButton
 @onready var _discard_button: Button = %DiscardButton
 @onready var _hint_button: Button = %HintButton
 @onready var _sort_button: Button = %SortButton
 @onready var _undo_button: Button = %UndoButton
+@onready var _footer_help_button: Button = %FooterHelpButton
+@onready var _collapse_footer_button: Button = %CollapseFooterButton
+@onready var _expand_footer_button: Button = %ExpandFooterButton
 @onready var _resume_overlay: ColorRect = %ResumeOverlay
 @onready var _resume_details_label: Label = %ResumeDetailsLabel
 @onready var _resume_continue_btn: Button = %ResumeContinueButton
@@ -41,7 +55,7 @@ var _timer_label: Label
 
 
 func _ready() -> void:
-	_setup_hud_extras()
+	_setup_hud_and_help()
 	_connect_signals()
 	if _session == null:
 		if session_config != null:
@@ -73,6 +87,8 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
@@ -90,6 +106,8 @@ func set_skip_saved_prompt_for_test(skip: bool) -> void:
 
 func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
+	if is_node_ready() and _help_modal != null:
+		_help_modal.set_save_manager(manager)
 
 
 func start_new_game(custom_seed: int = -1, variant_override: int = -1) -> void:
@@ -106,8 +124,8 @@ func start_new_game(custom_seed: int = -1, variant_override: int = -1) -> void:
 		_resume_overlay.visible = false
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
-		_set_info_text(DEFAULT_INFO)
 		_refresh_all_ui()
+		_show_tutorial_step()
 		_match_timer.start()
 
 
@@ -124,7 +142,6 @@ func load_session_for_testing(custom_session: SessionScript) -> void:
 		_resume_overlay.visible = false
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
-		_set_info_text(DEFAULT_INFO)
 		_refresh_all_ui()
 		if _session != null and not _session.is_game_over():
 			_match_timer.start()
@@ -136,16 +153,39 @@ func get_session() -> SessionScript:
 	return _session
 
 
+func open_help() -> void:
+	if _help_modal != null:
+		_help_modal.open_modal()
+
+
+func set_footer_collapsed(collapsed: bool) -> void:
+	_footer_collapsed = collapsed
+	if is_node_ready():
+		_actions_dock.visible = not _footer_collapsed
+		_expand_footer_button.visible = _footer_collapsed
+		(
+			_main_margin
+			. add_theme_constant_override(
+				"margin_bottom",
+				BOTTOM_MARGIN_COLLAPSED if _footer_collapsed else BOTTOM_MARGIN_EXPANDED,
+			)
+		)
+		_board.queue_redraw()
+
+
+func is_footer_collapsed() -> bool:
+	return _footer_collapsed
+
+
 func press_draw_stock() -> bool:
 	if _session == null or _ai_busy or not _session.is_player_turn():
 		return false
 	var card: int = _session.draw_from_stock()
 	if card < 0:
-		_set_info_text("Não é possível comprar do monte agora.")
+		_show_toast("Não é possível comprar agora.", 3.0)
 		return false
 	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
 	_board.clear_hint()
-	_set_info_text("Comprou %s. Baixe jogos ou descarte." % Types.card_label(card))
 	_after_player_mutation()
 	return true
 
@@ -156,17 +196,13 @@ func press_draw_discard() -> bool:
 	var taken: PackedInt32Array = _session.draw_from_discard()
 	if taken.is_empty():
 		if _session.state.variant == Types.Variant.CLOSED:
-			_set_info_text("No Fechado, é preciso encaixar ou baixar a carta do topo do lixo.")
-		else:
-			_set_info_text("O lixo está vazio.")
+			_show_toast("No Fechado, encaixe ou baixe o topo do lixo.", 4.0)
 		return false
 	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE, 1.08)
 	_board.clear_hint()
 	if _session.state.must_justify_discard:
 		var top_txt: String = Types.card_label(_session.state.drew_from_discard_card)
-		_set_info_text("Baixe ou encaixe %s para justificar o lixo." % top_txt)
-	else:
-		_set_info_text("Comprou %d carta(s) do lixo." % taken.size())
+		_show_toast("Justifique %s em um jogo." % top_txt, 4.5, "justify")
 	_after_player_mutation()
 	return true
 
@@ -176,12 +212,11 @@ func press_create_meld() -> bool:
 		return false
 	var selected: PackedInt32Array = _board.get_selected_cards()
 	if not _session.create_meld(selected):
-		_set_info_text("Selecione 3+ cartas válidas do mesmo naipe (até 1 coringa 2).")
+		_show_toast("Selecione 3+ cartas do mesmo naipe.", 3.5)
 		return false
 	_play_sfx(AudioControllerService.SfxId.PIECE_HIT)
 	_board.clear_selection()
 	_board.clear_hint()
-	_set_info_text("Jogo baixado na mesa!")
 	_after_player_mutation()
 	return true
 
@@ -191,18 +226,17 @@ func press_extend_meld(meld_index: int = -1) -> bool:
 		return false
 	var selected: PackedInt32Array = _board.get_selected_cards()
 	if selected.is_empty():
-		_set_info_text("Selecione ao menos 1 carta para encaixar.")
+		_show_toast("Selecione ao menos 1 carta.", 3.0)
 		return false
 	var target: int = meld_index
 	if target < 0:
 		target = _find_first_fitting_meld(selected)
 	if target < 0 or not _session.extend_meld(target, selected):
-		_set_info_text("As cartas selecionadas não encaixam nesse jogo.")
+		_show_toast("Não encaixa nesse jogo.", 3.0)
 		return false
 	_play_sfx(AudioControllerService.SfxId.PIECE_HIT, 1.08)
 	_board.clear_selection()
 	_board.clear_hint()
-	_set_info_text("Carta(s) encaixada(s)!")
 	_after_player_mutation()
 	return true
 
@@ -212,19 +246,18 @@ func press_discard() -> bool:
 		return false
 	var selected: PackedInt32Array = _board.get_selected_cards()
 	if selected.size() != 1:
-		_set_info_text("Selecione exatamente 1 carta para descartar.")
+		_show_toast("Selecione 1 carta para descartar.", 3.0)
 		return false
 	var card: int = selected[0]
 	if not _session.discard_card(card):
 		if _session.state.must_justify_discard:
-			_set_info_text("Justifique primeiro a carta do lixo antes de descartar.")
+			_show_toast("Justifique primeiro a carta do lixo.", 4.0)
 		else:
-			_set_info_text("Você precisa de 1 canastra limpa para bater após o morto.")
+			_show_toast("Precisa de 1 canastra limpa para bater.", 4.0)
 		return false
 	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE, 0.92)
 	_board.clear_selection()
 	_board.clear_hint()
-	_set_info_text("Você descartou %s." % Types.card_label(card))
 	_after_player_mutation()
 	return true
 
@@ -233,7 +266,7 @@ func press_hint() -> void:
 	if _session == null or _ai_busy:
 		return
 	var hint: Dictionary = _session.get_hint()
-	_set_info_text(str(hint.get("message", "")))
+	_show_toast(str(hint.get("message", "")), 4.5)
 	if hint.has("cards"):
 		_board.set_hint_cards(hint["cards"] as PackedInt32Array)
 	else:
@@ -247,7 +280,6 @@ func press_undo() -> void:
 		_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 		_board.clear_selection()
 		_board.clear_hint()
-		_set_info_text("Jogada desfeita.")
 		_refresh_all_ui()
 
 
@@ -256,7 +288,7 @@ func press_sort() -> void:
 		return
 	var mode: Types.SortMode = _session.toggle_sort_mode()
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
-	_sort_button.text = "Ordem: Valor" if mode == Types.SortMode.BY_RANK else "Ordem: Naipe"
+	_show_toast("Ordem: Valor" if mode == Types.SortMode.BY_RANK else "Ordem: Naipe", 2.0)
 	_board.queue_redraw()
 
 
@@ -267,7 +299,9 @@ func _after_player_mutation() -> void:
 		_on_game_finished()
 		return
 	_persist_active_match()
-	if not _session.is_player_turn():
+	if _session.is_player_turn():
+		_show_tutorial_step()
+	else:
 		_start_ai_turn()
 
 
@@ -305,6 +339,7 @@ func _on_ai_timer_timeout() -> void:
 		_ai_busy = false
 		_ai_timer.stop()
 		_persist_active_match()
+		_show_tutorial_step()
 
 
 func _execute_one_ai_step() -> void:
@@ -312,19 +347,14 @@ func _execute_one_ai_step() -> void:
 	var t: String = str(act.get("type", AI.ACTION_NONE))
 	if t == AI.ACTION_DRAW_DISCARD:
 		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE, 1.05)
-		_set_info_text("IA comprou %d carta(s) do lixo." % int(act.get("count", 0)))
 	elif t == AI.ACTION_DRAW_STOCK:
 		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE, 0.96)
-		_set_info_text("IA comprou do monte.")
 	elif t == AI.ACTION_CREATE_MELD:
 		_play_sfx(AudioControllerService.SfxId.PIECE_HIT, 0.94)
-		_set_info_text("IA baixou um novo jogo.")
 	elif t == AI.ACTION_EXTEND_MELD:
 		_play_sfx(AudioControllerService.SfxId.PIECE_HIT, 1.02)
-		_set_info_text("IA encaixou carta em um jogo.")
 	elif t == AI.ACTION_DISCARD:
 		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE, 0.88)
-		_set_info_text("IA descartou %s. Sua vez!" % Types.card_label(int(act.get("card", -1))))
 
 
 func _on_variant_button_pressed() -> void:
@@ -336,21 +366,111 @@ func _on_variant_button_pressed() -> void:
 	start_new_game()
 
 
-func _setup_hud_extras() -> void:
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_stats_row.visible = not collapsed
+	_main_margin.add_theme_constant_override(
+		"margin_top", TOP_MARGIN_COLLAPSED if collapsed else TOP_MARGIN_EXPANDED
+	)
+	_board.queue_redraw()
+
+
+func _on_tutorial_toggled(enabled: bool) -> void:
+	if enabled:
+		_show_tutorial_step()
+	elif _toast != null:
+		_toast.hide_toast()
+
+
+func _show_tutorial_step() -> void:
+	if _help_modal == null or not _help_modal.is_tutorial_enabled():
+		return
+	if _session == null or _session.is_game_over() or not _session.is_player_turn():
+		return
+	var state: StateScript = _session.state
+	if state.phase == Types.Phase.DRAW:
+		_show_toast("Toque no monte (esq.) ou lixo (meio) para comprar.", 5.0, "tut_draw")
+	elif state.must_justify_discard:
+		_show_toast("Use a carta com borda vermelha para baixar ou encaixar.", 5.0, "tut_just")
+	elif state.has_took_morto(Types.Seat.PLAYER) and not state.has_clean_canasta(Types.Seat.PLAYER):
+		_show_toast("Monte 7 cartas sem coringa (canastra limpa) para bater.", 5.0, "tut_clean")
+	elif state.turn_number == 1:
+		_show_toast(
+			"Selecione 3+ cartas iguais de naipe para baixar, ou 1 para descartar.", 5.0, "tut_play"
+		)
+
+
+func _setup_hud_and_help() -> void:
 	var diff_label: String = CoreTypes.difficulty_label(_current_difficulty())
-	_hud.configure_header("Buraco", "Contra IA · %s" % diff_label)
+	_hud.configure_header("Buraco", "IA · %s" % diff_label)
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
 	var extra: HBoxContainer = _hud.get_extra_slot()
 	_timer_label = Label.new()
 	_timer_label.text = "00:00"
-	_timer_label.add_theme_font_size_override("font_size", 28)
-	_timer_label.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78, 1.0))
+	_timer_label.add_theme_font_size_override("font_size", 32)
+	_timer_label.add_theme_color_override("font_color", Color(0.20, 0.12, 0.06, 1.0))
 	extra.add_child(_timer_label)
+
+	var save_mgr: SaveManagerService = _resolve_save_manager()
+	if save_mgr != null:
+		_help_modal.set_save_manager(save_mgr)
+	var sections: PackedStringArray = PackedStringArray(
+		[
+			(
+				"\n"
+				. join(
+					[
+						"MESA",
+						"• Esquerda (fundo cobre): Monte.",
+						"• Centro (cartas abertas): Lixo.",
+						"• Direita (fundo azul): Mortos.",
+					]
+				)
+			),
+			(
+				"\n"
+				. join(
+					[
+						"SEQUÊNCIAS E CANASTRAS",
+						"• Baixe 3+ cartas seguidas do mesmo naipe.",
+						"• Até 1 coringa (2) por jogo.",
+						"• Selo dourado: Canastra Limpa (+200).",
+						"• Selo cobre: Canastra Suja (+100).",
+					]
+				)
+			),
+			(
+				"\n"
+				. join(
+					[
+						"MODOS",
+						"• Aberto: compra do lixo livre.",
+						"• Fechado: exige usar o topo do lixo.",
+					]
+				)
+			),
+			(
+				"\n"
+				. join(
+					[
+						"BATIDA E CONTROLES",
+						"• Pegue o morto e tenha 1 canastra limpa.",
+						"• Use ▲ e ▼ para recolher topo e rodapé.",
+					]
+				)
+			),
+		]
+	)
+	_help_modal.configure(GAME_ID, "Ajuda · Buraco", sections)
 
 
 func _connect_signals() -> void:
 	var errs: Array[Error] = [
 		_hud.exit_confirmed.connect(_on_exit_confirmed),
 		_hud.replay_requested.connect(_on_replay_requested),
+		_hud.help_requested.connect(open_help),
+		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
+		_help_modal.tutorial_toggled.connect(_on_tutorial_toggled),
 		_board.stock_tapped.connect(press_draw_stock),
 		_board.discard_pile_tapped.connect(press_draw_discard),
 		_board.meld_tapped.connect(press_extend_meld),
@@ -361,6 +481,9 @@ func _connect_signals() -> void:
 		_hint_button.pressed.connect(press_hint),
 		_sort_button.pressed.connect(press_sort),
 		_undo_button.pressed.connect(press_undo),
+		_footer_help_button.pressed.connect(open_help),
+		_collapse_footer_button.pressed.connect(func() -> void: set_footer_collapsed(true)),
+		_expand_footer_button.pressed.connect(func() -> void: set_footer_collapsed(false)),
 		_variant_button.pressed.connect(_on_variant_button_pressed),
 		_match_timer.timeout.connect(_on_match_timer_timeout),
 		_ai_timer.timeout.connect(_on_ai_timer_timeout),
@@ -425,8 +548,8 @@ func _resume_from_dict(saved: Dictionary) -> void:
 	_hud.hide_overlays()
 	_board.animations_enabled = _animations_enabled
 	_board.set_session(_session)
-	_set_info_text("Partida retomada.")
 	_refresh_all_ui()
+	_show_toast("Partida retomada.", 2.5)
 	if not _session.is_game_over():
 		_match_timer.start()
 		if not _session.is_player_turn():
@@ -444,11 +567,13 @@ func _refresh_all_ui() -> void:
 	var ai_pts: int = int(_session.get_score_breakdown(Types.Seat.AI)["total"])
 	_player_score_label.text = str(p_pts)
 	_ai_score_label.text = str(ai_pts)
-	_variant_button.text = "Modo: %s" % Types.variant_label(_session.state.variant)
+	var is_closed: bool = _session.state.variant == Types.Variant.CLOSED
+	_variant_button.text = "Fechado" if is_closed else "Aberto"
+	_variant_button.icon = ICON_CLOSED if is_closed else ICON_OPEN
 	_timer_label.text = CoreTypes.format_duration(_session.state.elapsed_seconds)
 	var diff_label: String = CoreTypes.difficulty_label(_session.difficulty)
 	_hud.configure_header(
-		"Buraco (%s)" % Types.variant_label(_session.state.variant), "Contra IA · %s" % diff_label
+		"Buraco (%s)" % Types.variant_label(_session.state.variant), "IA · %s" % diff_label
 	)
 	_refresh_buttons()
 	_board.queue_redraw()
@@ -540,7 +665,12 @@ func _on_game_finished() -> void:
 
 
 func _on_match_timer_timeout() -> void:
-	if _session != null and not _session.is_game_over() and not _resume_overlay.visible:
+	if (
+		_session != null
+		and not _session.is_game_over()
+		and not _resume_overlay.visible
+		and not _help_modal.is_open()
+	):
 		_session.state.elapsed_seconds += 1
 		_timer_label.text = CoreTypes.format_duration(_session.state.elapsed_seconds)
 
@@ -555,9 +685,9 @@ func _on_replay_requested() -> void:
 	start_new_game()
 
 
-func _set_info_text(text: String) -> void:
-	if _info_label != null:
-		_info_label.text = text
+func _show_toast(text: String, duration: float = 3.5, dedupe_key: String = "") -> void:
+	if _toast != null:
+		_toast.show_message(text, duration, dedupe_key)
 
 
 func _current_difficulty() -> CoreTypes.Difficulty:

@@ -42,6 +42,29 @@ func test_buraco_ui_mount_and_basic_flow() -> void:
 	# Valida que o SaveManager detecta a partida salva pelo Hub após progresso real.
 	assert_true(save_manager.has_pending_matches(meta))
 
+	# Valida recolher/expandir barra superior e inferior
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	hud.set_header_collapsed(true)
+	assert_true(hud.is_header_collapsed())
+	var stats_row: Control = game.find_child("StatsRow", true, false) as Control
+	assert_false(stats_row.visible)
+	hud.set_header_collapsed(false)
+	assert_true(stats_row.visible)
+
+	game.call("set_footer_collapsed", true)
+	assert_true(game.call("is_footer_collapsed"))
+	game.call("set_footer_collapsed", false)
+	assert_false(game.call("is_footer_collapsed"))
+
+	# Valida Central de Ajuda + tutorial e back request
+	game.call("open_help")
+	var help_modal: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
+	assert_true(help_modal.is_open())
+	help_modal.set_tutorial_enabled(true)
+	assert_true(help_modal.is_tutorial_enabled())
+	assert_true(game.handle_back_request(), "Voltar deve fechar a Central de Ajuda primeiro.")
+	assert_false(help_modal.is_open())
+
 	assert_true(game.handle_back_request(), "Voltar deve abrir confirmação de saída.")
 
 	scene_tree.root.remove_child(game)

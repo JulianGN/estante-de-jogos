@@ -3,14 +3,23 @@ extends Control
 
 signal exit_confirmed
 signal replay_requested
+signal header_collapsed_changed(collapsed: bool)
+signal help_requested
 
 var _title: String = ""
 var _subtitle: String = ""
+var _header_collapsible: bool = false
+var _header_collapsed: bool = false
+var _help_visible: bool = false
 
+@onready var _top_bar: PanelContainer = %TopBar
 @onready var _exit_button: Button = %ExitButton
 @onready var _title_label: Label = %TitleLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _extra_slot: HBoxContainer = %ExtraSlot
+@onready var _help_button: Button = %HelpButton
+@onready var _collapse_button: Button = %CollapseHeaderButton
+@onready var _expand_button: Button = %ExpandHeaderButton
 @onready var _exit_confirm_overlay: ColorRect = %ExitConfirmOverlay
 @onready var _continue_button: Button = %ContinueButton
 @onready var _confirm_exit_button: Button = %ConfirmExitButton
@@ -27,12 +36,16 @@ func _ready() -> void:
 	var e3: Error = _confirm_exit_button.pressed.connect(_on_confirm_exit_pressed)
 	var e4: Error = _replay_button.pressed.connect(_on_replay_pressed)
 	var e5: Error = _result_exit_button.pressed.connect(_on_confirm_exit_pressed)
-	if e1 != OK or e2 != OK or e3 != OK or e4 != OK or e5 != OK:
+	var e6: Error = _help_button.pressed.connect(_on_help_pressed)
+	var e7: Error = _collapse_button.pressed.connect(toggle_header_collapsed)
+	var e8: Error = _expand_button.pressed.connect(toggle_header_collapsed)
+	if e1 != OK or e2 != OK or e3 != OK or e4 != OK or e5 != OK or e6 != OK or e7 != OK or e8 != OK:
 		push_warning("BaseGameHUD: falha ao conectar sinais dos botões.")
 
 	_exit_confirm_overlay.visible = false
 	_result_overlay.visible = false
 	_refresh_header()
+	_refresh_header_controls()
 
 
 func configure_header(title: String, subtitle: String) -> void:
@@ -44,6 +57,38 @@ func configure_header(title: String, subtitle: String) -> void:
 
 func get_extra_slot() -> HBoxContainer:
 	return _extra_slot
+
+
+func set_help_button_visible(p_visible: bool) -> void:
+	_help_visible = p_visible
+	if is_node_ready():
+		_refresh_header_controls()
+
+
+func set_header_collapsible(enabled: bool) -> void:
+	_header_collapsible = enabled
+	if not enabled:
+		_header_collapsed = false
+	if is_node_ready():
+		_refresh_header_controls()
+
+
+func set_header_collapsed(collapsed: bool) -> void:
+	var target: bool = collapsed and _header_collapsible
+	if target == _header_collapsed:
+		return
+	_header_collapsed = target
+	if is_node_ready():
+		_refresh_header_controls()
+	header_collapsed_changed.emit(_header_collapsed)
+
+
+func toggle_header_collapsed() -> void:
+	set_header_collapsed(not _header_collapsed)
+
+
+func is_header_collapsed() -> bool:
+	return _header_collapsed
 
 
 func request_exit_confirmation() -> void:
@@ -110,6 +155,17 @@ func handle_back_request() -> bool:
 func _refresh_header() -> void:
 	_title_label.text = _title
 	_subtitle_label.text = _subtitle
+
+
+func _refresh_header_controls() -> void:
+	_help_button.visible = _help_visible
+	_collapse_button.visible = _header_collapsible
+	_top_bar.visible = not _header_collapsed
+	_expand_button.visible = _header_collapsible and _header_collapsed
+
+
+func _on_help_pressed() -> void:
+	help_requested.emit()
 
 
 func _on_confirm_exit_pressed() -> void:

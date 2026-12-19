@@ -1,5 +1,5 @@
 extends Control
-## Tabuleiro procedural mobile Portrait do Buraco (pack-ready, sem class_name).
+## Tabuleiro procedural acessível e limpo do Buraco (pack-ready, sem class_name).
 
 signal stock_tapped
 signal discard_pile_tapped
@@ -13,17 +13,22 @@ const Rules = preload("res://games/buraco/logic/BuracoRules.gd")
 const SessionScript = preload("res://games/buraco/logic/BuracoSession.gd")
 
 const COLOR_WALNUT: Color = Color(0.24, 0.14, 0.08, 1.0)
-const COLOR_BRASS: Color = Color(0.82, 0.60, 0.28, 0.92)
-const COLOR_FELT: Color = Color(0.11, 0.30, 0.19, 1.0)
-const COLOR_FELT_LINE: Color = Color(0.84, 0.68, 0.42, 0.25)
-const COLOR_LABEL_LIGHT: Color = Color(0.97, 0.93, 0.84, 1.0)
-const COLOR_LABEL_MUTED: Color = Color(0.86, 0.80, 0.67, 0.82)
-const COLOR_CLEAN_GOLD: Color = Color(0.96, 0.78, 0.26, 1.0)
-const COLOR_DIRTY_COPPER: Color = Color(0.80, 0.48, 0.26, 1.0)
-const COLOR_HIGHLIGHT_SELECT: Color = Color(0.96, 0.76, 0.22, 1.0)
-const COLOR_HIGHLIGHT_VALID: Color = Color(0.28, 0.84, 0.52, 0.98)
-const COLOR_HIGHLIGHT_HINT: Color = Color(0.32, 0.72, 0.96, 0.98)
-const COLOR_HIGHLIGHT_JUSTIFY: Color = Color(0.96, 0.36, 0.28, 0.98)
+const COLOR_BRASS: Color = Color(0.84, 0.62, 0.28, 0.95)
+const COLOR_FELT: Color = Color(0.10, 0.29, 0.18, 1.0)
+const COLOR_FELT_LINE: Color = Color(0.84, 0.68, 0.42, 0.28)
+const COLOR_BADGE_BG: Color = Color(0.10, 0.06, 0.03, 0.96)
+const COLOR_BADGE_TEXT: Color = Color(1.0, 0.97, 0.88, 1.0)
+const COLOR_BADGE_DARK_TEXT: Color = Color(0.11, 0.06, 0.02, 1.0)
+const COLOR_CLEAN_GOLD: Color = Color(0.96, 0.78, 0.24, 1.0)
+const COLOR_DIRTY_COPPER: Color = Color(0.84, 0.48, 0.24, 1.0)
+const COLOR_MORTO_FRAME: Color = Color(0.96, 0.94, 0.90, 1.0)
+const COLOR_MORTO_CORE: Color = Color(0.13, 0.24, 0.36, 1.0)
+const COLOR_MORTO_INNER: Color = Color(0.08, 0.16, 0.26, 1.0)
+const COLOR_MORTO_GOLD: Color = Color(0.92, 0.76, 0.36, 0.96)
+const COLOR_HIGHLIGHT_SELECT: Color = Color(0.98, 0.78, 0.20, 1.0)
+const COLOR_HIGHLIGHT_VALID: Color = Color(0.26, 0.88, 0.54, 1.0)
+const COLOR_HIGHLIGHT_HINT: Color = Color(0.32, 0.76, 0.98, 1.0)
+const COLOR_HIGHLIGHT_JUSTIFY: Color = Color(0.98, 0.34, 0.26, 1.0)
 
 var animations_enabled: bool = true
 
@@ -48,7 +53,7 @@ func _process(delta: float) -> void:
 		return
 	if _session.is_player_turn() and _session.state.phase == Types.Phase.DRAW:
 		_pulse_time += delta * 3.4
-		_pulse_alpha = 0.45 + 0.45 * sin(_pulse_time)
+		_pulse_alpha = 0.45 + 0.50 * sin(_pulse_time)
 		queue_redraw()
 	elif _pulse_alpha != 0.0:
 		_pulse_alpha = 0.0
@@ -113,7 +118,6 @@ func prune_selection() -> void:
 
 
 func _handle_tap(pos: Vector2) -> void:
-	# 1) Cartas da mão (itera do topo para baixo para respeitar sobreposição)
 	for i in range(_hand_card_rects.size() - 1, -1, -1):
 		var item: Dictionary = _hand_card_rects[i]
 		var rect: Rect2 = item["rect"] as Rect2
@@ -121,7 +125,6 @@ func _handle_tap(pos: Vector2) -> void:
 			_toggle_hand_card(int(item["card"]))
 			return
 
-	# 2) Monte e lixo durante fase de compra
 	if _session.state.phase == Types.Phase.DRAW:
 		if _stock_rect.has_point(pos):
 			stock_tapped.emit()
@@ -130,7 +133,6 @@ func _handle_tap(pos: Vector2) -> void:
 			discard_pile_tapped.emit()
 			return
 
-	# 3) Jogos do jogador (para encaixar cartas selecionadas)
 	for meld_idx_var: Variant in _player_meld_rects.keys():
 		var rect_m: Rect2 = _player_meld_rects[meld_idx_var] as Rect2
 		if rect_m.has_point(pos):
@@ -162,46 +164,44 @@ func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 	var state: StateScript = _session.state
 
-	var pad: float = clampf(w * 0.018, 10.0, 22.0)
+	var pad: float = clampf(w * 0.018, 12.0, 22.0)
 	var inner_w: float = w - pad * 2.0
 	var y_cursor: float = pad
 
-	# 1) Área da mão da IA
-	var ai_bar_h: float = clampf(h * 0.09, 82.0, 120.0)
+	# 1) Mão oculta da IA (compacta com badge circular grande)
+	var ai_bar_h: float = clampf(h * 0.085, 86.0, 122.0)
 	_draw_ai_header(Rect2(pad, y_cursor, inner_w, ai_bar_h), state, font)
-	y_cursor += ai_bar_h + 6.0
+	y_cursor += ai_bar_h + 10.0
 
-	# 2) Jogos baixados da IA
-	var ai_melds_h: float = clampf(h * 0.21, 180.0, 290.0)
-	_draw_section_divider(pad, y_cursor, inner_w, "JOGOS DA IA", font)
+	# 2) Jogos baixados da IA (sem texto de seção)
+	var ai_melds_h: float = clampf(h * 0.21, 180.0, 320.0)
 	_draw_melds_area(
-		Rect2(pad, y_cursor + 24.0, inner_w, ai_melds_h - 26.0),
+		Rect2(pad, y_cursor, inner_w, ai_melds_h),
 		state,
 		Types.Seat.AI,
 		font,
 		false,
 	)
-	y_cursor += ai_melds_h + 6.0
+	y_cursor += ai_melds_h + 8.0
 
-	# 3) Centro: Monte, Lixo e Mortos
-	var center_h: float = clampf(h * 0.19, 170.0, 250.0)
+	# 3) Centro: Monte (verso cobre), Lixo (aberto), Mortos (verso azul) — só badges numéricos
+	var center_h: float = clampf(h * 0.19, 178.0, 260.0)
 	_draw_center_piles(Rect2(pad, y_cursor, inner_w, center_h), state, font)
 	y_cursor += center_h + 8.0
 
-	# 4) Jogos baixados do Jogador
-	var my_melds_h: float = clampf(h * 0.22, 190.0, 300.0)
-	_draw_section_divider(pad, y_cursor, inner_w, "SEUS JOGOS", font)
+	# 4) Jogos baixados do Jogador (sem texto de seção)
+	var my_melds_h: float = clampf(h * 0.22, 190.0, 330.0)
 	_draw_melds_area(
-		Rect2(pad, y_cursor + 24.0, inner_w, my_melds_h - 26.0),
+		Rect2(pad, y_cursor, inner_w, my_melds_h),
 		state,
 		Types.Seat.PLAYER,
 		font,
 		true,
 	)
-	y_cursor += my_melds_h + 6.0
+	y_cursor += my_melds_h + 10.0
 
-	# 5) Mão do Jogador
-	var hand_h: float = maxf(170.0, h - y_cursor - pad)
+	# 5) Mão do Jogador (sem rótulo fixo, com cartas maiores)
+	var hand_h: float = maxf(188.0, h - y_cursor - pad)
 	_draw_player_hand(Rect2(pad, y_cursor, inner_w, hand_h), state, font)
 
 
@@ -228,108 +228,105 @@ func _draw_table_background(rect: Rect2) -> void:
 	draw_style_box(felt, felt_rect)
 
 
-func _draw_section_divider(x: float, y: float, w: float, title: String, font: Font) -> void:
-	draw_line(Vector2(x + 8.0, y + 18.0), Vector2(x + w - 8.0, y + 18.0), COLOR_FELT_LINE, 1.5)
-	if font != null:
-		draw_string(
-			font,
-			Vector2(x + 12.0, y + 14.0),
-			title,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			w * 0.6,
-			18,
-			COLOR_LABEL_MUTED,
-		)
-
-
 func _draw_ai_header(rect: Rect2, state: StateScript, font: Font) -> void:
+	var is_ai_turn: bool = state.current_turn == Types.Seat.AI and not _session.is_game_over()
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
-	bg.bg_color = Color(0.07, 0.20, 0.13, 0.65)
-	bg.border_width_left = 2
-	bg.border_width_top = 2
-	bg.border_width_right = 2
-	bg.border_width_bottom = 2
-	bg.border_color = (
-		COLOR_HIGHLIGHT_SELECT
-		if state.current_turn == Types.Seat.AI and not _session.is_game_over()
-		else COLOR_FELT_LINE
-	)
-	bg.set_corner_radius_all(12)
+	bg.bg_color = Color(0.06, 0.19, 0.12, 0.72)
+	bg.border_width_left = 4 if is_ai_turn else 2
+	bg.border_width_top = bg.border_width_left
+	bg.border_width_right = bg.border_width_left
+	bg.border_width_bottom = bg.border_width_left
+	bg.border_color = COLOR_HIGHLIGHT_SELECT if is_ai_turn else COLOR_FELT_LINE
+	bg.set_corner_radius_all(14)
 	draw_style_box(bg, rect)
 
 	var ai_hand_count: int = state.get_hand(Types.Seat.AI).size()
-	var shown_backs: int = mini(ai_hand_count, 9)
-	var card_h: float = rect.size.y - 18.0
-	var card_w: float = card_h * 0.70
+	var shown_backs: int = mini(ai_hand_count, 10)
+	var card_h: float = rect.size.y - 16.0
+	var card_w: float = card_h * 0.72
 	var start_x: float = rect.position.x + 14.0
-	var step_x: float = minf(card_w * 0.55, 28.0)
+	var step_x: float = minf(card_w * 0.56, 36.0)
 	for i in range(shown_backs):
 		var c_rect: Rect2 = Rect2(
 			start_x + float(i) * step_x,
-			rect.position.y + 9.0,
+			rect.position.y + 8.0,
 			card_w,
 			card_h,
 		)
 		CardDrawer.draw_card_back(self, c_rect)
 
-	var info_x: float = rect.position.x + maxf(260.0, float(shown_backs) * step_x + card_w + 26.0)
-	var info_w: float = maxf(120.0, rect.end.x - info_x - 14.0)
-	if font != null:
-		var morto_txt: String = "Morto pego" if state.has_took_morto(Types.Seat.AI) else "Sem morto"
-		var status_txt: String = "IA · %d carta(s)" % ai_hand_count
-		draw_string(
+	var badge_center: Vector2 = Vector2(rect.end.x - 48.0, rect.get_center().y)
+	_draw_count_badge(
+		badge_center,
+		32.0,
+		str(ai_hand_count),
+		font,
+		COLOR_HIGHLIGHT_SELECT if is_ai_turn else COLOR_BADGE_BG,
+		COLOR_BADGE_DARK_TEXT if is_ai_turn else COLOR_BADGE_TEXT,
+		COLOR_BRASS,
+		30,
+	)
+
+	if state.has_took_morto(Types.Seat.AI):
+		_draw_count_badge(
+			badge_center - Vector2(78.0, 0.0),
+			24.0,
+			"M",
 			font,
-			Vector2(info_x, rect.position.y + rect.size.y * 0.44),
-			status_txt,
-			HORIZONTAL_ALIGNMENT_RIGHT,
-			info_w,
-			24,
-			COLOR_LABEL_LIGHT,
-		)
-		var turn_txt: String = (
-			"Jogando..."
-			if state.current_turn == Types.Seat.AI and not _session.is_game_over()
-			else morto_txt
-		)
-		draw_string(
-			font,
-			Vector2(info_x, rect.position.y + rect.size.y * 0.78),
-			turn_txt,
-			HORIZONTAL_ALIGNMENT_RIGHT,
-			info_w,
-			18,
-			COLOR_HIGHLIGHT_SELECT if state.current_turn == Types.Seat.AI else COLOR_LABEL_MUTED,
+			COLOR_MORTO_CORE,
+			COLOR_BADGE_TEXT,
+			COLOR_MORTO_GOLD,
+			22,
 		)
 
 
 func _draw_center_piles(rect: Rect2, state: StateScript, font: Font) -> void:
-	var card_h: float = minf(rect.size.y - 34.0, 152.0)
+	draw_line(
+		Vector2(rect.position.x + 12.0, rect.position.y),
+		Vector2(rect.end.x - 12.0, rect.position.y),
+		COLOR_FELT_LINE,
+		2.0,
+	)
+	draw_line(
+		Vector2(rect.position.x + 12.0, rect.end.y),
+		Vector2(rect.end.x - 12.0, rect.end.y),
+		COLOR_FELT_LINE,
+		2.0,
+	)
+
+	var card_h: float = minf(rect.size.y - 24.0, 198.0)
 	var card_w: float = card_h * 0.72
-	var pile_y: float = rect.position.y + 26.0
+	var pile_y: float = rect.position.y + (rect.size.y - card_h) * 0.5
 	var is_draw_turn: bool = _session.is_player_turn() and state.phase == Types.Phase.DRAW
+
+	# Monte à esquerda (verso nogueira/cobre clássico + badge circular)
 	var hl_stock: Color = Color(
 		COLOR_HIGHLIGHT_SELECT.r,
 		COLOR_HIGHLIGHT_SELECT.g,
 		COLOR_HIGHLIGHT_SELECT.b,
 		_pulse_alpha if is_draw_turn and Rules.can_draw_stock(state) else 0.0,
 	)
-
-	# Monte à esquerda
-	_stock_rect = Rect2(rect.position.x + 28.0, pile_y, card_w, card_h)
-	_draw_centered_caption(
-		Vector2(_stock_rect.position.x, rect.position.y + 2.0),
-		_stock_rect.size.x,
-		"MONTE (%d)" % state.stock.size(),
-		font,
-	)
+	_stock_rect = Rect2(rect.position.x + 32.0, pile_y, card_w, card_h)
 	if state.stock.is_empty():
-		CardDrawer.draw_empty_slot(self, _stock_rect, font, "0")
+		CardDrawer.draw_empty_slot(self, _stock_rect, font, "")
 	else:
 		CardDrawer.draw_card_back(self, _stock_rect, hl_stock)
+	_draw_count_badge(
+		Vector2(_stock_rect.end.x - 8.0, _stock_rect.position.y + 8.0),
+		27.0,
+		str(state.stock.size()),
+		font,
+		COLOR_BADGE_BG,
+		COLOR_BADGE_TEXT,
+		COLOR_BRASS,
+		24,
+	)
 
-	# Lixo ao centro (leque de até 4 cartas)
-	var discard_x: float = rect.position.x + rect.size.x * 0.5 - card_w * 0.9
-	var discard_area_w: float = card_w * 2.15
+	# Lixo ao centro (leque de até 4 cartas abertas + badge circular)
+	var pile_count: int = state.discard_pile.size()
+	var discard_step: float = minf(card_w * 0.40, 50.0)
+	var discard_area_w: float = card_w + discard_step * 3.0
+	var discard_x: float = rect.position.x + (rect.size.x - discard_area_w) * 0.5
 	_discard_rect = Rect2(discard_x, pile_y, discard_area_w, card_h)
 	var can_pick_discard: bool = is_draw_turn and Rules.can_draw_discard(state)
 	var hl_discard: Color = Color(
@@ -338,42 +335,93 @@ func _draw_center_piles(rect: Rect2, state: StateScript, font: Font) -> void:
 		COLOR_HIGHLIGHT_VALID.b,
 		_pulse_alpha if can_pick_discard else 0.0,
 	)
-	_draw_centered_caption(
-		Vector2(discard_x, rect.position.y + 2.0),
-		discard_area_w,
-		"LIXO (%d)" % state.discard_pile.size(),
-		font,
-	)
-	if state.discard_pile.is_empty():
-		var empty_discard: Rect2 = Rect2(discard_x + card_w * 0.4, pile_y, card_w, card_h)
-		CardDrawer.draw_empty_slot(self, empty_discard, font, "-")
+	if pile_count == 0:
+		var empty_rect: Rect2 = Rect2(
+			rect.position.x + (rect.size.x - card_w) * 0.5, pile_y, card_w, card_h
+		)
+		CardDrawer.draw_empty_slot(self, empty_rect, font, "")
 	else:
-		var pile_count: int = state.discard_pile.size()
 		var show_count: int = mini(pile_count, 4)
 		var start_idx: int = pile_count - show_count
-		var step: float = minf(card_w * 0.36, 40.0)
+		var fan_w: float = card_w + discard_step * float(show_count - 1)
+		var fan_start_x: float = rect.position.x + (rect.size.x - fan_w) * 0.5
+		var top_end_x: float = fan_start_x + fan_w
 		for i in range(show_count):
 			var c_inst: int = state.discard_pile[start_idx + i]
-			var c_rect: Rect2 = Rect2(discard_x + float(i) * step, pile_y, card_w, card_h)
+			var c_rect: Rect2 = Rect2(fan_start_x + float(i) * discard_step, pile_y, card_w, card_h)
 			var card_hl: Color = hl_discard if i == show_count - 1 else Color(0, 0, 0, 0)
 			CardDrawer.draw_card_face(self, c_rect, Types.card_id_of(c_inst), font, card_hl)
+		_draw_count_badge(
+			Vector2(top_end_x - 8.0, pile_y + 8.0),
+			27.0,
+			str(pile_count),
+			font,
+			COLOR_BADGE_BG,
+			COLOR_BADGE_TEXT,
+			COLOR_HIGHLIGHT_VALID if can_pick_discard else COLOR_BRASS,
+			24,
+		)
 
-	# Mortos à direita
-	var morto_rect: Rect2 = Rect2(rect.end.x - card_w - 28.0, pile_y, card_w, card_h)
-	_draw_centered_caption(
-		Vector2(morto_rect.position.x - 16.0, rect.position.y + 2.0),
-		morto_rect.size.x + 32.0,
-		"MORTOS (%d)" % state.mortos.size(),
-		font,
-	)
+	# Mortos à direita (fundo distinto azul-ardósia com moldura dourada dupla + badge)
+	var morto_rect: Rect2 = Rect2(rect.end.x - card_w - 32.0, pile_y, card_w, card_h)
 	if state.mortos.is_empty():
-		CardDrawer.draw_empty_slot(self, morto_rect, font, "0")
+		CardDrawer.draw_empty_slot(self, morto_rect, font, "")
 	else:
 		if state.mortos.size() >= 2:
-			CardDrawer.draw_card_back(
-				self, Rect2(morto_rect.position + Vector2(-8.0, -5.0), morto_rect.size)
-			)
-		CardDrawer.draw_card_back(self, morto_rect)
+			_draw_morto_back(Rect2(morto_rect.position + Vector2(-12.0, -7.0), morto_rect.size))
+		_draw_morto_back(morto_rect)
+	_draw_count_badge(
+		Vector2(morto_rect.end.x - 8.0, morto_rect.position.y + 8.0),
+		27.0,
+		str(state.mortos.size()),
+		font,
+		COLOR_MORTO_CORE,
+		COLOR_BADGE_TEXT,
+		COLOR_MORTO_GOLD,
+		24,
+	)
+
+
+func _draw_morto_back(rect: Rect2) -> void:
+	var radius: int = maxi(8, int(round(rect.size.x * 0.10)))
+	var outer: StyleBoxFlat = StyleBoxFlat.new()
+	outer.bg_color = COLOR_MORTO_FRAME
+	outer.border_width_left = 2
+	outer.border_width_top = 2
+	outer.border_width_right = 2
+	outer.border_width_bottom = 3
+	outer.border_color = COLOR_MORTO_GOLD
+	outer.set_corner_radius_all(radius)
+	outer.shadow_color = Color(0.03, 0.04, 0.06, 0.36)
+	outer.shadow_size = 5
+	outer.shadow_offset = Vector2(0, 3)
+	draw_style_box(outer, rect)
+
+	var inner: Rect2 = rect.grow(-maxf(5.0, rect.size.x * 0.08))
+	if not inner.has_area():
+		return
+	var core: StyleBoxFlat = StyleBoxFlat.new()
+	core.bg_color = COLOR_MORTO_CORE
+	core.border_width_left = 2
+	core.border_width_top = 2
+	core.border_width_right = 2
+	core.border_width_bottom = 2
+	core.border_color = COLOR_MORTO_GOLD
+	core.set_corner_radius_all(maxi(5, radius - 3))
+	draw_style_box(core, inner)
+
+	var center: Vector2 = inner.get_center()
+	var r_outer: float = minf(inner.size.x, inner.size.y) * 0.28
+	var r_inner: float = r_outer * 0.45
+	var star: PackedVector2Array = PackedVector2Array()
+	for i in range(8):
+		var angle: float = float(i) * PI * 0.25 - PI * 0.5
+		var rad: float = r_outer if i % 2 == 0 else r_inner
+		star.append(center + Vector2(cos(angle), sin(angle)) * rad)
+	draw_colored_polygon(star, COLOR_MORTO_INNER)
+	var ring: PackedVector2Array = star.duplicate()
+	ring.append(star[0])
+	draw_polyline(ring, COLOR_MORTO_GOLD, 2.5, true)
 
 
 func _draw_melds_area(
@@ -388,28 +436,22 @@ func _draw_melds_area(
 
 	var indices: Array[int] = state.get_meld_indices_for(seat)
 	if indices.is_empty():
-		if font != null:
-			var empty_msg: String = (
-				"Baixe sequências de 3+ cartas do mesmo naipe aqui."
-				if is_player_area
-				else "Nenhum jogo baixado ainda."
-			)
-			draw_string(
-				font,
-				Vector2(rect.position.x, rect.position.y + rect.size.y * 0.52),
-				empty_msg,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				rect.size.x,
-				20,
-				COLOR_LABEL_MUTED,
-			)
+		var placeholder: StyleBoxFlat = StyleBoxFlat.new()
+		placeholder.bg_color = Color(0.06, 0.20, 0.12, 0.28)
+		placeholder.border_width_left = 2
+		placeholder.border_width_top = 2
+		placeholder.border_width_right = 2
+		placeholder.border_width_bottom = 2
+		placeholder.border_color = Color(0.84, 0.68, 0.42, 0.18)
+		placeholder.set_corner_radius_all(12)
+		draw_style_box(placeholder, rect)
 		return
 
 	var count: int = indices.size()
 	var cols: int = 2 if count <= 4 else 3
 	var rows: int = int(ceil(float(count) / float(cols)))
 	var gap_x: float = 10.0
-	var gap_y: float = 8.0
+	var gap_y: float = 10.0
 	var cell_w: float = (rect.size.x - gap_x * float(cols - 1)) / float(cols)
 	var cell_h: float = (rect.size.y - gap_y * float(rows - 1)) / float(rows)
 	var selected_packed: PackedInt32Array = get_selected_cards()
@@ -448,53 +490,54 @@ func _draw_single_meld(rect: Rect2, meld: MeldScript, font: Font, highlight_fit:
 		border_col = COLOR_DIRTY_COPPER
 
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
-	bg.bg_color = Color(0.06, 0.20, 0.12, 0.70)
-	bg.border_width_left = 3 if (highlight_fit or ctype != Types.CanastaType.NONE) else 1
-	bg.border_width_top = bg.border_width_left
-	bg.border_width_right = bg.border_width_left
-	bg.border_width_bottom = bg.border_width_left
+	bg.bg_color = Color(0.06, 0.20, 0.12, 0.78)
+	var bw: int = 4 if (highlight_fit or ctype != Types.CanastaType.NONE) else 2
+	bg.border_width_left = bw
+	bg.border_width_top = bw
+	bg.border_width_right = bw
+	bg.border_width_bottom = bw
 	bg.border_color = border_col
-	bg.set_corner_radius_all(10)
+	bg.set_corner_radius_all(12)
 	draw_style_box(bg, rect)
 
-	var inner: Rect2 = rect.grow(-6.0)
-	var card_h: float = minf(inner.size.y - 16.0, 96.0)
+	var inner: Rect2 = rect.grow(-8.0)
+	var card_h: float = minf(inner.size.y, 126.0)
 	var card_w: float = card_h * 0.72
 	var n: int = meld.cards.size()
-	var max_step: float = card_w * 0.48
+	var max_step: float = card_w * 0.50
 	var step: float = (
-		minf(max_step, (inner.size.x - card_w) / float(maxi(1, n - 1))) if n > 1 else 0.0
+		minf(max_step, (inner.size.x - card_w - 30.0) / float(maxi(1, n - 1))) if n > 1 else 0.0
 	)
+	var card_y: float = inner.position.y + (inner.size.y - card_h) * 0.5
 	for i in range(n):
 		var c_inst: int = meld.cards[i]
-		var c_rect: Rect2 = Rect2(
-			inner.position.x + float(i) * step,
-			inner.position.y + 14.0,
-			card_w,
-			card_h,
-		)
+		var c_rect: Rect2 = Rect2(inner.position.x + float(i) * step, card_y, card_w, card_h)
 		CardDrawer.draw_card_face(self, c_rect, Types.card_id_of(c_inst), font)
 
-	if font != null:
-		var badge: String = "%d cartas" % n
-		var badge_col: Color = COLOR_LABEL_MUTED
-		if ctype == Types.CanastaType.CLEAN:
-			badge = "CANASTRA LIMPA (+200)"
-			badge_col = COLOR_CLEAN_GOLD
-		elif ctype == Types.CanastaType.DIRTY:
-			badge = "CANASTRA SUJA (+100)"
-			badge_col = COLOR_DIRTY_COPPER
-		elif meld.is_dirty():
-			badge = "%d cartas (sujo)" % n
-		draw_string(
-			font,
-			Vector2(inner.position.x + 2.0, inner.position.y + 11.0),
-			badge,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			inner.size.x,
-			14,
-			badge_col,
-		)
+	var badge_bg: Color = COLOR_BADGE_BG
+	var badge_fg: Color = COLOR_BADGE_TEXT
+	var badge_border: Color = COLOR_BRASS
+	if ctype == Types.CanastaType.CLEAN:
+		badge_bg = COLOR_CLEAN_GOLD
+		badge_fg = COLOR_BADGE_DARK_TEXT
+		badge_border = COLOR_BADGE_DARK_TEXT
+	elif ctype == Types.CanastaType.DIRTY:
+		badge_bg = COLOR_DIRTY_COPPER
+		badge_fg = COLOR_BADGE_TEXT
+		badge_border = COLOR_BADGE_DARK_TEXT
+	elif meld.is_dirty():
+		badge_border = COLOR_DIRTY_COPPER
+
+	_draw_count_badge(
+		Vector2(rect.end.x - 24.0, rect.position.y + 24.0),
+		21.0,
+		str(n),
+		font,
+		badge_bg,
+		badge_fg,
+		badge_border,
+		22,
+	)
 
 
 func _draw_player_hand(rect: Rect2, state: StateScript, font: Font) -> void:
@@ -502,42 +545,33 @@ func _draw_player_hand(rect: Rect2, state: StateScript, font: Font) -> void:
 	var hand: PackedInt32Array = state.get_hand(Types.Seat.PLAYER)
 	var count: int = hand.size()
 	var bg: StyleBoxFlat = StyleBoxFlat.new()
-	bg.bg_color = Color(0.06, 0.19, 0.12, 0.72)
-	bg.border_width_left = 2
-	bg.border_width_top = 2
-	bg.border_width_right = 2
-	bg.border_width_bottom = 2
+	bg.bg_color = Color(0.06, 0.19, 0.12, 0.78)
+	var is_my_turn: bool = _session.is_player_turn()
+	bg.border_width_left = 4 if (is_my_turn or state.must_justify_discard) else 2
+	bg.border_width_top = bg.border_width_left
+	bg.border_width_right = bg.border_width_left
+	bg.border_width_bottom = bg.border_width_left
 	bg.border_color = (
 		COLOR_HIGHLIGHT_JUSTIFY
 		if state.must_justify_discard
-		else (COLOR_HIGHLIGHT_SELECT if _session.is_player_turn() else COLOR_FELT_LINE)
+		else (COLOR_HIGHLIGHT_SELECT if is_my_turn else COLOR_FELT_LINE)
 	)
 	bg.set_corner_radius_all(14)
 	draw_style_box(bg, rect)
 
 	if count == 0:
-		if font != null:
-			draw_string(
-				font,
-				Vector2(rect.position.x, rect.position.y + rect.size.y * 0.54),
-				"Sem cartas na mão",
-				HORIZONTAL_ALIGNMENT_CENTER,
-				rect.size.x,
-				22,
-				COLOR_LABEL_MUTED,
-			)
 		return
 
-	var rows: int = 1 if count <= 12 else 2
+	var rows: int = 1 if count <= 11 else 2
 	@warning_ignore("integer_division")
 	var per_row: int = int(ceil(float(count) / float(rows)))
-	var pad_x: float = 16.0
-	var pad_top: float = 28.0
-	var row_gap: float = 8.0
+	var pad_x: float = 14.0
+	var pad_y: float = 18.0
+	var row_gap: float = 10.0
 	var avail_w: float = rect.size.x - pad_x * 2.0
-	var avail_h: float = rect.size.y - pad_top - 12.0 - (row_gap if rows == 2 else 0.0)
-	var card_h: float = minf(avail_h / float(rows), 166.0 if rows == 1 else 132.0)
-	var card_w: float = minf(card_h * 0.71, 118.0)
+	var avail_h: float = rect.size.y - pad_y * 2.0 - (row_gap if rows == 2 else 0.0)
+	var card_h: float = minf(avail_h / float(rows), 210.0 if rows == 1 else 156.0)
+	var card_w: float = minf(card_h * 0.71, 148.0)
 
 	for r in range(rows):
 		var start_idx: int = r * per_row
@@ -546,20 +580,20 @@ func _draw_player_hand(rect: Rect2, state: StateScript, font: Font) -> void:
 		if row_count <= 0:
 			continue
 		var step: float = (
-			minf(card_w * 0.88, (avail_w - card_w) / float(maxi(1, row_count - 1)))
+			minf(card_w * 0.90, (avail_w - card_w) / float(maxi(1, row_count - 1)))
 			if row_count > 1
 			else 0.0
 		)
 		var total_w: float = card_w + step * float(row_count - 1)
 		var start_x: float = rect.position.x + (rect.size.x - total_w) * 0.5
-		var base_y: float = rect.position.y + pad_top + float(r) * (card_h + row_gap)
+		var base_y: float = rect.position.y + pad_y + float(r) * (card_h + row_gap)
 
 		for j in range(row_count):
 			var c_inst: int = hand[start_idx + j]
 			var is_sel: bool = _selected_cards.has(c_inst)
 			var is_hint: bool = _hint_cards.has(c_inst)
 			var is_req: bool = state.must_justify_discard and c_inst == state.drew_from_discard_card
-			var lift: float = -16.0 if is_sel else 0.0
+			var lift: float = -18.0 if is_sel else 0.0
 			var c_rect: Rect2 = Rect2(start_x + float(j) * step, base_y + lift, card_w, card_h)
 			var hl: Color = Color(0, 0, 0, 0)
 			if is_sel:
@@ -571,30 +605,44 @@ func _draw_player_hand(rect: Rect2, state: StateScript, font: Font) -> void:
 			CardDrawer.draw_card_face(self, c_rect, Types.card_id_of(c_inst), font, hl, is_sel)
 			_hand_card_rects.append({"card": c_inst, "rect": c_rect})
 
-	if font != null:
-		var header_txt: String = "SUA MÃO (%d)" % count
-		if _selected_cards.size() > 0:
-			header_txt += " · %d sel." % _selected_cards.size()
-		draw_string(
+	if _selected_cards.size() > 0:
+		_draw_count_badge(
+			Vector2(rect.end.x - 28.0, rect.position.y + 24.0),
+			24.0,
+			str(_selected_cards.size()),
 			font,
-			Vector2(rect.position.x + 16.0, rect.position.y + 20.0),
-			header_txt,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			rect.size.x - 32.0,
-			16,
-			COLOR_LABEL_MUTED,
+			COLOR_HIGHLIGHT_SELECT,
+			COLOR_BADGE_DARK_TEXT,
+			COLOR_BADGE_DARK_TEXT,
+			24,
 		)
 
 
-func _draw_centered_caption(pos: Vector2, width: float, text: String, font: Font) -> void:
-	if font == null:
+func _draw_count_badge(
+	center: Vector2,
+	radius: float,
+	text: String,
+	font: Font,
+	bg_color: Color,
+	text_color: Color,
+	border_color: Color,
+	font_size: int,
+) -> void:
+	draw_circle(center + Vector2(0.0, 2.0), radius + 2.0, Color(0.0, 0.0, 0.0, 0.35))
+	draw_circle(center, radius + 2.5, border_color)
+	draw_circle(center, radius, bg_color)
+	if font == null or text.is_empty():
 		return
+	var ascent: float = font.get_ascent(font_size)
+	var descent: float = font.get_descent(font_size)
+	var box_w: float = radius * 2.2
+	var baseline_y: float = center.y + (ascent - descent) * 0.5
 	draw_string(
 		font,
-		Vector2(pos.x, pos.y + 18.0),
+		Vector2(center.x - box_w * 0.5, baseline_y),
 		text,
 		HORIZONTAL_ALIGNMENT_CENTER,
-		width,
-		16,
-		COLOR_LABEL_LIGHT,
+		box_w,
+		font_size,
+		text_color,
 	)
