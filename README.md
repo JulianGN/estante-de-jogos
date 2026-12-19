@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.8.0)
+## 🎲 Jogos Disponíveis (v1.9.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -112,6 +112,15 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - Suporte completo a **supermove** (sequências alternadas decrescentes conforme células livres e colunas vazias disponíveis), **Tap-to-Move**, movimento rápido e **Drag & Drop**.
   - **Desfazer** completo, **Dicas** lógicas priorizando envios seguros à fundação, **Autocompletar** em cascata, cronômetro, pontuação e **salvamento automático**.
 
+### 🧮 KenKen
+- **Modo Solo Offline:** 3 níveis de dificuldade com solução única garantida:
+  - **Fácil (`4×4`):** operações `+` e `−`, dicas ilimitadas.
+  - **Médio (`5×5`):** operações `+`, `−` e `×`, até 3 dicas.
+  - **Difícil (`6×6`):** operações `+`, `−`, `×` e `÷` (divisões sempre exatas), 1 dica.
+- **Destaques de Gameplay:**
+  - Tabuleiro procedural via `_draw` com moldura em nogueira, divisórias reforçadas por jaula, rótulos aritméticos nítidos e destaque de linha, coluna, jaula e dígitos iguais.
+  - **Modo Notas (Lápis)** com limpeza automática nos vizinhos, teclado dinâmico `1..N` com contagem restante, **Dicas explicadas**, limite de **3 erros**, cronômetro, melhor tempo por dificuldade e **salvamento automático**.
+
 ---
 
 ## ⚡ Atalhos Rápidos de Desenvolvimento (`run.ps1`)
@@ -139,8 +148,8 @@ O código segue padrões rigorosos de Clean Architecture e tipagem estrita no Go
 
 - **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`).
 - **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`, `BoardGridDrawer`, `CardTypes`, `CardDrawer`).
-- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`), da Senha Lógica (`games/mastermind/logic/`), do Campo Minado (`games/minesweeper/logic/`), do Paciência (`games/solitaire/logic/`) e do FreeCell (`games/freecell/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado, Paciência e FreeCell seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
-- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado, Paciência e FreeCell, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
+- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`), da Senha Lógica (`games/mastermind/logic/`), do Campo Minado (`games/minesweeper/logic/`), do Paciência (`games/solitaire/logic/`), do FreeCell (`games/freecell/logic/`) e do KenKen (`games/kenken/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado, Paciência, FreeCell e KenKen seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
+- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado, Paciência, FreeCell e KenKen, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
 
 Para detalhes completos de design e engenharia, consulte:
 - [Documentação de Arquitetura e Guia para Novos Jogos](docs/ARCHITECTURE.md)

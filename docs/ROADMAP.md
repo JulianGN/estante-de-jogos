@@ -121,6 +121,10 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar motor lógico puro do **FreeCell** (`games/freecell/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), reaproveitando `shared/cards/`, com 4 células livres (Fácil/Médio) e 3 células livres (Difícil), distribuição amigável sem Ases enterrados no Fácil, cálculo de *supermove* com desconto para coluna destino vazia, envios seguros para fundação, desfazer completo, dicas lógicas, autocompletar e serialização validada.
 - [x] Implementar interface Portrait procedural (`FreeCellBoard` via `_draw` em madeira nogueira e feltro verde com grade simétrica de 8 colunas, *Tap-to-Move* e *Drag & Drop*, além de `FreeCellGame` com cronômetro, pontuação, autocompletar animado e retomada de partida), registrar `freecell.tres` + `icons/freecell.svg` e validar a suíte completa.
 
+### Etapa 16: KenKen (v1.9)
+- [x] Implementar motor lógico puro do **KenKen** (`games/kenken/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com grades `4×4` (`+ −`), `5×5` (`+ − ×`) e `6×6` (`+ − × ÷`), gerador determinístico de quadrados latinos com jaulas contíguas, solver MRV com bitmasks e poda de jaulas garantindo solução única, notas (lápis), limite de 3 erros, dicas explicadas, desfazer e serialização validada.
+- [x] Implementar interface Portrait procedural (`KenKenBoard` via `_draw` com jaulas em bordas grossas e rótulos aritméticos, `KenKenKeypad` dinâmico `1..N` e `KenKenGame` com geração em thread, cronômetro, erros e retomada de partida), registrar `kenken.tres` + `icons/kenken.svg` e validar a suíte completa.
+
 ---
 
 ## Backlog de Jogos de Baralho (`shared/cards/`)

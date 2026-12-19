@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/kenken.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "kenken"
+title = "KenKen"
+description = "Dedução lógica e aritmética em grades 4×4, 5×5 e 6×6. Preencha linhas e colunas sem repetir dígitos e respeite o alvo de cada jaula."
+category = 2
+moods = Array[int]([3, 0])
+icon = ExtResource("2_icon")
+accent_color = Color(0.24, 0.46, 0.68, 1)
+scene_path = "res://games/kenken/ui/KenKenGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 100

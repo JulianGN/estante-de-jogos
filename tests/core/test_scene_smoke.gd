@@ -225,6 +225,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no FreeCell abre confirmação.")
 	assert_eq(router.get_active_game_id(), "freecell")
 
+	# Também valida lançamento do KenKen (modo Solo, Lógica) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_kenken: MainMenu = router.get_current_scene() as MainMenu
+	var meta_kenken: GameMetadata = GameCatalog.find_by_id("kenken")
+	assert_not_null(meta_kenken, "KenKen deve constar no catálogo.")
+	menu_kenken.open_launch_modal(meta_kenken)
+	menu_kenken.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_kenken.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "kenken")
+	var node_kenken: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_kenken)
+	node_kenken.call("set_animations_enabled", false)
+	node_kenken.call("start_new_game", 99, true)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no KenKen abre confirmação.")
+	assert_eq(router.get_active_game_id(), "kenken")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

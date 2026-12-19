@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5B351D"/>
+      <stop offset="100%" stop-color="#311C0E"/>
+    </linearGradient>
+    <linearGradient id="ivoryTile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="100%" stop-color="#F0E4CF"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Tabuleiro em marfim -->
+  <rect x="28" y="28" width="200" height="200" rx="18" fill="url(#ivoryTile)" stroke="#3B2313" stroke-width="6"/>
+
+  <!-- Sombreamento sutil de jaulas -->
+  <rect x="28" y="28" width="200" height="100" fill="#EADBC2" fill-opacity="0.45"/>
+  <rect x="128" y="128" width="100" height="100" fill="#D9A84E" fill-opacity="0.22"/>
+
+  <!-- Linhas internas finas -->
+  <line x1="128" y1="28" x2="128" y2="228" stroke="#9F8263" stroke-width="3"/>
+  <line x1="28" y1="128" x2="228" y2="128" stroke="#9F8263" stroke-width="3"/>
+
+  <!-- Bordas grossas das jaulas (L superior e vertical inferior) -->
+  <line x1="28" y1="128" x2="228" y2="128" stroke="#3B2313" stroke-width="8"/>
+  <line x1="128" y1="128" x2="128" y2="228" stroke="#3B2313" stroke-width="8"/>
+
+  <!-- Pistas aritméticas -->
+  <text x="40" y="60" font-family="sans-serif" font-size="26" font-weight="bold" fill="#472812">7+</text>
+  <text x="40" y="160" font-family="sans-serif" font-size="26" font-weight="bold" fill="#472812">2÷</text>
+  <text x="140" y="160" font-family="sans-serif" font-size="26" font-weight="bold" fill="#472812">3−</text>
+
+  <!-- Dígitos estilizados -->
+  <text x="78" y="110" font-family="sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#17529E">4</text>
+  <text x="178" y="110" font-family="sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#1F120A">3</text>
+  <text x="78" y="210" font-family="sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#1F120A">2</text>
+  <text x="178" y="210" font-family="sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#17529E">1</text>
+</svg>
