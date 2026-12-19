@@ -244,6 +244,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no KenKen abre confirmação.")
 	assert_eq(router.get_active_game_id(), "kenken")
 
+	# Também valida lançamento do Buraco (modo Contra IA, Baralho) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_buraco: MainMenu = router.get_current_scene() as MainMenu
+	var meta_buraco: GameMetadata = GameCatalog.find_by_id("buraco")
+	assert_not_null(meta_buraco, "Buraco deve constar no catálogo.")
+	menu_buraco.open_launch_modal(meta_buraco)
+	menu_buraco.select_difficulty(CoreTypes.Difficulty.MEDIUM)
+	menu_buraco.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "buraco")
+	var node_buraco: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_buraco)
+	node_buraco.call("set_animations_enabled", false)
+	node_buraco.call("start_new_game", 101)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Buraco abre confirmação.")
+	assert_eq(router.get_active_game_id(), "buraco")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

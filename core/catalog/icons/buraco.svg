@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A2B18"/>
+      <stop offset="100%" stop-color="#27160C"/>
+    </linearGradient>
+    <radialGradient id="feltBg" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#225A3D"/>
+      <stop offset="100%" stop-color="#133624"/>
+    </radialGradient>
+    <linearGradient id="ivoryCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="100%" stop-color="#EFE3CE"/>
+    </linearGradient>
+    <linearGradient id="goldBadge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6CE5B"/>
+      <stop offset="100%" stop-color="#C58B24"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Mesa de feltro verde -->
+  <rect x="26" y="26" width="204" height="204" rx="22" fill="url(#feltBg)" stroke="#D99B52" stroke-width="3"/>
+
+  <!-- Leque de canastra (3 cartas sobrepostas) -->
+  <g transform="translate(90 132) rotate(-18)">
+    <rect x="-38" y="-56" width="76" height="112" rx="10" fill="url(#ivoryCard)" stroke="#8F6E4B" stroke-width="3"/>
+    <text x="-29" y="-32" font-family="sans-serif" font-size="20" font-weight="bold" fill="#BF2424">A</text>
+    <polygon points="-22,-18 -13,-4 -22,10 -31,-4" fill="#BF2424"/>
+  </g>
+  <g transform="translate(128 122) rotate(-2)">
+    <rect x="-38" y="-56" width="76" height="112" rx="10" fill="url(#ivoryCard)" stroke="#8F6E4B" stroke-width="3"/>
+    <text x="-29" y="-32" font-family="sans-serif" font-size="20" font-weight="bold" fill="#BF2424">2</text>
+    <polygon points="-22,-18 -13,-4 -22,10 -31,-4" fill="#BF2424"/>
+  </g>
+  <g transform="translate(164 134) rotate(14)">
+    <rect x="-38" y="-56" width="76" height="112" rx="10" fill="url(#ivoryCard)" stroke="#D99B52" stroke-width="3.5"/>
+    <text x="-29" y="-32" font-family="sans-serif" font-size="20" font-weight="bold" fill="#BF2424">3</text>
+    <polygon points="0,-10 18,12 0,34 -18,12" fill="#BF2424"/>
+  </g>
+
+  <!-- Selo dourado de Canastra Limpa -->
+  <circle cx="176" cy="70" r="24" fill="url(#goldBadge)" stroke="#5A3908" stroke-width="3"/>
+  <polygon points="176,55 181,66 193,67 184,75 186,87 176,81 166,87 168,75 159,67 171,66" fill="#5A3908"/>
+</svg>

@@ -65,6 +65,9 @@ func launch_game(metadata: GameMetadata, config: GameSessionConfig) -> Error:
 	_current_scene = game_instance
 	scene_container.add_child(game_instance)
 
+	if save_manager != null and game_instance.has_method("set_save_manager"):
+		game_instance.call("set_save_manager", save_manager)
+
 	if game_instance.has_method("setup_session"):
 		game_instance.call("setup_session", config)
 
