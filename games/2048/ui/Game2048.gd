@@ -8,6 +8,11 @@ const BoardScript = preload("res://games/2048/ui/Board2048.gd")
 const GAME_ID: String = Types.GAME_ID
 const DEFAULT_INFO_TEXT: String = "Deslize para unir blocos iguais até formar 2048."
 const ENDLESS_INFO_TEXT: String = "Modo Infinito ativo: busque novos recordes!"
+const ICON_UNDO: Texture2D = preload("res://core/assets/icons/icon_undo.svg")
+const ICON_RESTART: Texture2D = preload("res://core/assets/icons/icon_restart.svg")
+const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
+const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
+const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -18,11 +23,17 @@ var _entry_started: bool = false
 var _timer_label: Label
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _score_row: HBoxContainer = %ScoreRow
+@onready var _toast_anchor: MarginContainer = %ToastAnchor
+@onready var _tutorial_toast: TutorialToast = %TutorialToast
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _confirm_modal: ConfirmModal = %ConfirmModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _board: BoardScript = %Board2048
 @onready var _score_value_label: Label = %ScoreValueLabel
 @onready var _best_value_label: Label = %BestValueLabel
 @onready var _max_tile_value_label: Label = %MaxTileValueLabel
-@onready var _info_label: Label = %InfoLabel
 @onready var _undo_button: Button = %UndoButton
 @onready var _new_game_action_btn: Button = %NewGameActionButton
 @onready var _resume_overlay: ColorRect = %ResumeOverlay
@@ -93,6 +104,17 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
+	if _confirm_modal != null and _confirm_modal.handle_back_request():
+		return true
+	if (
+		(_resume_overlay != null and _resume_overlay.visible)
+		or (_victory_overlay != null and _victory_overlay.visible)
+	):
+		return true
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
@@ -102,6 +124,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
 	if is_node_ready() and _board != null:
 		_board.animations_enabled = enabled
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.animations_enabled = enabled
 
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
@@ -110,6 +134,10 @@ func set_skip_saved_prompt_for_test(skip: bool) -> void:
 
 func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
+	if is_node_ready() and _help_modal != null:
+		_help_modal.set_save_manager(manager)
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.set_save_manager(manager)
 
 
 func start_new_game(seed_value: int = 0) -> void:
@@ -120,10 +148,13 @@ func start_new_game(seed_value: int = 0) -> void:
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
 		_victory_overlay.visible = false
+		_confirm_modal.close_modal()
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
-		_set_default_info_text()
+		_tutorial_toast.hide_toast()
 		_refresh_all_ui()
+		if _help_modal.is_tutorial_enabled():
+			_show_toast(DEFAULT_INFO_TEXT, 5.0, "g2048_start")
 		_match_timer.start()
 
 
@@ -135,9 +166,10 @@ func load_session_for_testing(custom_session: SessionScript) -> void:
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
 		_victory_overlay.visible = false
+		_confirm_modal.close_modal()
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
-		_set_default_info_text()
+		_tutorial_toast.hide_toast()
 		_refresh_all_ui()
 		if _session != null and not _session.is_game_over():
 			_match_timer.start()
@@ -167,10 +199,9 @@ func perform_move(direction: int) -> bool:
 	if not merges.is_empty():
 		var pitch: float = clampf(1.0 + float(merges.size() - 1) * 0.06, 1.0, 1.3)
 		_play_sfx(AudioControllerService.SfxId.PIECE_HIT, pitch)
-		_info_label.text = "+%s pontos!" % Types.format_score(gained)
+		_show_toast("+%s pontos!" % Types.format_score(gained), 2.2)
 	else:
 		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
-		_set_default_info_text()
 
 	_refresh_all_ui()
 	_persist_active_match()
@@ -190,7 +221,6 @@ func press_undo() -> void:
 		return
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_board.flush_animation()
-	_set_default_info_text()
 	_refresh_all_ui()
 	if _session.has_progress():
 		_persist_active_match()
@@ -204,7 +234,7 @@ func continue_endless_mode() -> void:
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_session.enable_endless_mode()
 	_victory_overlay.visible = false
-	_set_default_info_text()
+	_show_toast(ENDLESS_INFO_TEXT, 4.0, "g2048_endless")
 	_refresh_all_ui()
 	if not _session.is_game_over():
 		_persist_active_match()
@@ -222,7 +252,33 @@ func get_best_score_text() -> String:
 
 
 func get_info_text() -> String:
-	return _info_label.text if _info_label != null else ""
+	return _tutorial_toast.get_message_text() if _tutorial_toast != null else ""
+
+
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	return _tour_overlay.start_tour()
+
+
+func open_help() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_help_modal.open_modal()
+
+
+func open_restart_confirmation() -> void:
+	if _is_input_blocked():
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_confirm_modal.open_modal()
+
+
+func confirm_restart() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
 
 
 func is_victory_overlay_open() -> bool:
@@ -237,9 +293,13 @@ func _connect_signals() -> void:
 	var conns: Array[Error] = [
 		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
 		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_hud.help_requested.connect(open_help),
+		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
+		_help_modal.tour_requested.connect(start_guided_tour),
+		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.swipe_detected.connect(_on_board_swipe_detected),
 		_undo_button.pressed.connect(press_undo),
-		_new_game_action_btn.pressed.connect(_on_new_game_pressed),
+		_new_game_action_btn.pressed.connect(open_restart_confirmation),
 		_resume_continue_btn.pressed.connect(_on_resume_continue_pressed),
 		_resume_new_btn.pressed.connect(_on_resume_new_pressed),
 		_victory_continue_btn.pressed.connect(continue_endless_mode),
@@ -259,6 +319,100 @@ func _setup_hud_extras() -> void:
 	_timer_label.add_theme_font_size_override("font_size", 34)
 	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	_hud.get_extra_slot().add_child(_timer_label)
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
+	(
+		_confirm_modal
+		. configure(
+			"Novo Jogo?",
+			"O progresso atual do 2048 será perdido.",
+			"Reiniciar",
+			"Cancelar",
+		)
+	)
+	_help_modal.set_save_manager(_save_manager)
+	var sections: PackedStringArray = PackedStringArray(
+		[
+			"OBJETIVO\nUna blocos de mesmo valor até alcançar o bloco 2048.",
+			(
+				"COMO JOGAR\nDeslize em qualquer direção (cima, baixo, esquerda "
+				+ "ou direita). Blocos iguais se somam em um único bloco."
+			),
+			(
+				"ESTRATÉGIA\nTente manter seu maior bloco em um dos cantos e "
+				+ "evite movimentos que preencham todo o tabuleiro."
+			),
+		]
+	)
+	_help_modal.configure(GAME_ID, "Ajuda · 2048", sections)
+	var legend: Array[Dictionary] = [
+		{
+			"icon": ICON_UNDO,
+			"label": "Desfazer",
+			"description": "Reverte o último movimento (quando disponível na dificuldade).",
+		},
+		{
+			"icon": ICON_RESTART,
+			"label": "Novo Jogo",
+			"description": "Abre confirmação para iniciar uma nova partida.",
+		},
+		{
+			"icon": ICON_HELP,
+			"label": "Ajuda",
+			"description": "Abre regras, dicionário de ícones e modo tutorial.",
+		},
+		{
+			"icon": ICON_CHEVRON_UP,
+			"label": "Recolher topo",
+			"description": "Oculta o cabeçalho e o placar para ampliar o tabuleiro.",
+		},
+		{
+			"icon": ICON_CHEVRON_DOWN,
+			"label": "Expandir topo",
+			"description": "Exibe novamente o cabeçalho e o placar.",
+		},
+	]
+	_help_modal.configure_icon_legend(legend)
+	_help_modal.set_tour_available(true)
+	_tour_overlay.set_save_manager(_save_manager)
+	_tour_overlay.animations_enabled = _animations_enabled
+	var tour_steps: Array[GuidedTourStep] = [
+		(
+			GuidedTourStep
+			. create(
+				"scores",
+				"Pontos, Recorde e Maior Bloco",
+				"Acompanhe sua pontuação atual e o maior bloco já formado.",
+				_score_row,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"board",
+				"Grade Deslizável",
+				"Deslize para cima, baixo, esquerda ou direita para somar blocos iguais até 2048.",
+				_board,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"actions",
+				"Desfazer e Novo Jogo",
+				"Reverta um movimento (se disponível na dificuldade) ou reinicie com confirmação.",
+				_undo_button.get_parent() as Control,
+			)
+		),
+	]
+	_tour_overlay.configure(GAME_ID, tour_steps)
+
+
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_score_row.visible = not collapsed
+	_main_margin.add_theme_constant_override("margin_top", 20 if collapsed else 172)
+	_toast_anchor.offset_top = 24.0 if collapsed else 286.0
+	_toast_anchor.offset_bottom = 148.0 if collapsed else 410.0
 
 
 func _ensure_started() -> void:
@@ -287,7 +441,7 @@ func _begin_entry_flow() -> void:
 			_refresh_all_ui()
 			if intent == CoreTypes.LaunchIntent.RESUME:
 				_resume_overlay.visible = false
-				_set_default_info_text()
+				_tutorial_toast.hide_toast()
 				if _session.is_awaiting_endless_choice():
 					_show_victory_choice_overlay()
 				else:
@@ -420,10 +574,9 @@ func _refresh_all_ui() -> void:
 			_undo_button.text = "Desfazer (%d)" % _session.get_remaining_undos()
 
 
-func _set_default_info_text() -> void:
-	if _info_label != null:
-		var endless: bool = _session != null and _session.endless_mode
-		_info_label.text = ENDLESS_INFO_TEXT if endless else DEFAULT_INFO_TEXT
+func _show_toast(text: String, duration: float = 3.5, dedupe_key: String = "") -> void:
+	if _tutorial_toast != null:
+		_tutorial_toast.show_message(text, duration, dedupe_key)
 
 
 func _is_input_blocked() -> bool:
@@ -431,6 +584,9 @@ func _is_input_blocked() -> bool:
 		(_hud != null and _hud.is_overlay_open())
 		or _resume_overlay.visible
 		or _victory_overlay.visible
+		or (_help_modal != null and _help_modal.is_open())
+		or (_confirm_modal != null and _confirm_modal.is_open())
+		or (_tour_overlay != null and _tour_overlay.is_active())
 	)
 
 
@@ -439,15 +595,13 @@ func _on_board_swipe_detected(direction: int) -> void:
 
 
 func _on_new_game_pressed() -> void:
-	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
-	_clear_saved_match(_current_difficulty())
-	start_new_game()
+	open_restart_confirmation()
 
 
 func _on_resume_continue_pressed() -> void:
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_resume_overlay.visible = false
-	_set_default_info_text()
+	_tutorial_toast.hide_toast()
 	_refresh_all_ui()
 	if _session != null and _session.is_awaiting_endless_choice():
 		_show_victory_choice_overlay()

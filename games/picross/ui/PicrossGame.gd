@@ -9,8 +9,10 @@ const SessionScript = preload("res://games/picross/logic/PicrossSession.gd")
 const BoardScript = preload("res://games/picross/ui/PicrossBoard.gd")
 const Storage = preload("res://games/picross/ui/PicrossStorage.gd")
 const LevelsList = preload("res://games/picross/ui/PicrossLevelsList.gd")
+const HelpConfig = preload("res://games/picross/ui/PicrossHelp.gd")
 
 const GAME_ID: String = Types.GAME_ID
+const ICON_LEVELS: Texture2D = preload("res://core/assets/icons/icon_levels.svg")
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -35,6 +37,12 @@ var _timer_label: Label
 var _setup_top_btn: Button
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _info_panel: PanelContainer = %InfoPanel
+@onready var _toast_anchor: MarginContainer = %ToastAnchor
+@onready var _tutorial_toast: TutorialToast = %TutorialToast
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _board: BoardScript = %PicrossBoard
 @onready var _info_label: Label = %InfoLabel
 @onready var _tool_row: HBoxContainer = %ToolRow
@@ -152,6 +160,10 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
 	if is_node_ready() and _setup_overlay.visible:
 		_close_setup_overlay()
 		return true
@@ -168,6 +180,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
 	if is_node_ready() and _board != null:
 		_board.animations_enabled = enabled
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.animations_enabled = enabled
 
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
@@ -176,6 +190,10 @@ func set_skip_saved_prompt_for_test(skip: bool) -> void:
 
 func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
+	if is_node_ready() and _help_modal != null:
+		_help_modal.set_save_manager(manager)
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.set_save_manager(manager)
 
 
 func start_catalog_level(level_id: String) -> bool:
@@ -237,10 +255,30 @@ func get_info_text() -> String:
 	return _info_label.text if _info_label != null else ""
 
 
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	return _tour_overlay.start_tour()
+
+
+func open_help() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_help_modal.open_modal()
+
+
 func set_tool_mode(mode: Types.ToolMode) -> void:
 	_tool_mode = mode
 	if is_node_ready():
 		_refresh_controls_ui()
+		if _help_modal != null and _help_modal.is_tutorial_enabled():
+			var msg: String = (
+				"Marcar X: risque casas que você já sabe que ficam vazias."
+				if mode == Types.ToolMode.CROSS
+				else "Preencher: pinte as casas que fazem parte do desenho."
+			)
+			_tutorial_toast.show_message(msg, 3.8, "pic_tool_%d" % int(mode))
 
 
 func set_rule_mode(mode: Types.RuleMode) -> void:
@@ -382,16 +420,48 @@ func _setup_hud_extras() -> void:
 
 	_setup_top_btn = Button.new()
 	_setup_top_btn.name = "LevelsButton"
-	_setup_top_btn.text = "Fases"
-	_setup_top_btn.custom_minimum_size = Vector2(124, 84)
-	_setup_top_btn.add_theme_font_size_override("font_size", 32)
+	_setup_top_btn.text = ""
+	_setup_top_btn.icon = ICON_LEVELS
+	_setup_top_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_setup_top_btn.expand_icon = true
+	_setup_top_btn.tooltip_text = "Fases e opções"
+	_setup_top_btn.custom_minimum_size = Vector2(78, 84)
+	_setup_top_btn.focus_mode = Control.FOCUS_NONE
 	slot.add_child(_setup_top_btn)
+
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
+	HelpConfig.configure(_help_modal, GAME_ID, _save_manager)
+	_tour_overlay.animations_enabled = _animations_enabled
+	(
+		HelpConfig
+		. configure_tour(
+			_tour_overlay,
+			GAME_ID,
+			_save_manager,
+			_info_panel,
+			_board,
+			_tool_row,
+			_undo_btn.get_parent() as Control,
+			_setup_top_btn,
+		)
+	)
+
+
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_info_panel.visible = not collapsed
+	_main_margin.add_theme_constant_override("margin_top", 20 if collapsed else 172)
+	_toast_anchor.offset_top = 24.0 if collapsed else 264.0
+	_toast_anchor.offset_bottom = 148.0 if collapsed else 388.0
 
 
 func _connect_signals() -> void:
 	var conns: Array[Error] = [
 		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
 		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_hud.help_requested.connect(open_help),
+		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
+		_help_modal.tour_requested.connect(start_guided_tour),
 		_setup_top_btn.pressed.connect(open_setup_overlay),
 		_board.stroke_started.connect(_on_board_stroke_started),
 		_board.stroke_cell_entered.connect(_on_board_stroke_cell_entered),
@@ -657,7 +727,9 @@ func _refresh_controls_ui() -> void:
 	if show_title_btn:
 		var already_visible: bool = _is_title_visible()
 		_title_hint_btn.disabled = already_visible
-		_title_hint_btn.text = "Nome ✓" if already_visible else "Nome"
+		_title_hint_btn.tooltip_text = (
+			"Nome já revelado" if already_visible else "Revelar nome da forma"
+		)
 	_result_btn.visible = game_over
 
 
@@ -688,21 +760,8 @@ func _rebuild_levels_list() -> void:
 func _set_default_info_text() -> void:
 	if _info_label == null or _session == null or _session.puzzle == null:
 		return
-	var p: PuzzleScript = _session.puzzle
-	var full_name: String = (
-		p.title if p.source == Types.PuzzleSource.CATALOG else "Grade %d×%d" % [p.width, p.height]
-	)
-	if _session.status == Types.MatchStatus.WON:
-		_info_label.text = "Desenho revelado: %s (%d×%d)!" % [full_name, p.width, p.height]
-		return
-	if _session.status == Types.MatchStatus.LOST:
-		if _board != null and _board.is_reveal_solution_mode():
-			_info_label.text = "Desenho completo: %s (%d×%d)" % [full_name, p.width, p.height]
-		else:
-			_info_label.text = "Limite de erros atingido (%d×%d)." % [p.width, p.height]
-		return
-	var pct: int = int(round(_session.get_progress_ratio() * 100.0))
-	_info_label.text = "%s (%d×%d) • %d%%" % [_visible_puzzle_title(), p.width, p.height, pct]
+	var reveal: bool = _board != null and _board.is_reveal_solution_mode()
+	_info_label.text = HelpConfig.format_status_text(_session, _load_completed_levels(), reveal)
 
 
 func _finish_match(won: bool) -> void:
@@ -717,14 +776,6 @@ func _finish_match(won: bool) -> void:
 			)
 	_play_sfx(AudioControllerService.SfxId.VICTORY if won else AudioControllerService.SfxId.DEFEAT)
 
-	var outcome: CoreTypes.MatchOutcome = (
-		CoreTypes.MatchOutcome.WIN if won else CoreTypes.MatchOutcome.LOSS
-	)
-	var score_lbl: String = (
-		"Sem Erros"
-		if (won and _session.rule_mode == Types.RuleMode.CHECKED and _session.mistakes == 0)
-		else ""
-	)
 	var p: PuzzleScript = _session.puzzle
 	var reveal_name: bool = (
 		won
@@ -732,43 +783,8 @@ func _finish_match(won: bool) -> void:
 		or _session.title_revealed
 		or (p != null and Storage.load_completed_levels(manager).has(p.id))
 	)
-	var title_str: String = "Aleatório"
-	if p != null and p.source == Types.PuzzleSource.CATALOG:
-		title_str = p.title if reveal_name else "Forma oculta"
-	var summary: PackedStringArray = PackedStringArray(
-		[
-			"Fase: %s (%d×%d)" % [title_str, p.width, p.height],
-			(
-				"Modo: %s • Erros: %d • Dicas: %d"
-				% [
-					Types.rule_mode_label(_session.rule_mode),
-					_session.mistakes,
-					_session.hints_used
-				]
-			),
-		]
-	)
-	var details: Dictionary = {
-		"puzzle_id": p.id if p != null else "",
-		"mistakes": _session.mistakes,
-		"hints_used": _session.hints_used,
-		"rule_mode": Types.rule_mode_to_key(_session.rule_mode),
-	}
-	var result: GameResult = (
-		GameResult
-		. create(
-			GAME_ID,
-			CoreTypes.GameMode.SOLO,
-			outcome,
-			_current_difficulty(),
-			"",
-			1,
-			score_lbl,
-			maxi(1, _session.elapsed_seconds),
-			details,
-			true,
-			summary,
-		)
+	var result: GameResult = HelpConfig.build_result(
+		_session, GAME_ID, _current_difficulty(), won, reveal_name
 	)
 	_set_default_info_text()
 	_refresh_all_ui()
@@ -883,6 +899,8 @@ func _start_drawn_catalog_level(
 func _is_input_blocked() -> bool:
 	return (
 		(_hud != null and _hud.is_overlay_open())
+		or (_help_modal != null and _help_modal.is_open())
+		or (_tour_overlay != null and _tour_overlay.is_active())
 		or (
 			is_node_ready()
 			and (
@@ -899,15 +917,7 @@ func _show_result_overlay(result: GameResult) -> void:
 	if result == null or not is_node_ready():
 		return
 	_result_title_label.text = "%s!" % CoreTypes.outcome_label(result.outcome)
-	var lines: PackedStringArray = PackedStringArray()
-	if not result.score_label.is_empty():
-		lines.append("Pontuação: %s" % result.score_label)
-	if result.duration_seconds > 0:
-		lines.append("Duração: %s" % CoreTypes.format_duration(result.duration_seconds))
-	for line: String in result.summary_lines:
-		if not line.strip_edges().is_empty():
-			lines.append(line)
-	_result_details_label.text = "\n".join(lines)
+	_result_details_label.text = HelpConfig.format_result_details(result)
 	_result_overlay.visible = true
 
 
@@ -924,26 +934,11 @@ func _on_result_replay_pressed() -> void:
 
 
 func _is_title_visible() -> bool:
-	if _session == null or _session.puzzle == null:
-		return true
-	if _session.puzzle.source != Types.PuzzleSource.CATALOG:
-		return true
-	if _session.difficulty == CoreTypes.Difficulty.EASY:
-		return true
-	if _session.title_revealed or _session.is_game_over():
-		return true
-	return _load_completed_levels().has(_session.puzzle.id)
+	return HelpConfig.is_title_visible(_session, _load_completed_levels())
 
 
 func _visible_puzzle_title() -> String:
-	if _session == null or _session.puzzle == null:
-		return "Picross"
-	var p: PuzzleScript = _session.puzzle
-	if p.source != Types.PuzzleSource.CATALOG:
-		return "Grade %d×%d" % [p.width, p.height]
-	if _is_title_visible():
-		return p.title
-	return "Forma oculta"
+	return HelpConfig.visible_puzzle_title(_session, _load_completed_levels())
 
 
 func _persist_active_match() -> void:

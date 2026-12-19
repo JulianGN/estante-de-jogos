@@ -9,6 +9,11 @@ const GAME_ID: String = Types.GAME_ID
 const DEFAULT_INFO_TEXT: String = "Toque em um pino e depois na casa destacada para saltar."
 const SELECT_TARGET_TEXT: String = "Escolha uma casa dourada para completar o salto."
 const NO_MOVES_TEXT: String = "Este pino não tem saltos disponíveis."
+const ICON_UNDO: Texture2D = preload("res://core/assets/icons/icon_undo.svg")
+const ICON_RESTART: Texture2D = preload("res://core/assets/icons/icon_restart.svg")
+const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
+const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
+const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -19,11 +24,17 @@ var _entry_started: bool = false
 var _timer_label: Label
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _stats_row: HBoxContainer = %StatsRow
+@onready var _toast_anchor: MarginContainer = %ToastAnchor
+@onready var _tutorial_toast: TutorialToast = %TutorialToast
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _confirm_modal: ConfirmModal = %ConfirmModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _board: BoardScript = %PegSolitaireBoard
 @onready var _pegs_value_label: Label = %PegsValueLabel
 @onready var _moves_value_label: Label = %MovesValueLabel
 @onready var _best_pegs_value_label: Label = %BestPegsValueLabel
-@onready var _info_label: Label = %InfoLabel
 @onready var _undo_button: Button = %UndoButton
 @onready var _restart_button: Button = %RestartButton
 @onready var _resume_overlay: ColorRect = %ResumeOverlay
@@ -79,6 +90,14 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
+	if _confirm_modal != null and _confirm_modal.handle_back_request():
+		return true
+	if _resume_overlay != null and _resume_overlay.visible:
+		return true
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
@@ -88,6 +107,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
 	if is_node_ready() and _board != null:
 		_board.animations_enabled = enabled
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.animations_enabled = enabled
 
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
@@ -96,6 +117,10 @@ func set_skip_saved_prompt_for_test(skip: bool) -> void:
 
 func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
+	if is_node_ready() and _help_modal != null:
+		_help_modal.set_save_manager(manager)
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.set_save_manager(manager)
 
 
 func start_new_game() -> void:
@@ -105,10 +130,13 @@ func start_new_game() -> void:
 	if is_node_ready():
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
+		_confirm_modal.close_modal()
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
-		_set_info_text(DEFAULT_INFO_TEXT)
+		_tutorial_toast.hide_toast()
 		_refresh_all_ui()
+		if _help_modal.is_tutorial_enabled():
+			_show_toast(DEFAULT_INFO_TEXT, 5.0, "ps_start")
 		_match_timer.start()
 
 
@@ -119,9 +147,10 @@ func load_session_for_testing(custom_session: SessionScript) -> void:
 	if is_node_ready():
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
+		_confirm_modal.close_modal()
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
-		_set_info_text(DEFAULT_INFO_TEXT)
+		_tutorial_toast.hide_toast()
 		_refresh_all_ui()
 		if _session != null and not _session.is_game_over():
 			_match_timer.start()
@@ -144,7 +173,6 @@ func handle_cell_tap(cell_index: int) -> void:
 
 	if selected == cell_index:
 		_clear_selection()
-		_set_info_text(DEFAULT_INFO_TEXT)
 		_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 		return
 
@@ -155,19 +183,19 @@ func handle_cell_tap(cell_index: int) -> void:
 		var moves: Array[Dictionary] = _session.get_moves_from(cell_index)
 		if moves.is_empty():
 			_clear_selection()
-			_set_info_text(NO_MOVES_TEXT)
+			_show_toast(NO_MOVES_TEXT, 3.0, "ps_no_moves")
 			return
 		var targets: Array[int] = []
 		for move in moves:
 			targets.append(int(move.get("to", -1)))
 		_board.set_selected_cell(cell_index, targets)
-		_set_info_text(SELECT_TARGET_TEXT)
+		if _help_modal != null and _help_modal.is_tutorial_enabled():
+			_show_toast(SELECT_TARGET_TEXT, 3.8, "ps_target")
 		_play_sfx(AudioControllerService.SfxId.UI_CLICK, 1.08)
 		return
 
 	if selected != -1:
 		_clear_selection()
-		_set_info_text(DEFAULT_INFO_TEXT)
 
 
 func perform_move(from_index: int, to_index: int) -> bool:
@@ -185,7 +213,6 @@ func perform_move(from_index: int, to_index: int) -> bool:
 	if _session.is_game_over():
 		_finish_match()
 	else:
-		_set_info_text(DEFAULT_INFO_TEXT)
 		_persist_active_match()
 	return true
 
@@ -199,7 +226,6 @@ func press_undo() -> void:
 	_clear_selection()
 	_board.flush_animation()
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
-	_set_info_text(DEFAULT_INFO_TEXT)
 	_refresh_all_ui()
 	if _session.has_progress():
 		_persist_active_match()
@@ -224,17 +250,47 @@ func get_best_pegs_text() -> String:
 
 
 func get_info_text() -> String:
-	return _info_label.text if _info_label != null else ""
+	return _tutorial_toast.get_message_text() if _tutorial_toast != null else ""
+
+
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	return _tour_overlay.start_tour()
+
+
+func open_help() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_help_modal.open_modal()
+
+
+func open_restart_confirmation() -> void:
+	if _is_input_blocked():
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_confirm_modal.open_modal()
+
+
+func confirm_restart() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	start_new_game()
 
 
 func _connect_signals() -> void:
 	var conns: Array[Error] = [
 		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
 		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_hud.help_requested.connect(open_help),
+		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
+		_help_modal.tour_requested.connect(start_guided_tour),
+		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.cell_tapped.connect(handle_cell_tap),
 		_board.move_requested.connect(_on_board_move_requested),
 		_undo_button.pressed.connect(press_undo),
-		_restart_button.pressed.connect(_on_restart_pressed),
+		_restart_button.pressed.connect(open_restart_confirmation),
 		_resume_continue_btn.pressed.connect(_on_resume_continue_pressed),
 		_resume_new_btn.pressed.connect(_on_resume_new_pressed),
 		_match_timer.timeout.connect(_on_match_timer_timeout),
@@ -251,6 +307,100 @@ func _setup_hud_extras() -> void:
 	_timer_label.add_theme_font_size_override("font_size", 34)
 	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	_hud.get_extra_slot().add_child(_timer_label)
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
+	(
+		_confirm_modal
+		. configure(
+			"Reiniciar partida?",
+			"O progresso atual do Resta Um será perdido.",
+			"Reiniciar",
+			"Cancelar",
+		)
+	)
+	_help_modal.set_save_manager(_save_manager)
+	var sections: PackedStringArray = PackedStringArray(
+		[
+			"OBJETIVO\nElimine pinos saltando sobre eles até restar apenas 1 pino no tabuleiro.",
+			(
+				"COMO SALTAR\nToque em um pino e depois na casa vazia dourada "
+				+ "logo após outro pino vizinho (horizontal ou vertical)."
+			),
+			"VITÓRIA PERFEITA\nTermine com 1 único pino exatamente na casa " + "central marcada.",
+		]
+	)
+	_help_modal.configure(GAME_ID, "Ajuda · Resta Um", sections)
+	var legend: Array[Dictionary] = [
+		{
+			"icon": ICON_UNDO,
+			"label": "Desfazer",
+			"description": "Volta o último salto realizado.",
+		},
+		{
+			"icon": ICON_RESTART,
+			"label": "Reiniciar",
+			"description": "Abre confirmação para começar outra partida.",
+		},
+		{
+			"icon": ICON_HELP,
+			"label": "Ajuda",
+			"description": "Abre regras, dicionário de ícones e modo tutorial.",
+		},
+		{
+			"icon": ICON_CHEVRON_UP,
+			"label": "Recolher topo",
+			"description": "Oculta o cabeçalho e o placar para ampliar o tabuleiro.",
+		},
+		{
+			"icon": ICON_CHEVRON_DOWN,
+			"label": "Expandir topo",
+			"description": "Exibe novamente o cabeçalho e o placar.",
+		},
+	]
+	_help_modal.configure_icon_legend(legend)
+	_help_modal.set_tour_available(true)
+	_tour_overlay.set_save_manager(_save_manager)
+	_tour_overlay.animations_enabled = _animations_enabled
+	var tour_steps: Array[GuidedTourStep] = [
+		(
+			GuidedTourStep
+			. create(
+				"stats",
+				"Pinos, Jogadas e Recorde",
+				"O objetivo é terminar com 1 único pino restante.",
+				_stats_row,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"board",
+				"Tabuleiro e Salto",
+				(
+					"Toque em um pino e depois na casa dourada após um vizinho "
+					+ "para removê-lo. A casa marcada indica a vitória perfeita."
+				),
+				_board,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"actions",
+				"Desfazer e Reiniciar",
+				"Desfaça saltos anteriores ou reinicie a partida com confirmação.",
+				_undo_button.get_parent() as Control,
+			)
+		),
+	]
+	_tour_overlay.configure(GAME_ID, tour_steps)
+
+
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_stats_row.visible = not collapsed
+	_main_margin.add_theme_constant_override("margin_top", 20 if collapsed else 172)
+	_toast_anchor.offset_top = 24.0 if collapsed else 286.0
+	_toast_anchor.offset_bottom = 148.0 if collapsed else 410.0
 
 
 func _ensure_started() -> void:
@@ -277,7 +427,7 @@ func _begin_entry_flow() -> void:
 			_refresh_all_ui()
 			if intent == CoreTypes.LaunchIntent.RESUME:
 				_resume_overlay.visible = false
-				_set_info_text(DEFAULT_INFO_TEXT)
+				_tutorial_toast.hide_toast()
 				_match_timer.start()
 				return
 			_resume_details_label.text = (
@@ -315,12 +465,14 @@ func _finish_match() -> void:
 	if won:
 		score_label = "Vitória Perfeita" if perfect else "Resta Um"
 		_play_sfx(AudioControllerService.SfxId.VICTORY)
-		_set_info_text(
-			"Vitória perfeita no alvo!" if perfect else "Parabéns! Restou apenas 1 pino."
+		_show_toast(
+			"Vitória perfeita no alvo!" if perfect else "Parabéns! Restou apenas 1 pino.",
+			4.0,
+			"ps_win",
 		)
 	else:
 		_play_sfx(AudioControllerService.SfxId.DEFEAT)
-		_set_info_text("Sem saltos possíveis. Restaram %d pinos." % remaining)
+		_show_toast("Sem saltos possíveis. Restaram %d pinos." % remaining, 4.0, "ps_loss")
 
 	if not _session.result_reported:
 		_session.result_reported = true
@@ -393,13 +545,19 @@ func _clear_selection() -> void:
 		_board.set_selected_cell(-1, [])
 
 
-func _set_info_text(text: String) -> void:
-	if _info_label != null:
-		_info_label.text = text
+func _show_toast(text: String, duration: float = 3.5, dedupe_key: String = "") -> void:
+	if _tutorial_toast != null:
+		_tutorial_toast.show_message(text, duration, dedupe_key)
 
 
 func _is_input_blocked() -> bool:
-	return (_hud != null and _hud.is_overlay_open()) or _resume_overlay.visible
+	return (
+		(_hud != null and _hud.is_overlay_open())
+		or _resume_overlay.visible
+		or (_help_modal != null and _help_modal.is_open())
+		or (_confirm_modal != null and _confirm_modal.is_open())
+		or (_tour_overlay != null and _tour_overlay.is_active())
+	)
 
 
 func _on_board_move_requested(from_index: int, to_index: int) -> void:
@@ -407,15 +565,13 @@ func _on_board_move_requested(from_index: int, to_index: int) -> void:
 
 
 func _on_restart_pressed() -> void:
-	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
-	_clear_saved_match(_current_difficulty())
-	start_new_game()
+	open_restart_confirmation()
 
 
 func _on_resume_continue_pressed() -> void:
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_resume_overlay.visible = false
-	_set_info_text(DEFAULT_INFO_TEXT)
+	_tutorial_toast.hide_toast()
 	_refresh_all_ui()
 	_match_timer.start()
 

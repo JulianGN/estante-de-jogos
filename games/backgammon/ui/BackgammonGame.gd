@@ -17,6 +17,7 @@ const AI_STEP_PAUSE_DURATION: float = 0.22
 const AUTO_MOVE_ANIM_DURATION: float = 0.20
 const AUTO_TURN_PAUSE_DURATION: float = 0.10
 const ICON_FAST_FORWARD: Texture2D = preload("res://core/assets/icons/icon_fast_forward.svg")
+const BackgammonHelp = preload("res://games/backgammon/ui/BackgammonHelp.gd")
 
 var _state: BackgammonState = BackgammonState.create_initial()
 var _phase: TurnPhase = TurnPhase.WAITING_FOR_ROLL
@@ -34,6 +35,11 @@ var _auto_button: Button
 var _roll_pulse_tween: Tween
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _toast_anchor: MarginContainer = %ToastAnchor
+@onready var _tutorial_toast: TutorialToast = %TutorialToast
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _board: BackgammonBoard = %BackgammonBoard
 @onready var _dice_tray: DiceTray = %DiceTray
 @onready var _undo_button: Button = %UndoButton
@@ -52,7 +58,21 @@ func _ready() -> void:
 	var e5: Error = _undo_button.pressed.connect(undo_last_move)
 	var e6: Error = _confirm_button.pressed.connect(confirm_turn)
 	var e7: Error = _auto_button.pressed.connect(toggle_auto_play)
-	if e1 != OK or e2 != OK or e3 != OK or e4 != OK or e5 != OK or e6 != OK or e7 != OK:
+	var e8: Error = _hud.help_requested.connect(open_help)
+	var e9: Error = _hud.header_collapsed_changed.connect(_on_header_collapsed_changed)
+	var e10: Error = _help_modal.tour_requested.connect(start_guided_tour)
+	if (
+		e1 != OK
+		or e2 != OK
+		or e3 != OK
+		or e4 != OK
+		or e5 != OK
+		or e6 != OK
+		or e7 != OK
+		or e8 != OK
+		or e9 != OK
+		or e10 != OK
+	):
 		push_warning("BackgammonGame: falha ao conectar sinais da interface.")
 
 	_start_new_match()
@@ -72,9 +92,26 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
+
+
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	return _tour_overlay.start_tour()
+
+
+func open_help() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_help_modal.open_modal()
 
 
 func set_animations_enabled(enabled: bool) -> void:
@@ -84,6 +121,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	if is_node_ready():
 		_board.animations_enabled = enabled
 		_dice_tray.animations_enabled = enabled
+		if _tour_overlay != null:
+			_tour_overlay.animations_enabled = enabled
 		if enabled:
 			_sync_roll_pulse()
 
@@ -219,13 +258,13 @@ func get_pips_text() -> String:
 func _setup_hud_extras() -> void:
 	_pips_label = Label.new()
 	_pips_label.name = "PipsLabel"
-	_pips_label.add_theme_font_size_override("font_size", 30)
+	_pips_label.add_theme_font_size_override("font_size", 26)
 	_pips_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	_hud.get_extra_slot().add_child(_pips_label)
 
 	_auto_button = Button.new()
 	_auto_button.name = "AutoButton"
-	_auto_button.custom_minimum_size = Vector2(88, 88)
+	_auto_button.custom_minimum_size = Vector2(76, 84)
 	_auto_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_auto_button.theme_type_variation = &"IconButton"
 	_auto_button.toggle_mode = true
@@ -235,6 +274,27 @@ func _setup_hud_extras() -> void:
 	_auto_button.expand_icon = true
 	_auto_button.tooltip_text = "Ativar avanço automático"
 	_hud.get_extra_slot().add_child(_auto_button)
+
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
+	BackgammonHelp.configure_help(_help_modal)
+	_tour_overlay.animations_enabled = _animations_enabled
+	(
+		BackgammonHelp
+		. configure_tour(
+			_tour_overlay,
+			_board,
+			_auto_button,
+			_dice_tray,
+			_roll_button.get_parent() as Control,
+		)
+	)
+
+
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_main_margin.add_theme_constant_override("margin_top", 20 if collapsed else 172)
+	_toast_anchor.offset_top = 24.0 if collapsed else 180.0
+	_toast_anchor.offset_bottom = 148.0 if collapsed else 304.0
 
 
 func _start_new_match() -> void:
@@ -256,6 +316,15 @@ func _start_new_match() -> void:
 	_hud.hide_overlays()
 
 	_configure_hud_header()
+	if _help_modal != null and _help_modal.is_tutorial_enabled():
+		(
+			_tutorial_toast
+			. show_message(
+				"Toque em Rolar para lançar os dados do seu primeiro turno.",
+				5.0,
+				"bg_start",
+			)
+		)
 	_begin_turn_for_current_player()
 
 

@@ -4,15 +4,18 @@ extends ColorRect
 
 signal closed
 signal tutorial_toggled(enabled: bool)
+signal tour_requested
 
 var _game_id: String = ""
 var _save_manager: SaveManagerService
+var _tour_available: bool = false
 
 @onready var _title_label: Label = %HelpTitleLabel
 @onready var _content_label: Label = %HelpContentLabel
 @onready var _legend_section: VBoxContainer = %IconLegendSection
 @onready var _legend_list: VBoxContainer = %IconLegendList
 @onready var _tutorial_check: CheckButton = %TutorialCheckButton
+@onready var _start_tour_button: Button = %StartTourButton
 @onready var _close_button: Button = %CloseHelpButton
 
 
@@ -20,8 +23,21 @@ func _ready() -> void:
 	visible = false
 	var e1: Error = _close_button.pressed.connect(close_modal)
 	var e2: Error = _tutorial_check.toggled.connect(_on_tutorial_toggled)
-	if e1 != OK or e2 != OK:
+	var e3: Error = _start_tour_button.pressed.connect(_on_start_tour_pressed)
+	if e1 != OK or e2 != OK or e3 != OK:
 		push_warning("HelpModal: falha ao conectar sinais.")
+	_start_tour_button.visible = _tour_available
+
+
+func set_tour_available(available: bool) -> void:
+	_tour_available = available
+	if is_node_ready():
+		_start_tour_button.visible = available
+
+
+func _on_start_tour_pressed() -> void:
+	visible = false
+	tour_requested.emit()
 
 
 func set_save_manager(manager: SaveManagerService) -> void:

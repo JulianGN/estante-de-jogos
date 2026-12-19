@@ -40,12 +40,7 @@ class CheckerToken:
 
 	func _draw() -> void:
 		var center: Vector2 = size * 0.5
-		var fill_color: Color = COLOR_P1_FILL if is_player_one else COLOR_P2_FILL
-		var ring_color: Color = COLOR_P1_RING if is_player_one else COLOR_P2_RING
-		draw_circle(center + Vector2(0.0, 3.0), radius, Color(0.02, 0.01, 0.005, 0.42))
-		draw_circle(center, radius, fill_color)
-		draw_arc(center, radius - 1.5, 0.0, TAU, 32, ring_color, 2.5, true)
-		draw_arc(center, radius * 0.62, 0.0, TAU, 24, ring_color, 2.0, true)
+		BackgammonBoard.draw_checker_glossy(self, center, radius, is_player_one)
 
 
 func _init() -> void:
@@ -285,6 +280,9 @@ func _draw_triangle(
 			]
 		)
 	draw_colored_polygon(pts, color)
+	var closed: PackedVector2Array = PackedVector2Array([pts[0], pts[1], pts[2], pts[0]])
+	draw_polyline(closed, color, 2.0, true)
+	draw_circle(pts[2], 1.2, color, true, -1.0, true)
 
 
 func _draw_checker_stack(
@@ -318,12 +316,36 @@ func _draw_checker_stack(
 
 
 func _draw_single_checker(center: Vector2, radius: float, is_player_one: bool) -> void:
+	draw_checker_glossy(self, center, radius, is_player_one)
+
+
+static func draw_checker_glossy(
+	canvas: CanvasItem, center: Vector2, radius: float, is_player_one: bool
+) -> void:
 	var fill_color: Color = COLOR_P1_FILL if is_player_one else COLOR_P2_FILL
 	var ring_color: Color = COLOR_P1_RING if is_player_one else COLOR_P2_RING
-	draw_circle(center + Vector2(0.0, 2.5), radius, Color(0.02, 0.01, 0.005, 0.38))
-	draw_circle(center, radius, fill_color)
-	draw_arc(center, radius - 1.5, 0.0, TAU, 28, ring_color, 2.0, true)
-	draw_arc(center, radius * 0.58, 0.0, TAU, 22, ring_color, 1.8, true)
+	var shine_color: Color = (
+		Color(1.0, 0.99, 0.96, 0.78) if is_player_one else Color(0.86, 0.72, 0.56, 0.28)
+	)
+	var shadow_color: Color = Color(0.03, 0.015, 0.005, 0.42)
+	canvas.draw_circle(
+		center + Vector2(0.0, radius * 0.18), radius * 0.96, shadow_color, true, -1.0, true
+	)
+	canvas.draw_circle(center, radius, ring_color, true, -1.0, true)
+	canvas.draw_circle(
+		center - Vector2(0.0, radius * 0.06), radius * 0.87, fill_color, true, -1.0, true
+	)
+	(
+		canvas
+		. draw_circle(
+			center - Vector2(radius * 0.26, radius * 0.28),
+			radius * 0.28,
+			shine_color,
+			true,
+			-1.0,
+			true,
+		)
+	)
 
 
 func _draw_bar_checkers(bar_rect: Rect2) -> void:

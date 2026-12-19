@@ -331,6 +331,37 @@ func test_picross_autosave_requires_progress_and_launch_intents() -> void:
 	_cleanup_save()
 
 
+func test_picross_ui_help_legend_and_collapsible_header() -> void:
+	var game: GameModule = PICROSS_SCENE.instantiate() as GameModule
+	game.set_animations_enabled(false)
+	game.set_skip_saved_prompt_for_test(true)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("picross", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	await scene_tree.process_frame
+
+	var help: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	var info_panel: Control = game.find_child("InfoPanel", true, false) as Control
+	assert_not_null(help)
+	assert_eq(help.get_icon_legend_count(), 10)
+
+	game.call("open_help")
+	assert_true(help.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(help.is_open())
+
+	hud.set_header_collapsed(true)
+	assert_false(info_panel.visible)
+	hud.set_header_collapsed(false)
+	assert_true(info_panel.visible)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+
 func _cleanup_save() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

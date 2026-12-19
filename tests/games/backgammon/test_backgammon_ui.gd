@@ -266,3 +266,41 @@ func test_board_keeps_fixed_aspect_ratio_and_smooth_anim_constants() -> void:
 	scene_tree.root.remove_child(host)
 	host.free()
 	await scene_tree.process_frame
+
+
+func test_backgammon_ui_help_legend_and_collapsible_header() -> void:
+	var game: BackgammonGame = GAME_SCENE.instantiate() as BackgammonGame
+	game.set_animations_enabled(false)
+	game.setup_session(
+		GameSessionConfig.create("backgammon", CoreTypes.GameMode.VS_AI, CoreTypes.Difficulty.EASY)
+	)
+	scene_tree.root.add_child(game)
+	await scene_tree.process_frame
+
+	var help: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	assert_not_null(help)
+	assert_eq(help.get_icon_legend_count(), 7)
+
+	game.open_help()
+	assert_true(help.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(help.is_open())
+
+	var tour: GuidedTourOverlay = (
+		game.find_child("GuidedTourOverlay", true, false) as GuidedTourOverlay
+	)
+	assert_not_null(tour)
+	assert_true(game.start_guided_tour())
+	assert_true(tour.is_active())
+	assert_true(game.handle_back_request())
+	assert_false(tour.is_active())
+
+	hud.set_header_collapsed(true)
+	assert_true(hud.is_header_collapsed())
+	hud.set_header_collapsed(false)
+	assert_false(hud.is_header_collapsed())
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame

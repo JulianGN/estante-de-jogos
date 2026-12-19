@@ -9,6 +9,10 @@ signal hint_pressed
 
 const Types = preload("res://games/sudoku/logic/SudokuTypes.gd")
 const SessionScript = preload("res://games/sudoku/logic/SudokuSession.gd")
+const ICON_UNDO: Texture2D = preload("res://core/assets/icons/icon_undo.svg")
+const ICON_ERASE: Texture2D = preload("res://core/assets/icons/icon_erase.svg")
+const ICON_NOTES: Texture2D = preload("res://core/assets/icons/icon_notes.svg")
+const ICON_HINT: Texture2D = preload("res://core/assets/icons/icon_hint.svg")
 
 var _undo_button: Button
 var _erase_button: Button
@@ -90,11 +94,11 @@ func _build_actions_row() -> void:
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 
-	_undo_button = _make_action_button("Desfazer")
-	_erase_button = _make_action_button("Apagar")
-	_notes_button = _make_action_button("Notas")
+	_undo_button = _make_action_button("Desfazer", ICON_UNDO, "Desfazer última jogada")
+	_erase_button = _make_action_button("Apagar", ICON_ERASE, "Apagar célula selecionada")
+	_notes_button = _make_action_button("Notas", ICON_NOTES, "Alternar modo de anotações")
 	_notes_button.toggle_mode = true
-	_hint_button = _make_action_button("Dica")
+	_hint_button = _make_action_button("Dica", ICON_HINT, "Explicar e preencher uma célula")
 	_hint_button.theme_type_variation = &"PrimaryButton"
 
 	row.add_child(_undo_button)
@@ -167,13 +171,16 @@ func _make_digit_button(d: int) -> Button:
 	return btn
 
 
-func _make_action_button(label_text: String) -> Button:
+func _make_action_button(label_text: String, icon_tex: Texture2D, tip: String = "") -> Button:
 	var btn: Button = Button.new()
 	btn.text = label_text
+	btn.icon = icon_tex
+	btn.expand_icon = true
+	btn.tooltip_text = tip
 	btn.custom_minimum_size = Vector2(0, 108)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 32)
+	btn.add_theme_font_size_override("font_size", 28)
 	return btn
 
 

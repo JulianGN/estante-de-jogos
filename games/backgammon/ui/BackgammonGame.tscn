@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://games/backgammon/ui/BackgammonGame.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
@@ -6,6 +6,12 @@
 [ext_resource type="PackedScene" path="res://games/backgammon/ui/BackgammonBoard.tscn" id="4_board"]
 [ext_resource type="Script" path="res://shared/dice/DiceTray.gd" id="5_dice_tray"]
 [ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="6_wood_bg"]
+[ext_resource type="PackedScene" path="res://core/ui/components/HelpModal.tscn" id="7_help"]
+[ext_resource type="PackedScene" path="res://core/ui/components/TutorialToast.tscn" id="8_toast"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_undo.svg" id="9_undo"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_roll.svg" id="10_roll"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_confirm.svg" id="11_confirm"]
+[ext_resource type="PackedScene" path="res://core/ui/components/GuidedTourOverlay.tscn" id="12_tour"]
 
 [node name="BackgammonGame" type="Control"]
 layout_mode = 3
@@ -39,6 +45,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="MainMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -94,24 +101,64 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Desfazer movimento do turno"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("9_undo")
 text = "Desfazer"
+expand_icon = true
 
 [node name="RollButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Rolar dados"
 theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("10_roll")
 text = "Rolar"
+expand_icon = true
 
 [node name="ConfirmButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsColumn/ButtonsRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Confirmar turno"
 theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("11_confirm")
 text = "Confirmar"
+expand_icon = true
+
+[node name="ToastAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 180.0
+offset_bottom = 304.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="TutorialToast" parent="ToastAnchor" instance=ExtResource("8_toast")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
 
 [node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HelpModal" parent="." instance=ExtResource("7_help")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="GuidedTourOverlay" parent="." instance=ExtResource("12_tour")]
 unique_name_in_owner = true
 layout_mode = 1

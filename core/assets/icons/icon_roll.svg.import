@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nenjk5lg20gq"
-path="res://.godot/imported/icon_hint.svg-0eba6a6f3dd893e78dd8bc747e88024a.ctex"
+uid="uid://c4lo88kjwjwd5"
+path="res://.godot/imported/icon_roll.svg-80eed2a1856a68001cf633512537a5e0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://games/buraco/assets/icons/icon_hint.svg"
-dest_files=["res://.godot/imported/icon_hint.svg-0eba6a6f3dd893e78dd8bc747e88024a.ctex"]
+source_file="res://core/assets/icons/icon_roll.svg"
+dest_files=["res://.godot/imported/icon_roll.svg-80eed2a1856a68001cf633512537a5e0.ctex"]
 
 [params]
 

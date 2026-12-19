@@ -13,10 +13,10 @@ const ICON_CLOSED: Texture2D = preload("res://games/buraco/assets/icons/icon_clo
 const ICON_MELD: Texture2D = preload("res://games/buraco/assets/icons/icon_meld.svg")
 const ICON_EXTEND: Texture2D = preload("res://games/buraco/assets/icons/icon_extend.svg")
 const ICON_DISCARD: Texture2D = preload("res://games/buraco/assets/icons/icon_discard.svg")
-const ICON_HINT: Texture2D = preload("res://games/buraco/assets/icons/icon_hint.svg")
+const ICON_HINT: Texture2D = preload("res://core/assets/icons/icon_hint.svg")
 const ICON_SORT: Texture2D = preload("res://games/buraco/assets/icons/icon_sort.svg")
-const ICON_UNDO: Texture2D = preload("res://games/buraco/assets/icons/icon_undo.svg")
-const ICON_RESTART: Texture2D = preload("res://games/buraco/assets/icons/icon_restart.svg")
+const ICON_UNDO: Texture2D = preload("res://core/assets/icons/icon_undo.svg")
+const ICON_RESTART: Texture2D = preload("res://core/assets/icons/icon_restart.svg")
 const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
 const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
 const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
@@ -42,6 +42,7 @@ var _timer_label: Label
 @onready var _actions_dock: VBoxContainer = %ActionsDock
 @onready var _hud: BaseGameHUD = %BaseGameHUD
 @onready var _help_modal: HelpModal = %HelpModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _toast: TutorialToast = %TutorialToast
 @onready var _board: BoardScript = %BuracoBoard
 @onready var _player_score_label: Label = %PlayerScoreLabel
@@ -102,6 +103,8 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
 	if _new_game_overlay != null and _new_game_overlay.visible:
 		_new_game_overlay.visible = false
 		return true
@@ -116,6 +119,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
 	if is_node_ready() and _board != null:
 		_board.animations_enabled = enabled
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.animations_enabled = enabled
 
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
@@ -126,6 +131,8 @@ func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
 	if is_node_ready() and _help_modal != null:
 		_help_modal.set_save_manager(manager)
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.set_save_manager(manager)
 
 
 func start_new_game(custom_seed: int = -1, variant_override: int = -1) -> void:
@@ -171,6 +178,15 @@ func load_session_for_testing(custom_session: SessionScript) -> void:
 
 func get_session() -> SessionScript:
 	return _session
+
+
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	set_footer_collapsed(false)
+	return _tour_overlay.start_tour()
 
 
 func open_help() -> void:
@@ -553,6 +569,69 @@ func _setup_hud_and_help() -> void:
 		},
 	]
 	_help_modal.configure_icon_legend(icon_legend)
+	_help_modal.set_tour_available(true)
+	_tour_overlay.set_save_manager(_save_manager)
+	_tour_overlay.animations_enabled = _animations_enabled
+	var tour_steps: Array[GuidedTourStep] = [
+		(
+			GuidedTourStep
+			. create(
+				"scores",
+				"Placar e Modo",
+				(
+					"Acompanhe seus pontos e os da IA. O ícone de cadeado mostra "
+					+ "se a mão atual é Aberta ou Fechada."
+				),
+				_stats_row,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"new_game",
+				"Nova Partida",
+				"Use este botão para reiniciar com segurança e escolher entre Aberto ou Fechado.",
+				_new_game_button,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"board",
+				"Mesa e Mão",
+				(
+					"Toque no monte ou no lixo para comprar. Depois, selecione cartas "
+					+ "da sua mão para baixar, encaixar ou descartar."
+				),
+				_board,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"actions",
+				"Baixar, Encaixar e Descartar",
+				(
+					"Selecione 3+ cartas do mesmo naipe para Baixar, adicione a um "
+					+ "jogo seu em Encaixar ou envie 1 carta ao lixo em Descartar."
+				),
+				_meld_button.get_parent() as Control,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"utils",
+				"Dica, Ordem e Desfazer",
+				(
+					"Peça uma dica, alterne a ordem das cartas ou desfaça baixas "
+					+ "feitas neste turno antes de descartar."
+				),
+				_hint_button.get_parent() as Control,
+			)
+		),
+	]
+	_tour_overlay.configure(GAME_ID, tour_steps)
 
 
 func _connect_signals() -> void:
@@ -562,6 +641,7 @@ func _connect_signals() -> void:
 		_hud.help_requested.connect(open_help),
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tutorial_toggled.connect(_on_tutorial_toggled),
+		_help_modal.tour_requested.connect(start_guided_tour),
 		_board.stock_tapped.connect(press_draw_stock),
 		_board.discard_pile_tapped.connect(press_draw_discard),
 		_board.meld_tapped.connect(press_extend_meld),

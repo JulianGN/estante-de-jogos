@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgy7m4v7mvhbh"
-path="res://.godot/imported/icon_restart.svg-5ed6007b60927518af4a6b9eaca862e7.ctex"
+uid="uid://csqaqvlkm23dp"
+path="res://.godot/imported/icon_erase.svg-178bd08dffe705d9412f2b471799976f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://games/buraco/assets/icons/icon_restart.svg"
-dest_files=["res://.godot/imported/icon_restart.svg-5ed6007b60927518af4a6b9eaca862e7.ctex"]
+source_file="res://core/assets/icons/icon_erase.svg"
+dest_files=["res://.godot/imported/icon_erase.svg-178bd08dffe705d9412f2b471799976f.ctex"]
 
 [params]
 

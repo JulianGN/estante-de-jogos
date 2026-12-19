@@ -8,6 +8,13 @@ const PaletteScript = preload("res://games/mastermind/ui/MastermindPalette.gd")
 
 const GAME_ID: String = Types.GAME_ID
 const DEFAULT_INFO_TEXT: String = "Ouro: posição exata • Marfim: símbolo em outra posição."
+const ICON_ERASE: Texture2D = preload("res://core/assets/icons/icon_erase.svg")
+const ICON_HINT: Texture2D = preload("res://core/assets/icons/icon_hint.svg")
+const ICON_RESTART: Texture2D = preload("res://core/assets/icons/icon_restart.svg")
+const ICON_CONFIRM: Texture2D = preload("res://core/assets/icons/icon_confirm.svg")
+const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
+const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
+const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -18,12 +25,18 @@ var _entry_started: bool = false
 var _timer_label: Label
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _stats_row: HBoxContainer = %StatsRow
+@onready var _toast_anchor: MarginContainer = %ToastAnchor
+@onready var _tutorial_toast: TutorialToast = %TutorialToast
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _confirm_modal: ConfirmModal = %ConfirmModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _board: BoardScript = %MastermindBoard
 @onready var _palette: PaletteScript = %MastermindPalette
 @onready var _attempts_value_label: Label = %AttemptsValueLabel
 @onready var _hints_value_label: Label = %HintsValueLabel
 @onready var _best_value_label: Label = %BestValueLabel
-@onready var _info_label: Label = %InfoLabel
 @onready var _backspace_button: Button = %BackspaceButton
 @onready var _hint_button: Button = %HintButton
 @onready var _restart_button: Button = %RestartButton
@@ -91,6 +104,14 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
+	if _confirm_modal != null and _confirm_modal.handle_back_request():
+		return true
+	if _resume_overlay != null and _resume_overlay.visible:
+		return true
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
@@ -100,6 +121,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
 	if is_node_ready() and _board != null:
 		_board.animations_enabled = enabled
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.animations_enabled = enabled
 
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
@@ -108,6 +131,10 @@ func set_skip_saved_prompt_for_test(skip: bool) -> void:
 
 func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
+	if is_node_ready() and _help_modal != null:
+		_help_modal.set_save_manager(manager)
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.set_save_manager(manager)
 
 
 func start_new_game(seed_value: int = 0) -> void:
@@ -117,11 +144,14 @@ func start_new_game(seed_value: int = 0) -> void:
 	if is_node_ready():
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
+		_confirm_modal.close_modal()
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
 		_palette.set_session(_session)
-		_set_info_text(DEFAULT_INFO_TEXT)
+		_tutorial_toast.hide_toast()
 		_refresh_all_ui()
+		if _help_modal.is_tutorial_enabled():
+			_show_toast("Monte uma sequência com os símbolos abaixo e confirme.", 5.0, "mm_start")
 		_match_timer.start()
 
 
@@ -132,10 +162,11 @@ func load_session_for_testing(custom_session: SessionScript) -> void:
 	if is_node_ready():
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
+		_confirm_modal.close_modal()
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
 		_palette.set_session(_session)
-		_set_info_text(DEFAULT_INFO_TEXT)
+		_tutorial_toast.hide_toast()
 		_refresh_all_ui()
 		if _session != null and not _session.is_game_over():
 			_match_timer.start()
@@ -161,10 +192,9 @@ func press_symbol(symbol_id: int) -> void:
 	var res: Dictionary = _session.place_symbol(symbol_id)
 	if not bool(res.get("ok", false)):
 		if str(res.get("reason", "")) == "duplicate":
-			_set_info_text("Modo Fácil: este símbolo já está na tentativa.")
+			_show_toast("Modo Fácil: este símbolo já está na tentativa.", 3.5, "mm_dup")
 		return
 	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
-	_set_info_text(DEFAULT_INFO_TEXT)
 	_refresh_all_ui()
 
 
@@ -186,7 +216,7 @@ func press_hint() -> bool:
 	var slot: int = int(res["slot"])
 	var info: Dictionary = Types.symbol_info(int(res["symbol"]))
 	_play_sfx(AudioControllerService.SfxId.PIECE_HIT, 1.15)
-	_set_info_text("Dica: posição %d é %s." % [slot + 1, str(info["name"])])
+	_show_toast("Dica: posição %d é %s." % [slot + 1, str(info["name"])], 4.5, "mm_hint_%d" % slot)
 	_refresh_all_ui()
 	_persist_active_match()
 	return true
@@ -202,7 +232,14 @@ func press_submit() -> bool:
 	_board.play_reveal_animation(int(res["attempt_index"]))
 	var exact: int = int(res["exact"])
 	var partial: int = int(res["partial"])
-	_set_info_text("Resultado: %d exato(s) • %d em outra posição." % [exact, partial])
+	if _help_modal != null and _help_modal.is_tutorial_enabled():
+		_show_toast(
+			"Ouro: %d na posição exata • Marfim: %d em outra posição." % [exact, partial],
+			5.0,
+			"mm_res_%d" % _session.attempts.size(),
+		)
+	else:
+		_show_toast("%d ouro • %d marfim" % [exact, partial], 3.0)
 	_refresh_all_ui()
 
 	if _session.is_game_over():
@@ -214,11 +251,33 @@ func press_submit() -> bool:
 
 
 func press_restart() -> void:
+	open_restart_confirmation()
+
+
+func open_restart_confirmation() -> void:
 	if _is_input_blocked():
 		return
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_confirm_modal.open_modal()
+
+
+func confirm_restart() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_clear_saved_match(_current_difficulty())
 	start_new_game()
+
+
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	return _tour_overlay.start_tour()
+
+
+func open_help() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_help_modal.open_modal()
 
 
 func is_resume_overlay_open() -> bool:
@@ -234,18 +293,22 @@ func get_best_text() -> String:
 
 
 func get_info_text() -> String:
-	return _info_label.text if _info_label != null else ""
+	return _tutorial_toast.get_message_text() if _tutorial_toast != null else ""
 
 
 func _connect_signals() -> void:
 	var conns: Array[Error] = [
 		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
 		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_hud.help_requested.connect(open_help),
+		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
+		_help_modal.tour_requested.connect(start_guided_tour),
+		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.slot_tapped.connect(handle_slot_tap),
 		_palette.symbol_pressed.connect(press_symbol),
 		_backspace_button.pressed.connect(press_backspace),
 		_hint_button.pressed.connect(_on_hint_pressed),
-		_restart_button.pressed.connect(press_restart),
+		_restart_button.pressed.connect(open_restart_confirmation),
 		_submit_button.pressed.connect(_on_submit_pressed),
 		_resume_continue_btn.pressed.connect(_on_resume_continue_pressed),
 		_resume_new_btn.pressed.connect(_on_resume_new_pressed),
@@ -263,6 +326,120 @@ func _setup_hud_extras() -> void:
 	_timer_label.add_theme_font_size_override("font_size", 34)
 	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	_hud.get_extra_slot().add_child(_timer_label)
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
+	(
+		_confirm_modal
+		. configure(
+			"Reiniciar partida?",
+			"O progresso atual da Senha Lógica será perdido.",
+			"Reiniciar",
+			"Cancelar",
+		)
+	)
+	_help_modal.set_save_manager(_save_manager)
+	var sections: PackedStringArray = PackedStringArray(
+		[
+			"OBJETIVO\nDescubra a sequência secreta de símbolos dentro do limite de tentativas.",
+			(
+				"COMO LER AS DICAS\nPino Ouro: símbolo certo na posição exata.\n"
+				+ "Pino Marfim: símbolo existe na senha, mas está em outra posição.\n"
+				+ "Espaço vazio: símbolo não pertence à senha."
+			),
+			"MODOS\nNo modo Fácil os símbolos não se repetem. Em níveis mais difíceis podem repetir.",
+		]
+	)
+	_help_modal.configure(GAME_ID, "Ajuda · Senha Lógica", sections)
+	var legend: Array[Dictionary] = [
+		{
+			"icon": ICON_ERASE,
+			"label": "Apagar",
+			"description": "Remove o último símbolo da tentativa atual.",
+		},
+		{
+			"icon": ICON_HINT,
+			"label": "Dica",
+			"description": "Revela o símbolo exato de uma posição.",
+		},
+		{
+			"icon": ICON_RESTART,
+			"label": "Novo",
+			"description": "Abre confirmação para iniciar outra partida.",
+		},
+		{
+			"icon": ICON_CONFIRM,
+			"label": "Confirmar",
+			"description": "Envia a tentativa e mostra os pinos de resposta.",
+		},
+		{
+			"icon": ICON_HELP,
+			"label": "Ajuda",
+			"description": "Abre regras, dicionário de ícones e modo tutorial.",
+		},
+		{
+			"icon": ICON_CHEVRON_UP,
+			"label": "Recolher topo",
+			"description": "Oculta o cabeçalho e o placar para ampliar o tabuleiro.",
+		},
+		{
+			"icon": ICON_CHEVRON_DOWN,
+			"label": "Expandir topo",
+			"description": "Exibe novamente o cabeçalho e o placar.",
+		},
+	]
+	_help_modal.configure_icon_legend(legend)
+	_help_modal.set_tour_available(true)
+	_tour_overlay.set_save_manager(_save_manager)
+	_tour_overlay.animations_enabled = _animations_enabled
+	var tour_steps: Array[GuidedTourStep] = [
+		(
+			GuidedTourStep
+			. create(
+				"stats",
+				"Tentativas e Dicas",
+				"Veja em qual tentativa você está e quantas dicas restam.",
+				_stats_row,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"board",
+				"Tabuleiro e Pinos",
+				(
+					"Após confirmar, os pinos Ouro indicam acertos na posição exata "
+					+ "e os pinos Marfim indicam símbolos em outra posição."
+				),
+				_board,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"palette",
+				"Paleta de Símbolos",
+				"Toque nos símbolos abaixo para preencher a tentativa atual.",
+				_palette,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"actions",
+				"Ações da Tentativa",
+				"Apague o último símbolo, peça uma dica, reinicie ou confirme a jogada.",
+				_submit_button.get_parent() as Control,
+			)
+		),
+	]
+	_tour_overlay.configure(GAME_ID, tour_steps)
+
+
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_stats_row.visible = not collapsed
+	_main_margin.add_theme_constant_override("margin_top", 20 if collapsed else 168)
+	_toast_anchor.offset_top = 24.0 if collapsed else 276.0
+	_toast_anchor.offset_bottom = 148.0 if collapsed else 400.0
 
 
 func _ensure_started() -> void:
@@ -290,7 +467,7 @@ func _begin_entry_flow() -> void:
 			_refresh_all_ui()
 			if intent == CoreTypes.LaunchIntent.RESUME:
 				_resume_overlay.visible = false
-				_set_info_text(DEFAULT_INFO_TEXT)
+				_tutorial_toast.hide_toast()
 				_match_timer.start()
 				return
 			_resume_details_label.text = (
@@ -324,10 +501,10 @@ func _finish_match() -> void:
 		var brilliant_limit: int = 4 if _session.code_length == 4 else 5
 		score_label = "Mente Brilhante" if used_attempts <= brilliant_limit else "Senha Decifrada"
 		_play_sfx(AudioControllerService.SfxId.VICTORY)
-		_set_info_text("Senha decifrada em %d tentativa(s)!" % used_attempts)
+		_show_toast("Senha decifrada em %d tentativa(s)!" % used_attempts, 3.5, "mm_win")
 	else:
 		_play_sfx(AudioControllerService.SfxId.DEFEAT)
-		_set_info_text("Fim das tentativas. Veja a senha revelada no topo.")
+		_show_toast("Fim das tentativas. Veja a senha revelada no topo.", 3.5, "mm_loss")
 
 	if not _session.result_reported:
 		_session.result_reported = true
@@ -416,13 +593,19 @@ func _refresh_all_ui() -> void:
 		_palette.queue_redraw()
 
 
-func _set_info_text(text: String) -> void:
-	if _info_label != null:
-		_info_label.text = text
+func _show_toast(text: String, duration: float = 4.0, dedupe_key: String = "") -> void:
+	if _tutorial_toast != null:
+		_tutorial_toast.show_message(text, duration, dedupe_key)
 
 
 func _is_input_blocked() -> bool:
-	return (_hud != null and _hud.is_overlay_open()) or _resume_overlay.visible
+	return (
+		(_hud != null and _hud.is_overlay_open())
+		or _resume_overlay.visible
+		or (_help_modal != null and _help_modal.is_open())
+		or (_confirm_modal != null and _confirm_modal.is_open())
+		or (_tour_overlay != null and _tour_overlay.is_active())
+	)
 
 
 func _digit_symbol_from_key(keycode: Key) -> int:
@@ -444,7 +627,7 @@ func _on_submit_pressed() -> void:
 func _on_resume_continue_pressed() -> void:
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
 	_resume_overlay.visible = false
-	_set_info_text(DEFAULT_INFO_TEXT)
+	_tutorial_toast.hide_toast()
 	_refresh_all_ui()
 	_match_timer.start()
 

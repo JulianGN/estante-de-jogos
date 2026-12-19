@@ -214,6 +214,45 @@ func test_sudoku_ui_autosave_requires_progress_and_launch_intents() -> void:
 	_cleanup_resume_save()
 
 
+func test_sudoku_ui_help_legend_confirm_restart_and_collapse() -> void:
+	var game: GameModule = SUDOKU_SCENE.instantiate() as GameModule
+	game.call("set_animations_enabled", false)
+	game.call("set_skip_saved_prompt_for_test", true)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("sudoku", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	await scene_tree.process_frame
+	game.call("start_new_game_sync", 42)
+	await scene_tree.process_frame
+
+	var help: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
+	var confirm: ConfirmModal = game.find_child("ConfirmModal", true, false) as ConfirmModal
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	assert_not_null(help)
+	assert_not_null(confirm)
+	assert_eq(help.get_icon_legend_count(), 8)
+
+	game.call("open_help")
+	assert_true(help.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(help.is_open())
+
+	game.call("open_restart_confirmation")
+	assert_true(confirm.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(confirm.is_open())
+
+	hud.set_header_collapsed(true)
+	assert_true(hud.is_header_collapsed())
+	hud.set_header_collapsed(false)
+	assert_false(hud.is_header_collapsed())
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+
 func _cleanup_resume_save() -> void:
 	if FileAccess.file_exists(TEST_RESUME_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(

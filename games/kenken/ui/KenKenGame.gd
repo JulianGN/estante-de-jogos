@@ -7,6 +7,13 @@ const BoardScript = preload("res://games/kenken/ui/KenKenBoard.gd")
 const KeypadScript = preload("res://games/kenken/ui/KenKenKeypad.gd")
 
 const GAME_ID: String = Types.GAME_ID
+const ICON_UNDO: Texture2D = preload("res://core/assets/icons/icon_undo.svg")
+const ICON_ERASE: Texture2D = preload("res://core/assets/icons/icon_erase.svg")
+const ICON_NOTES: Texture2D = preload("res://core/assets/icons/icon_notes.svg")
+const ICON_HINT: Texture2D = preload("res://core/assets/icons/icon_hint.svg")
+const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
+const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
+const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -21,8 +28,11 @@ var _timer_label: Label
 var _mistakes_label: Label
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
-@onready var _info_panel: PanelContainer = %InfoPanel
-@onready var _info_label: Label = %InfoLabel
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _toast_anchor: MarginContainer = %ToastAnchor
+@onready var _tutorial_toast: TutorialToast = %TutorialToast
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _board: BoardScript = %KenKenBoard
 @onready var _keypad: KeypadScript = %KenKenKeypad
 @onready var _gen_overlay: ColorRect = %GeneratingOverlay
@@ -90,6 +100,12 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
+	if _resume_overlay != null and _resume_overlay.visible:
+		return true
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
@@ -99,6 +115,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
 	if is_node_ready() and _board != null:
 		_board.animations_enabled = enabled
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.animations_enabled = enabled
 
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
@@ -107,6 +125,10 @@ func set_skip_saved_prompt_for_test(skip: bool) -> void:
 
 func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
+	if is_node_ready() and _help_modal != null:
+		_help_modal.set_save_manager(manager)
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.set_save_manager(manager)
 
 
 func start_new_game(custom_seed: int = -1, synchronous: bool = false) -> void:
@@ -237,8 +259,21 @@ func press_hint() -> void:
 		_refresh_all_ui()
 
 
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	return _tour_overlay.start_tour()
+
+
+func open_help() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_help_modal.open_modal()
+
+
 func get_info_text() -> String:
-	return _info_label.text if _info_label != null else ""
+	return _tutorial_toast.get_message_text() if _tutorial_toast != null else ""
 
 
 func get_mistakes_text() -> String:
@@ -281,6 +316,8 @@ func _apply_session(session: SessionScript, start_timer: bool) -> void:
 	_hide_info()
 	_refresh_all_ui()
 	if start_timer and _session != null and not _session.is_game_over():
+		if _help_modal != null and _help_modal.is_tutorial_enabled():
+			_show_info("Observe as gaiolas de 1 casa primeiro: elas já revelam o número exato.")
 		_match_timer.start()
 	else:
 		_match_timer.stop()
@@ -290,6 +327,9 @@ func _connect_signals() -> void:
 	var conns: Array[Error] = [
 		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
 		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_hud.help_requested.connect(open_help),
+		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
+		_help_modal.tour_requested.connect(start_guided_tour),
 		_board.cell_tapped.connect(select_cell),
 		_keypad.digit_pressed.connect(_on_digit_pressed),
 		_keypad.undo_pressed.connect(press_undo),
@@ -328,6 +368,107 @@ func _setup_hud_extras() -> void:
 	_timer_label.add_theme_font_size_override("font_size", 30)
 	_timer_label.add_theme_color_override("font_color", Color(0.24, 0.14, 0.08, 1.0))
 	slot.add_child(_timer_label)
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
+	_help_modal.set_save_manager(_save_manager)
+	var sections: PackedStringArray = PackedStringArray(
+		[
+			(
+				"OBJETIVO\nPreencha todas as linhas e colunas com os "
+				+ "números de 1 até N sem repetir."
+			),
+			(
+				"GAIOLAS E OPERAÇÕES\nCada bloco destacado mostra o resultado "
+				+ "alvo e a operação (+, −, ×, ÷). Números podem repetir dentro "
+				+ "da gaiola se estiverem em linhas e colunas diferentes."
+			),
+			(
+				"NOTAS E ERROS\nUse Notas para testar candidatos antes de "
+				+ "confirmar. O limite é de 3 erros por partida."
+			),
+		]
+	)
+	_help_modal.configure(GAME_ID, "Ajuda · KenKen", sections)
+	var legend: Array[Dictionary] = [
+		{
+			"icon": ICON_UNDO,
+			"label": "Desfazer",
+			"description": "Reverte a última edição ou nota.",
+		},
+		{
+			"icon": ICON_ERASE,
+			"label": "Apagar",
+			"description": "Limpa o número ou as notas da casa selecionada.",
+		},
+		{
+			"icon": ICON_NOTES,
+			"label": "Notas",
+			"description": "Alterna entre preencher número e marcar candidatos.",
+		},
+		{
+			"icon": ICON_HINT,
+			"label": "Dica",
+			"description": "Revela uma casa correta usando lógica.",
+		},
+		{
+			"icon": ICON_HELP,
+			"label": "Ajuda",
+			"description": "Abre regras, dicionário de ícones e modo tutorial.",
+		},
+		{
+			"icon": ICON_CHEVRON_UP,
+			"label": "Recolher topo",
+			"description": "Oculta o cabeçalho para ampliar a grade.",
+		},
+		{
+			"icon": ICON_CHEVRON_DOWN,
+			"label": "Expandir topo",
+			"description": "Exibe novamente o cabeçalho.",
+		},
+	]
+	_help_modal.configure_icon_legend(legend)
+	_help_modal.set_tour_available(true)
+	_tour_overlay.set_save_manager(_save_manager)
+	_tour_overlay.animations_enabled = _animations_enabled
+	var tour_steps: Array[GuidedTourStep] = [
+		(
+			GuidedTourStep
+			. create(
+				"board",
+				"Grade e Gaiolas",
+				(
+					"Preencha linhas e colunas de 1 até N sem repetir. "
+					+ "Cada gaiola mostra o alvo e a operação (+, −, ×, ÷)."
+				),
+				_board,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"keypad",
+				"Teclado e Contagem",
+				"Toque em um número para preencher ou use os botões de Desfazer, Apagar, Notas e Dica.",
+				_keypad,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"notes",
+				"Modo Notas",
+				"Ative Notas para testar possibilidades dentro das gaiolas sem gastar erro.",
+				_keypad.get_notes_button(),
+			)
+		),
+	]
+	_tour_overlay.configure(GAME_ID, tour_steps)
+
+
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_main_margin.add_theme_constant_override("margin_top", 20 if collapsed else 172)
+	_toast_anchor.offset_top = 24.0 if collapsed else 180.0
+	_toast_anchor.offset_bottom = 148.0 if collapsed else 304.0
 
 
 func _ensure_started() -> void:
@@ -426,16 +567,13 @@ func _refresh_all_ui() -> void:
 
 
 func _show_info(msg: String) -> void:
-	if _info_label != null and _info_panel != null:
-		_info_label.text = msg
-		_info_panel.visible = not msg.is_empty()
+	if _tutorial_toast != null and not msg.strip_edges().is_empty():
+		_tutorial_toast.show_message(msg, 4.2)
 
 
 func _hide_info() -> void:
-	if _info_panel != null:
-		_info_panel.visible = false
-	if _info_label != null:
-		_info_label.text = ""
+	if _tutorial_toast != null:
+		_tutorial_toast.hide_toast()
 
 
 func _is_input_blocked() -> bool:
@@ -443,6 +581,8 @@ func _is_input_blocked() -> bool:
 		_generating
 		or (_hud != null and _hud.is_overlay_open())
 		or (_resume_overlay != null and _resume_overlay.visible)
+		or (_help_modal != null and _help_modal.is_open())
+		or (_tour_overlay != null and _tour_overlay.is_active())
 	)
 
 

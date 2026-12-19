@@ -92,8 +92,29 @@ func test_minesweeper_ui_restart_and_resume_cycle() -> void:
 	)
 	assert_true(saved_matches.has("medium"))
 
-	# Reiniciar limpa o save e gera nova sessão limpa
+	# Reiniciar pede confirmação: cancelar mantém save e progresso
 	first_game.call("press_restart")
+	var confirm_modal: ConfirmModal = (
+		first_game.find_child("ConfirmModal", true, false) as ConfirmModal
+	)
+	assert_not_null(confirm_modal)
+	assert_true(confirm_modal.is_open())
+	assert_true(first_game.handle_back_request())
+	assert_false(confirm_modal.is_open())
+	assert_true(
+		(
+			(
+				save_manager.get_game_custom_data("minesweeper").get("active_matches", {})
+				as Dictionary
+			)
+			. has("medium")
+		)
+	)
+	assert_true((first_game.call("get_session") as SessionScript).has_progress())
+
+	# Confirmar reinício limpa o save e gera nova sessão limpa
+	first_game.call("press_restart")
+	confirm_modal.confirm_modal()
 	var cleared_matches: Dictionary = (
 		save_manager.get_game_custom_data("minesweeper").get("active_matches", {}) as Dictionary
 	)
@@ -158,6 +179,37 @@ func test_minesweeper_ui_restart_and_resume_cycle() -> void:
 	save_manager.free()
 	await scene_tree.process_frame
 	_cleanup_resume_test_file()
+
+
+func test_minesweeper_ui_help_legend_and_collapsible_header() -> void:
+	var game: GameModule = GAME_SCENE.instantiate() as GameModule
+	game.call("set_animations_enabled", false)
+	game.call("set_skip_saved_prompt_for_test", true)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("minesweeper", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	await scene_tree.process_frame
+
+	var help: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	var stats_row: Control = game.find_child("StatsRow", true, false) as Control
+	assert_not_null(help)
+	assert_eq(help.get_icon_legend_count(), 7)
+
+	game.call("open_help")
+	assert_true(help.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(help.is_open())
+
+	hud.set_header_collapsed(true)
+	assert_false(stats_row.visible)
+	hud.set_header_collapsed(false)
+	assert_true(stats_row.visible)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
 
 
 func _alloc_bytes(total: int) -> PackedByteArray:

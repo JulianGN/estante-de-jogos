@@ -1,10 +1,16 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://games/2048/ui/Game2048.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
 [ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
 [ext_resource type="Script" path="res://games/2048/ui/Board2048.gd" id="4_board"]
 [ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="5_wood_bg"]
+[ext_resource type="PackedScene" path="res://core/ui/components/HelpModal.tscn" id="6_help"]
+[ext_resource type="PackedScene" path="res://core/ui/components/TutorialToast.tscn" id="7_toast"]
+[ext_resource type="PackedScene" path="res://core/ui/components/ConfirmModal.tscn" id="8_confirm"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_undo.svg" id="9_undo"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_restart.svg" id="10_restart"]
+[ext_resource type="PackedScene" path="res://core/ui/components/GuidedTourOverlay.tscn" id="11_tour"]
 
 [node name="Game2048" type="Control"]
 layout_mode = 3
@@ -38,6 +44,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="MainMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -54,6 +61,7 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="ScoreRow" type="HBoxContainer" parent="MainMargin/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -126,21 +134,6 @@ theme_override_font_sizes/font_size = 44
 text = "2"
 horizontal_alignment = 1
 
-[node name="InfoPanel" type="PanelContainer" parent="MainMargin/Layout"]
-visible = false
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-
-[node name="InfoLabel" type="Label" parent="MainMargin/Layout/InfoPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
-theme_override_font_sizes/font_size = 32
-text = "Deslize para unir blocos iguais até formar 2048."
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="Board2048" type="Control" parent="MainMargin/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(540, 540)
@@ -162,7 +155,11 @@ custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+tooltip_text = "Desfazer último movimento"
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("9_undo")
 text = "Desfazer"
+expand_icon = true
 
 [node name="NewGameActionButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
 unique_name_in_owner = true
@@ -170,8 +167,12 @@ custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+tooltip_text = "Iniciar nova partida"
 theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("10_restart")
 text = "Novo Jogo"
+expand_icon = true
 
 [node name="ResumeOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -307,7 +308,36 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Estante"
 
+[node name="ToastAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 286.0
+offset_bottom = 410.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="TutorialToast" parent="ToastAnchor" instance=ExtResource("7_toast")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+
 [node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HelpModal" parent="." instance=ExtResource("6_help")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ConfirmModal" parent="." instance=ExtResource("8_confirm")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="GuidedTourOverlay" parent="." instance=ExtResource("11_tour")]
 unique_name_in_owner = true
 layout_mode = 1
 

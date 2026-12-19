@@ -104,6 +104,36 @@ func test_kenken_ui_autosave_and_resume() -> void:
 	_cleanup_save()
 
 
+func test_kenken_ui_help_legend_and_collapsible_header() -> void:
+	var game: GameModule = KENKEN_SCENE.instantiate() as GameModule
+	game.call("set_animations_enabled", false)
+	game.call("set_skip_saved_prompt_for_test", true)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("kenken", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	await scene_tree.process_frame
+
+	var help: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	assert_not_null(help)
+	assert_eq(help.get_icon_legend_count(), 7)
+
+	game.call("open_help")
+	assert_true(help.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(help.is_open())
+
+	hud.set_header_collapsed(true)
+	assert_true(hud.is_header_collapsed())
+	hud.set_header_collapsed(false)
+	assert_false(hud.is_header_collapsed())
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+
 func _cleanup_save() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://games/mastermind/ui/MastermindGame.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
@@ -6,6 +6,14 @@
 [ext_resource type="Script" path="res://games/mastermind/ui/MastermindBoard.gd" id="4_board"]
 [ext_resource type="Script" path="res://games/mastermind/ui/MastermindPalette.gd" id="5_palette"]
 [ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="6_wood_bg"]
+[ext_resource type="PackedScene" path="res://core/ui/components/HelpModal.tscn" id="7_help"]
+[ext_resource type="PackedScene" path="res://core/ui/components/TutorialToast.tscn" id="8_toast"]
+[ext_resource type="PackedScene" path="res://core/ui/components/ConfirmModal.tscn" id="9_confirm"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_erase.svg" id="10_erase"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_hint.svg" id="11_hint"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_restart.svg" id="12_restart"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_confirm.svg" id="13_confirm"]
+[ext_resource type="PackedScene" path="res://core/ui/components/GuidedTourOverlay.tscn" id="14_tour"]
 
 [node name="MastermindGame" type="Control"]
 layout_mode = 3
@@ -39,6 +47,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="MainMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -55,6 +64,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="StatsRow" type="HBoxContainer" parent="MainMargin/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -127,20 +137,6 @@ theme_override_font_sizes/font_size = 38
 text = "-"
 horizontal_alignment = 1
 
-[node name="InfoPanel" type="PanelContainer" parent="MainMargin/Layout"]
-custom_minimum_size = Vector2(0, 66)
-layout_mode = 2
-
-[node name="InfoLabel" type="Label" parent="MainMargin/Layout/InfoPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
-theme_override_font_sizes/font_size = 28
-text = "Ouro: posição exata • Marfim: símbolo em outra posição."
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="MastermindBoard" type="Control" parent="MainMargin/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(540, 620)
@@ -164,44 +160,56 @@ theme_override_constants/separation = 10
 
 [node name="BackspaceButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.95
+size_flags_stretch_ratio = 0.98
 focus_mode = 0
-theme_override_font_sizes/font_size = 30
+tooltip_text = "Apagar último símbolo"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("10_erase")
 text = "Apagar"
+expand_icon = true
 
 [node name="HintButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.8
+size_flags_stretch_ratio = 0.86
 focus_mode = 0
-theme_override_font_sizes/font_size = 30
+tooltip_text = "Dica de posição"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("11_hint")
 text = "Dica"
+expand_icon = true
 
 [node name="RestartButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.0
+size_flags_stretch_ratio = 0.9
 focus_mode = 0
-theme_override_font_sizes/font_size = 30
-text = "Reiniciar"
+tooltip_text = "Nova partida"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("12_restart")
+text = "Novo"
+expand_icon = true
 
 [node name="SubmitButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.15
+size_flags_stretch_ratio = 1.18
 focus_mode = 0
-theme_override_font_sizes/font_size = 30
+tooltip_text = "Confirmar tentativa"
+theme_override_font_sizes/font_size = 28
 theme_type_variation = &"PrimaryButton"
+icon = ExtResource("13_confirm")
 text = "Confirmar"
+expand_icon = true
 
 [node name="ResumeOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -267,7 +275,36 @@ size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
 text = "Continuar"
 
+[node name="ToastAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 276.0
+offset_bottom = 400.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="TutorialToast" parent="ToastAnchor" instance=ExtResource("8_toast")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+
 [node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HelpModal" parent="." instance=ExtResource("7_help")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ConfirmModal" parent="." instance=ExtResource("9_confirm")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="GuidedTourOverlay" parent="." instance=ExtResource("14_tour")]
 unique_name_in_owner = true
 layout_mode = 1
 

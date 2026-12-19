@@ -1,10 +1,20 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://games/picross/ui/PicrossGame.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
 [ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
 [ext_resource type="Script" path="res://games/picross/ui/PicrossBoard.gd" id="4_board"]
 [ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="5_wood_bg"]
+[ext_resource type="PackedScene" path="res://core/ui/components/HelpModal.tscn" id="6_help"]
+[ext_resource type="PackedScene" path="res://core/ui/components/TutorialToast.tscn" id="7_toast"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_fill.svg" id="8_fill"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_cross.svg" id="9_cross"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_undo.svg" id="10_undo"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_hint.svg" id="11_hint"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_label.svg" id="12_label"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_eye.svg" id="13_eye"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_levels.svg" id="14_levels"]
+[ext_resource type="PackedScene" path="res://core/ui/components/GuidedTourOverlay.tscn" id="15_tour"]
 
 [node name="PicrossGame" type="Control"]
 layout_mode = 3
@@ -38,6 +48,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="MainMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -54,6 +65,7 @@ layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="InfoPanel" type="PanelContainer" parent="MainMargin/Layout"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 
@@ -92,15 +104,25 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Preencher quadrados da forma"
 theme_type_variation = &"PrimaryButton"
-text = "■  Preencher"
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("8_fill")
+text = "Preencher"
+expand_icon = true
 
 [node name="CrossToolButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ToolRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "✕  Marcar X"
+focus_mode = 0
+tooltip_text = "Marcar casas vazias com X"
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("9_cross")
+text = "Marcar X"
+expand_icon = true
 
 [node name="ActionRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel/ControlsBox"]
 layout_mode = 2
@@ -111,24 +133,33 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 32
-text = "Desfazer"
+focus_mode = 0
+tooltip_text = "Desfazer último traço"
+icon = ExtResource("10_undo")
+icon_alignment = 1
+expand_icon = true
 
 [node name="HintButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 32
-text = "Dica"
+focus_mode = 0
+tooltip_text = "Dica lógica"
+icon = ExtResource("11_hint")
+icon_alignment = 1
+expand_icon = true
 
 [node name="TitleHintButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 32
-text = "Nome"
+focus_mode = 0
+tooltip_text = "Revelar nome da forma"
+icon = ExtResource("12_label")
+icon_alignment = 1
+expand_icon = true
 
 [node name="ResultButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
 unique_name_in_owner = true
@@ -136,17 +167,23 @@ visible = false
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Ver resultado"
 theme_type_variation = &"PrimaryButton"
-theme_override_font_sizes/font_size = 32
-text = "Resultado"
+icon = ExtResource("13_eye")
+icon_alignment = 1
+expand_icon = true
 
 [node name="SetupButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ControlsBox/ActionRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 32
-text = "Fases"
+focus_mode = 0
+tooltip_text = "Fases e opções"
+icon = ExtResource("14_levels")
+icon_alignment = 1
+expand_icon = true
 
 [node name="SetupOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -460,7 +497,32 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Estante"
 
+[node name="ToastAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 264.0
+offset_bottom = 388.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="TutorialToast" parent="ToastAnchor" instance=ExtResource("7_toast")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+
 [node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HelpModal" parent="." instance=ExtResource("6_help")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="GuidedTourOverlay" parent="." instance=ExtResource("15_tour")]
 unique_name_in_owner = true
 layout_mode = 1
 

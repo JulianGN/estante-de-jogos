@@ -201,6 +201,46 @@ func test_peg_solitaire_ui_loss_and_resume_cycle() -> void:
 	_cleanup_resume_test_file()
 
 
+func test_peg_solitaire_ui_help_legend_confirm_restart_and_collapse() -> void:
+	var game: GameModule = GAME_SCENE.instantiate() as GameModule
+	game.call("set_animations_enabled", false)
+	game.call("set_skip_saved_prompt_for_test", true)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create(
+			"peg_solitaire", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY
+		)
+	)
+	await scene_tree.process_frame
+
+	var help: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
+	var confirm: ConfirmModal = game.find_child("ConfirmModal", true, false) as ConfirmModal
+	var hud: BaseGameHUD = game.find_child("BaseGameHUD", true, false) as BaseGameHUD
+	var stats_row: Control = game.find_child("StatsRow", true, false) as Control
+	assert_not_null(help)
+	assert_not_null(confirm)
+	assert_eq(help.get_icon_legend_count(), 5)
+
+	game.call("open_help")
+	assert_true(help.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(help.is_open())
+
+	game.call("open_restart_confirmation")
+	assert_true(confirm.is_open())
+	assert_true(game.handle_back_request())
+	assert_false(confirm.is_open())
+
+	hud.set_header_collapsed(true)
+	assert_false(stats_row.visible)
+	hud.set_header_collapsed(false)
+	assert_true(stats_row.visible)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+
 func _empty_valid_board(def: BoardDef) -> PackedInt32Array:
 	var board: PackedInt32Array = def.create_initial_board()
 	for i in range(board.size()):

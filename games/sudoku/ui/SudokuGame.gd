@@ -8,8 +8,14 @@ const BoardScript = preload("res://games/sudoku/ui/SudokuBoard.gd")
 const KeypadScript = preload("res://games/sudoku/ui/SudokuKeypad.gd")
 
 const GAME_ID: String = "sudoku"
-const COLOR_INFO_NORMAL: Color = Color(0.14, 0.08, 0.04, 1.0)
-const COLOR_INFO_ERROR: Color = Color(0.69, 0.13, 0.11, 1.0)
+const ICON_UNDO: Texture2D = preload("res://core/assets/icons/icon_undo.svg")
+const ICON_ERASE: Texture2D = preload("res://core/assets/icons/icon_erase.svg")
+const ICON_NOTES: Texture2D = preload("res://core/assets/icons/icon_notes.svg")
+const ICON_HINT: Texture2D = preload("res://core/assets/icons/icon_hint.svg")
+const ICON_RESTART: Texture2D = preload("res://core/assets/icons/icon_restart.svg")
+const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
+const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
+const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -27,10 +33,14 @@ var _generation_mutex: Mutex = Mutex.new()
 var _pending_generated: Dictionary = {}
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
+@onready var _main_margin: MarginContainer = %MainMargin
+@onready var _toast_anchor: MarginContainer = %ToastAnchor
+@onready var _tutorial_toast: TutorialToast = %TutorialToast
+@onready var _help_modal: HelpModal = %HelpModal
+@onready var _confirm_modal: ConfirmModal = %ConfirmModal
+@onready var _tour_overlay: GuidedTourOverlay = %GuidedTourOverlay
 @onready var _board: BoardScript = %SudokuBoard
 @onready var _keypad: KeypadScript = %SudokuKeypad
-@onready var _info_panel: PanelContainer = %InfoPanel
-@onready var _info_label: Label = %InfoLabel
 @onready var _generating_overlay: ColorRect = %GeneratingOverlay
 @onready var _resume_overlay: ColorRect = %ResumeOverlay
 @onready var _resume_details_label: Label = %ResumeDetailsLabel
@@ -96,6 +106,14 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _tour_overlay != null and _tour_overlay.handle_back_request():
+		return true
+	if _help_modal != null and _help_modal.handle_back_request():
+		return true
+	if _confirm_modal != null and _confirm_modal.handle_back_request():
+		return true
+	if _resume_overlay != null and _resume_overlay.visible:
+		return true
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
@@ -105,6 +123,8 @@ func set_animations_enabled(enabled: bool) -> void:
 	_animations_enabled = enabled
 	if is_node_ready() and _board != null:
 		_board.animations_enabled = enabled
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.animations_enabled = enabled
 
 
 func set_skip_saved_prompt_for_test(skip: bool) -> void:
@@ -113,6 +133,10 @@ func set_skip_saved_prompt_for_test(skip: bool) -> void:
 
 func set_save_manager(manager: SaveManagerService) -> void:
 	_save_manager = manager
+	if is_node_ready() and _help_modal != null:
+		_help_modal.set_save_manager(manager)
+	if is_node_ready() and _tour_overlay != null:
+		_tour_overlay.set_save_manager(manager)
 
 
 func is_resume_overlay_open() -> bool:
@@ -164,8 +188,34 @@ func get_timer_text() -> String:
 	return _timer_label.text if _timer_label != null else ""
 
 
+func start_guided_tour() -> bool:
+	if _tour_overlay == null:
+		return false
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	return _tour_overlay.start_tour()
+
+
+func open_help() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_help_modal.open_modal()
+
+
+func open_restart_confirmation() -> void:
+	if _generating_overlay.visible or _resume_overlay.visible or _help_modal.is_open():
+		return
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_confirm_modal.open_modal()
+
+
+func confirm_restart() -> void:
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_clear_saved_match(_current_difficulty())
+	_start_async_new_game()
+
+
 func get_info_text() -> String:
-	return _info_label.text if _info_label != null else ""
+	return _tutorial_toast.get_message_text() if _tutorial_toast != null else ""
 
 
 func tap_cell(cell_index: int) -> void:
@@ -207,7 +257,6 @@ func press_digit(digit: int) -> void:
 		_play_sfx(AudioControllerService.SfxId.PIECE_HIT)
 		_show_info_message(
 			"Erro (%d/%d)" % [_session.mistakes, _session.max_mistakes],
-			COLOR_INFO_ERROR,
 		)
 
 	_refresh_after_board_edit()
@@ -260,7 +309,7 @@ func press_hint() -> void:
 	if not completed.is_empty():
 		_board.flash_units(completed)
 	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
-	_show_info_message(str(hint.get("explanation", "")), COLOR_INFO_NORMAL)
+	_show_info_message(str(hint.get("explanation", "")))
 	_refresh_after_board_edit()
 	if bool(hint.get("won", false)):
 		_finish_match(true)
@@ -270,6 +319,10 @@ func _connect_signals() -> void:
 	var conns: Array[Error] = [
 		_hud.exit_confirmed.connect(_on_hud_exit_confirmed),
 		_hud.replay_requested.connect(_on_hud_replay_requested),
+		_hud.help_requested.connect(open_help),
+		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
+		_help_modal.tour_requested.connect(start_guided_tour),
+		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.cell_tapped.connect(tap_cell),
 		_keypad.digit_pressed.connect(press_digit),
 		_keypad.undo_pressed.connect(press_undo),
@@ -295,14 +348,135 @@ func _setup_hud_extras() -> void:
 
 	_new_game_btn = Button.new()
 	_new_game_btn.name = "NewPuzzleButton"
-	_new_game_btn.text = "Novo"
-	_new_game_btn.custom_minimum_size = Vector2(116, 84)
+	_new_game_btn.text = ""
+	_new_game_btn.icon = ICON_RESTART
+	_new_game_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_new_game_btn.expand_icon = true
+	_new_game_btn.tooltip_text = "Novo Sudoku"
+	_new_game_btn.custom_minimum_size = Vector2(78, 84)
 	_new_game_btn.focus_mode = Control.FOCUS_NONE
-	_new_game_btn.add_theme_font_size_override("font_size", 32)
-	var err: Error = _new_game_btn.pressed.connect(_on_new_game_button_pressed)
+	var err: Error = _new_game_btn.pressed.connect(open_restart_confirmation)
 	if err != OK:
 		push_warning("SudokuGame: falha ao conectar botão Novo (%d)." % err)
 	_hud.get_extra_slot().add_child(_new_game_btn)
+
+	_hud.set_help_button_visible(true)
+	_hud.set_header_collapsible(true)
+	(
+		_confirm_modal
+		. configure(
+			"Novo Sudoku?",
+			"O progresso atual será perdido.",
+			"Novo jogo",
+			"Cancelar",
+		)
+	)
+	_help_modal.set_save_manager(_save_manager)
+	var sections: PackedStringArray = PackedStringArray(
+		[
+			(
+				"OBJETIVO\nPreencha cada linha, coluna e bloco 3×3 "
+				+ "com os números de 1 a 9 sem repetir."
+			),
+			(
+				"NOTAS E DICAS\nAtive Notas para anotar candidatos pequenos "
+				+ "na célula. Use Dica para revelar uma casa com explicação lógica."
+			),
+			"LIMITE DE ERROS\nCada partida permite até 3 erros.",
+		]
+	)
+	_help_modal.configure(GAME_ID, "Ajuda · Sudoku", sections)
+	var legend: Array[Dictionary] = [
+		{
+			"icon": ICON_UNDO,
+			"label": "Desfazer",
+			"description": "Reverte a última edição ou nota.",
+		},
+		{
+			"icon": ICON_ERASE,
+			"label": "Apagar",
+			"description": "Limpa o número ou as notas da célula selecionada.",
+		},
+		{
+			"icon": ICON_NOTES,
+			"label": "Notas",
+			"description": "Alterna entre preencher número e marcar candidatos.",
+		},
+		{
+			"icon": ICON_HINT,
+			"label": "Dica",
+			"description": "Revela e explica a próxima dedução lógica.",
+		},
+		{
+			"icon": ICON_RESTART,
+			"label": "Novo",
+			"description": "Abre confirmação para gerar outro Sudoku.",
+		},
+		{
+			"icon": ICON_HELP,
+			"label": "Ajuda",
+			"description": "Abre regras, dicionário de ícones e modo tutorial.",
+		},
+		{
+			"icon": ICON_CHEVRON_UP,
+			"label": "Recolher topo",
+			"description": "Oculta o cabeçalho para ampliar a grade.",
+		},
+		{
+			"icon": ICON_CHEVRON_DOWN,
+			"label": "Expandir topo",
+			"description": "Exibe novamente o cabeçalho.",
+		},
+	]
+	_help_modal.configure_icon_legend(legend)
+	_help_modal.set_tour_available(true)
+	_tour_overlay.set_save_manager(_save_manager)
+	_tour_overlay.animations_enabled = _animations_enabled
+	var tour_steps: Array[GuidedTourStep] = [
+		(
+			GuidedTourStep
+			. create(
+				"board",
+				"Grade 9×9",
+				"Complete cada linha, coluna e bloco 3×3 com números de 1 a 9 sem repetir.",
+				_board,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"keypad",
+				"Teclado e Contagem",
+				"Cada tecla mostra quantas unidades daquele número ainda faltam no tabuleiro.",
+				_keypad,
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"notes",
+				"Notas e Dica Explicada",
+				"Use Notas para anotar candidatos. A Dica revela uma célula e explica o motivo.",
+				_keypad.get_notes_button(),
+			)
+		),
+		(
+			GuidedTourStep
+			. create(
+				"new",
+				"Novo Sudoku",
+				"Toque aqui para gerar outra grade com confirmação antes de apagar o progresso.",
+				_new_game_btn,
+			)
+		),
+	]
+	_tour_overlay.configure(GAME_ID, tour_steps)
+
+
+func _on_header_collapsed_changed(collapsed: bool) -> void:
+	_main_margin.add_theme_constant_override("margin_top", 20 if collapsed else 172)
+	_toast_anchor.offset_top = 24.0 if collapsed else 180.0
+	_toast_anchor.offset_bottom = 148.0 if collapsed else 304.0
 
 
 func _ensure_started() -> void:
@@ -421,18 +595,13 @@ func _refresh_all_ui() -> void:
 
 
 func _set_default_info_text() -> void:
-	if _info_panel != null:
-		_info_panel.visible = false
-	if _info_label != null:
-		_info_label.text = ""
+	if _tutorial_toast != null:
+		_tutorial_toast.hide_toast()
 
 
-func _show_info_message(message: String, color: Color) -> void:
-	if _info_label != null:
-		_info_label.text = message
-		_info_label.add_theme_color_override("font_color", color)
-	if _info_panel != null:
-		_info_panel.visible = not message.strip_edges().is_empty()
+func _show_info_message(message: String) -> void:
+	if _tutorial_toast != null and not message.strip_edges().is_empty():
+		_tutorial_toast.show_message(message, 4.5)
 
 
 func _finish_match(won: bool) -> void:
@@ -482,7 +651,14 @@ func _on_match_timer_timeout() -> void:
 	if _session == null or _session.is_game_over():
 		_match_timer.stop()
 		return
-	if _hud.is_overlay_open() or _resume_overlay.visible or _generating_overlay.visible:
+	if (
+		_hud.is_overlay_open()
+		or _resume_overlay.visible
+		or _generating_overlay.visible
+		or (_help_modal != null and _help_modal.is_open())
+		or (_confirm_modal != null and _confirm_modal.is_open())
+		or (_tour_overlay != null and _tour_overlay.is_active())
+	):
 		return
 	_session.elapsed_seconds += 1
 	if _timer_label != null:
@@ -504,9 +680,7 @@ func _on_resume_new_pressed() -> void:
 
 
 func _on_new_game_button_pressed() -> void:
-	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
-	_clear_saved_match(_current_difficulty())
-	_start_async_new_game()
+	open_restart_confirmation()
 
 
 func _on_hud_exit_confirmed() -> void:
