@@ -10,6 +10,16 @@ const BoardScript = preload("res://games/buraco/ui/BuracoBoard.gd")
 
 const ICON_OPEN: Texture2D = preload("res://games/buraco/assets/icons/icon_open.svg")
 const ICON_CLOSED: Texture2D = preload("res://games/buraco/assets/icons/icon_closed.svg")
+const ICON_MELD: Texture2D = preload("res://games/buraco/assets/icons/icon_meld.svg")
+const ICON_EXTEND: Texture2D = preload("res://games/buraco/assets/icons/icon_extend.svg")
+const ICON_DISCARD: Texture2D = preload("res://games/buraco/assets/icons/icon_discard.svg")
+const ICON_HINT: Texture2D = preload("res://games/buraco/assets/icons/icon_hint.svg")
+const ICON_SORT: Texture2D = preload("res://games/buraco/assets/icons/icon_sort.svg")
+const ICON_UNDO: Texture2D = preload("res://games/buraco/assets/icons/icon_undo.svg")
+const ICON_RESTART: Texture2D = preload("res://games/buraco/assets/icons/icon_restart.svg")
+const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
+const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
+const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
 
 const GAME_ID: String = Types.GAME_ID
 const TOP_MARGIN_EXPANDED: int = 166
@@ -36,7 +46,12 @@ var _timer_label: Label
 @onready var _board: BoardScript = %BuracoBoard
 @onready var _player_score_label: Label = %PlayerScoreLabel
 @onready var _ai_score_label: Label = %AiScoreLabel
-@onready var _variant_button: Button = %VariantButton
+@onready var _variant_icon: TextureRect = %VariantIcon
+@onready var _new_game_button: Button = %NewGameButton
+@onready var _new_game_overlay: ColorRect = %NewGameOverlay
+@onready var _new_open_button: Button = %NewOpenButton
+@onready var _new_closed_button: Button = %NewClosedButton
+@onready var _cancel_new_game_button: Button = %CancelNewGameButton
 @onready var _meld_button: Button = %MeldButton
 @onready var _extend_button: Button = %ExtendButton
 @onready var _discard_button: Button = %DiscardButton
@@ -87,6 +102,9 @@ func setup_session(config: GameSessionConfig) -> void:
 
 
 func handle_back_request() -> bool:
+	if _new_game_overlay != null and _new_game_overlay.visible:
+		_new_game_overlay.visible = false
+		return true
 	if _help_modal != null and _help_modal.handle_back_request():
 		return true
 	if _hud != null:
@@ -122,6 +140,7 @@ func start_new_game(custom_seed: int = -1, variant_override: int = -1) -> void:
 	if is_node_ready():
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
+		_new_game_overlay.visible = false
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
 		_refresh_all_ui()
@@ -140,6 +159,7 @@ func load_session_for_testing(custom_session: SessionScript) -> void:
 	if is_node_ready():
 		_hud.hide_overlays()
 		_resume_overlay.visible = false
+		_new_game_overlay.visible = false
 		_board.animations_enabled = _animations_enabled
 		_board.set_session(_session)
 		_refresh_all_ui()
@@ -156,6 +176,23 @@ func get_session() -> SessionScript:
 func open_help() -> void:
 	if _help_modal != null:
 		_help_modal.open_modal()
+
+
+func open_new_game_dialog() -> void:
+	if _new_game_overlay != null:
+		_new_game_overlay.visible = true
+
+
+func is_new_game_dialog_open() -> bool:
+	return _new_game_overlay != null and _new_game_overlay.visible
+
+
+func start_new_game_with_variant(variant: Types.Variant) -> void:
+	if _new_game_overlay != null:
+		_new_game_overlay.visible = false
+	_clear_saved_match()
+	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	start_new_game(-1, int(variant))
 
 
 func set_footer_collapsed(collapsed: bool) -> void:
@@ -357,15 +394,6 @@ func _execute_one_ai_step() -> void:
 		_play_sfx(AudioControllerService.SfxId.PIECE_MOVE, 0.88)
 
 
-func _on_variant_button_pressed() -> void:
-	_preferred_variant = (
-		Types.Variant.CLOSED if _preferred_variant == Types.Variant.OPEN else Types.Variant.OPEN
-	)
-	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
-	_clear_saved_match()
-	start_new_game()
-
-
 func _on_header_collapsed_changed(collapsed: bool) -> void:
 	_stats_row.visible = not collapsed
 	_main_margin.add_theme_constant_override(
@@ -462,6 +490,69 @@ func _setup_hud_and_help() -> void:
 		]
 	)
 	_help_modal.configure(GAME_ID, "Ajuda · Buraco", sections)
+	var icon_legend: Array[Dictionary] = [
+		{
+			"icon": ICON_MELD,
+			"label": "Baixar jogo",
+			"description": "Baixa 3+ cartas selecionadas do mesmo naipe.",
+		},
+		{
+			"icon": ICON_EXTEND,
+			"label": "Encaixar",
+			"description": "Adiciona cartas selecionadas a um jogo seu.",
+		},
+		{
+			"icon": ICON_DISCARD,
+			"label": "Descartar",
+			"description": "Envia a carta selecionada ao lixo e encerra o turno.",
+		},
+		{
+			"icon": ICON_HINT,
+			"label": "Dica",
+			"description": "Sugere a melhor jogada no momento.",
+		},
+		{
+			"icon": ICON_SORT,
+			"label": "Ordenar",
+			"description": "Alterna a mão entre ordem por naipe e por valor.",
+		},
+		{
+			"icon": ICON_UNDO,
+			"label": "Desfazer",
+			"description": "Desfaz baixas e encaixes deste turno antes de descartar.",
+		},
+		{
+			"icon": ICON_OPEN,
+			"label": "Buraco Aberto",
+			"description": "Compra do lixo liberada a qualquer momento.",
+		},
+		{
+			"icon": ICON_CLOSED,
+			"label": "Buraco Fechado",
+			"description": "Compra do lixo exige usar a carta do topo em um jogo.",
+		},
+		{
+			"icon": ICON_RESTART,
+			"label": "Nova partida",
+			"description": "Permite reiniciar escolhendo Aberto ou Fechado.",
+		},
+		{
+			"icon": ICON_HELP,
+			"label": "Ajuda",
+			"description": "Abre regras, dicionário de ícones e modo tutorial.",
+		},
+		{
+			"icon": ICON_CHEVRON_UP,
+			"label": "Recolher / Expandir topo",
+			"description": "Oculta ou exibe a barra superior para ampliar a mesa.",
+		},
+		{
+			"icon": ICON_CHEVRON_DOWN,
+			"label": "Recolher / Expandir rodapé",
+			"description": "Oculta ou exibe os botões inferiores.",
+		},
+	]
+	_help_modal.configure_icon_legend(icon_legend)
 
 
 func _connect_signals() -> void:
@@ -484,7 +575,14 @@ func _connect_signals() -> void:
 		_footer_help_button.pressed.connect(open_help),
 		_collapse_footer_button.pressed.connect(func() -> void: set_footer_collapsed(true)),
 		_expand_footer_button.pressed.connect(func() -> void: set_footer_collapsed(false)),
-		_variant_button.pressed.connect(_on_variant_button_pressed),
+		_new_game_button.pressed.connect(open_new_game_dialog),
+		_new_open_button.pressed.connect(
+			func() -> void: start_new_game_with_variant(Types.Variant.OPEN)
+		),
+		_new_closed_button.pressed.connect(
+			func() -> void: start_new_game_with_variant(Types.Variant.CLOSED)
+		),
+		_cancel_new_game_button.pressed.connect(func() -> void: _new_game_overlay.visible = false),
 		_match_timer.timeout.connect(_on_match_timer_timeout),
 		_ai_timer.timeout.connect(_on_ai_timer_timeout),
 		_resume_continue_btn.pressed.connect(_on_resume_continue),
@@ -531,8 +629,8 @@ func _on_resume_continue() -> void:
 
 
 func _on_resume_new() -> void:
-	_clear_saved_match()
-	start_new_game()
+	_resume_overlay.visible = false
+	open_new_game_dialog()
 
 
 func _resume_from_dict(saved: Dictionary) -> void:
@@ -568,8 +666,7 @@ func _refresh_all_ui() -> void:
 	_player_score_label.text = str(p_pts)
 	_ai_score_label.text = str(ai_pts)
 	var is_closed: bool = _session.state.variant == Types.Variant.CLOSED
-	_variant_button.text = "Fechado" if is_closed else "Aberto"
-	_variant_button.icon = ICON_CLOSED if is_closed else ICON_OPEN
+	_variant_icon.texture = ICON_CLOSED if is_closed else ICON_OPEN
 	_timer_label.text = CoreTypes.format_duration(_session.state.elapsed_seconds)
 	var diff_label: String = CoreTypes.difficulty_label(_session.difficulty)
 	_hud.configure_header(
@@ -669,6 +766,7 @@ func _on_match_timer_timeout() -> void:
 		_session != null
 		and not _session.is_game_over()
 		and not _resume_overlay.visible
+		and not _new_game_overlay.visible
 		and not _help_modal.is_open()
 	):
 		_session.state.elapsed_seconds += 1
@@ -682,7 +780,7 @@ func _on_exit_confirmed() -> void:
 
 
 func _on_replay_requested() -> void:
-	start_new_game()
+	open_new_game_dialog()
 
 
 func _show_toast(text: String, duration: float = 3.5, dedupe_key: String = "") -> void:

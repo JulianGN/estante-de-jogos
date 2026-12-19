@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://games/buraco/ui/BuracoGame.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
@@ -17,6 +17,8 @@
 [ext_resource type="Texture2D" path="res://core/assets/icons/icon_chevron_down.svg" id="15_down"]
 [ext_resource type="Texture2D" path="res://core/assets/icons/icon_chevron_up.svg" id="16_up"]
 [ext_resource type="Texture2D" path="res://core/assets/icons/icon_help.svg" id="17_help_icon"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_closed.svg" id="18_closed"]
+[ext_resource type="Texture2D" path="res://games/buraco/assets/icons/icon_restart.svg" id="19_restart"]
 
 [node name="BuracoGame" type="Control"]
 layout_mode = 3
@@ -90,7 +92,7 @@ text = "VOCÊ"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.10, 0.05, 0.02, 1)
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 44
 text = "0"
 
 [node name="AiScoreCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
@@ -112,16 +114,30 @@ text = "IA"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.10, 0.05, 0.02, 1)
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 44
 text = "0"
 
-[node name="VariantButton" type="Button" parent="MainMargin/Layout/StatsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(236, 82)
+[node name="VariantBadge" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
+custom_minimum_size = Vector2(78, 82)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
-icon = ExtResource("14_open")
-text = "Aberto"
+
+[node name="VariantIcon" type="TextureRect" parent="MainMargin/Layout/StatsRow/VariantBadge"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("14_open")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NewGameButton" type="Button" parent="MainMargin/Layout/StatsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 82)
+layout_mode = 2
+tooltip_text = "Nova partida"
+icon = ExtResource("19_restart")
+icon_alignment = 1
 expand_icon = true
 
 [node name="BuracoBoard" type="Control" parent="MainMargin/Layout"]
@@ -325,6 +341,77 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 30
 text = "Continuar"
+
+[node name="NewGameOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.04, 0.02, 0.74)
+
+[node name="Center" type="CenterContainer" parent="NewGameOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="NewGameOverlay/Center"]
+custom_minimum_size = Vector2(840, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="NewGameOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="Title" type="Label" parent="NewGameOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "Nova Partida"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="NewGameOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.20, 0.11, 1)
+theme_override_font_sizes/font_size = 30
+text = "Escolha o modo:"
+horizontal_alignment = 1
+
+[node name="ModesRow" type="HBoxContainer" parent="NewGameOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="NewOpenButton" type="Button" parent="NewGameOverlay/Center/Card/VBox/ModesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+icon = ExtResource("14_open")
+text = "Aberto"
+expand_icon = true
+
+[node name="NewClosedButton" type="Button" parent="NewGameOverlay/Center/Card/VBox/ModesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+icon = ExtResource("18_closed")
+text = "Fechado"
+expand_icon = true
+
+[node name="CancelNewGameButton" type="Button" parent="NewGameOverlay/Center/Card/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 86)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Cancelar"
 
 [node name="MatchTimer" type="Timer" parent="."]
 unique_name_in_owner = true

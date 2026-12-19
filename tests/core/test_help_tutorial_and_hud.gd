@@ -19,6 +19,16 @@ func test_help_modal_and_tutorial_persistence() -> void:
 
 	help.set_save_manager(save_manager)
 	help.configure("sample_game", "Ajuda", PackedStringArray(["Regra 1", "Regra 2"]))
+	(
+		help
+		. configure_icon_legend(
+			[
+				{"icon": null, "label": "Dica", "description": "Mostra uma jogada sugerida."},
+				{"icon": null, "label": "Desfazer", "description": "Volta a última ação."},
+			]
+		)
+	)
+	assert_eq(help.get_icon_legend_count(), 2)
 	assert_false(help.is_tutorial_enabled(), "Tutorial deve iniciar desligado por padrão.")
 
 	help.open_modal()

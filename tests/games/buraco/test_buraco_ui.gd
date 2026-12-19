@@ -56,10 +56,23 @@ func test_buraco_ui_mount_and_basic_flow() -> void:
 	game.call("set_footer_collapsed", false)
 	assert_false(game.call("is_footer_collapsed"))
 
-	# Valida Central de Ajuda + tutorial e back request
+	# Valida diálogo de Nova Partida (Aberto / Fechado) e cancelamento seguro
+	game.call("open_new_game_dialog")
+	assert_true(game.call("is_new_game_dialog_open"))
+	assert_true(game.handle_back_request(), "Voltar deve fechar o diálogo de Nova Partida.")
+	assert_false(game.call("is_new_game_dialog_open"))
+	assert_eq(game.call("get_session").state.variant, Types.Variant.CLOSED)
+
+	game.call("open_new_game_dialog")
+	game.call("start_new_game_with_variant", Types.Variant.OPEN)
+	assert_false(game.call("is_new_game_dialog_open"))
+	assert_eq(game.call("get_session").state.variant, Types.Variant.OPEN)
+
+	# Valida Central de Ajuda + dicionário de ícones + tutorial e back request
 	game.call("open_help")
 	var help_modal: HelpModal = game.find_child("HelpModal", true, false) as HelpModal
 	assert_true(help_modal.is_open())
+	assert_true(help_modal.get_icon_legend_count() >= 10)
 	help_modal.set_tutorial_enabled(true)
 	assert_true(help_modal.is_tutorial_enabled())
 	assert_true(game.handle_back_request(), "Voltar deve fechar a Central de Ajuda primeiro.")

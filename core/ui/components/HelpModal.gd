@@ -10,6 +10,8 @@ var _save_manager: SaveManagerService
 
 @onready var _title_label: Label = %HelpTitleLabel
 @onready var _content_label: Label = %HelpContentLabel
+@onready var _legend_section: VBoxContainer = %IconLegendSection
+@onready var _legend_list: VBoxContainer = %IconLegendList
 @onready var _tutorial_check: CheckButton = %TutorialCheckButton
 @onready var _close_button: Button = %CloseHelpButton
 
@@ -35,6 +37,60 @@ func configure(game_id: String, title: String, sections: PackedStringArray) -> v
 	_title_label.text = title
 	_content_label.text = "\n\n".join(sections)
 	_tutorial_check.set_pressed_no_signal(is_tutorial_enabled())
+
+
+func configure_icon_legend(entries: Array[Dictionary]) -> void:
+	if not is_node_ready():
+		return
+	for child in _legend_list.get_children():
+		child.queue_free()
+	var valid_count: int = 0
+	for entry in entries:
+		var label_txt: String = str(entry.get("label", "")).strip_edges()
+		if label_txt.is_empty():
+			continue
+		var desc_txt: String = str(entry.get("description", "")).strip_edges()
+		var tex: Texture2D = entry.get("icon", null) as Texture2D
+		_legend_list.add_child(_build_legend_row(tex, label_txt, desc_txt))
+		valid_count += 1
+	_legend_section.visible = valid_count > 0
+
+
+func get_icon_legend_count() -> int:
+	return _legend_list.get_child_count() if is_node_ready() else 0
+
+
+func _build_legend_row(tex: Texture2D, label_txt: String, desc_txt: String) -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.custom_minimum_size = Vector2(54, 54)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.texture = tex
+	row.add_child(icon_rect)
+
+	var text_col: VBoxContainer = VBoxContainer.new()
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.add_theme_constant_override("separation", 2)
+
+	var name_lbl: Label = Label.new()
+	name_lbl.text = label_txt
+	name_lbl.add_theme_font_size_override("font_size", 28)
+	name_lbl.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
+	text_col.add_child(name_lbl)
+
+	if not desc_txt.is_empty():
+		var desc_lbl: Label = Label.new()
+		desc_lbl.text = desc_txt
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.add_theme_font_size_override("font_size", 25)
+		desc_lbl.add_theme_color_override("font_color", Color(0.32, 0.21, 0.12, 1.0))
+		text_col.add_child(desc_lbl)
+
+	row.add_child(text_col)
+	return row
 
 
 func open_modal() -> void:
