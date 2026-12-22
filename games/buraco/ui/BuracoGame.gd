@@ -7,19 +7,10 @@ const Rules = preload("res://games/buraco/logic/BuracoRules.gd")
 const AI = preload("res://games/buraco/logic/BuracoAI.gd")
 const SessionScript = preload("res://games/buraco/logic/BuracoSession.gd")
 const BoardScript = preload("res://games/buraco/ui/BuracoBoard.gd")
+const BuracoHelp = preload("res://games/buraco/ui/BuracoHelp.gd")
 
 const ICON_OPEN: Texture2D = preload("res://games/buraco/assets/icons/icon_open.svg")
 const ICON_CLOSED: Texture2D = preload("res://games/buraco/assets/icons/icon_closed.svg")
-const ICON_MELD: Texture2D = preload("res://games/buraco/assets/icons/icon_meld.svg")
-const ICON_EXTEND: Texture2D = preload("res://games/buraco/assets/icons/icon_extend.svg")
-const ICON_DISCARD: Texture2D = preload("res://games/buraco/assets/icons/icon_discard.svg")
-const ICON_HINT: Texture2D = preload("res://core/assets/icons/icon_hint.svg")
-const ICON_SORT: Texture2D = preload("res://games/buraco/assets/icons/icon_sort.svg")
-const ICON_UNDO: Texture2D = preload("res://core/assets/icons/icon_undo.svg")
-const ICON_RESTART: Texture2D = preload("res://core/assets/icons/icon_restart.svg")
-const ICON_HELP: Texture2D = preload("res://core/assets/icons/icon_help.svg")
-const ICON_CHEVRON_UP: Texture2D = preload("res://core/assets/icons/icon_chevron_up.svg")
-const ICON_CHEVRON_DOWN: Texture2D = preload("res://core/assets/icons/icon_chevron_down.svg")
 
 const GAME_ID: String = Types.GAME_ID
 const TOP_MARGIN_EXPANDED: int = 166
@@ -35,6 +26,9 @@ var _entry_started: bool = false
 var _ai_busy: bool = false
 var _footer_collapsed: bool = false
 var _preferred_variant: Types.Variant = Types.Variant.OPEN
+var _coach_active: bool = false
+var _saved_before_coach: Dictionary = {}
+var _coach_tip: Dictionary = {}
 var _timer_label: Label
 
 @onready var _main_margin: MarginContainer = %MainMargin
@@ -178,6 +172,98 @@ func load_session_for_testing(custom_session: SessionScript) -> void:
 
 func get_session() -> SessionScript:
 	return _session
+
+
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _session != null and _session.state != null:
+		_saved_before_coach = _session.to_dict()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	set_footer_collapsed(false)
+	start_new_game(-1, int(_preferred_variant))
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	_refresh_coach_tip()
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	_coach_tip = {}
+	if not _saved_before_coach.is_empty():
+		var restored: SessionScript = SessionScript.from_dict(_saved_before_coach)
+		_saved_before_coach = {}
+		if restored != null:
+			_session = restored
+			_preferred_variant = _session.state.variant
+			_board.set_session(_session)
+			_refresh_all_ui()
+			if not _session.is_game_over():
+				_match_timer.start()
+				if not _session.is_player_turn():
+					_start_ai_turn()
+			return
+	_saved_before_coach = {}
+	_refresh_all_ui()
+
+
+func _refresh_coach_tip() -> void:
+	if not _coach_active or _tour_overlay == null or not _tour_overlay.is_coach_active():
+		return
+	if _session == null or _session.state == null:
+		return
+	if _session.is_game_over():
+		var p_pts: int = int(_session.get_score_breakdown(Types.Seat.PLAYER)["total"])
+		var ai_pts: int = int(_session.get_score_breakdown(Types.Seat.AI)["total"])
+		(
+			_tour_overlay
+			. update_coach_tip(
+				"Mão finalizada! Você %d × %d IA." % [p_pts, ai_pts],
+				false,
+				true,
+			)
+		)
+		return
+	if not _session.is_player_turn() or _ai_busy:
+		_coach_tip = {}
+		_tour_overlay.update_coach_tip("Aguarde a jogada da IA.", false, false)
+		return
+	_coach_tip = _session.get_hint()
+	var can_apply: bool = str(_coach_tip.get("type", "")) != ""
+	(
+		_tour_overlay
+		. update_coach_tip(
+			str(_coach_tip.get("message", "Escolha sua próxima jogada.")),
+			can_apply,
+			false,
+		)
+	)
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _session == null or not _session.is_player_turn() or _ai_busy:
+		return
+	if _coach_tip.is_empty():
+		_coach_tip = _session.get_hint()
+	var act: String = str(_coach_tip.get("type", ""))
+	if act == AI.ACTION_DRAW_STOCK:
+		_consume_bool(press_draw_stock())
+	elif act == AI.ACTION_DRAW_DISCARD:
+		_consume_bool(press_draw_discard())
+	elif act == AI.ACTION_CREATE_MELD:
+		_board.set_selected_cards(_coach_tip.get("cards", PackedInt32Array()) as PackedInt32Array)
+		_consume_bool(press_create_meld())
+	elif act == AI.ACTION_EXTEND_MELD:
+		_board.set_selected_cards(_coach_tip.get("cards", PackedInt32Array()) as PackedInt32Array)
+		_consume_bool(press_extend_meld(int(_coach_tip.get("meld_index", -1))))
+	elif act == AI.ACTION_DISCARD:
+		_board.set_selected_cards(_coach_tip.get("cards", PackedInt32Array()) as PackedInt32Array)
+		_consume_bool(press_discard())
+
+
+func _consume_bool(_value: bool) -> void:
+	pass
 
 
 func start_guided_tour() -> bool:
@@ -455,183 +541,21 @@ func _setup_hud_and_help() -> void:
 	_timer_label.add_theme_color_override("font_color", Color(0.20, 0.12, 0.06, 1.0))
 	extra.add_child(_timer_label)
 
-	var save_mgr: SaveManagerService = _resolve_save_manager()
-	if save_mgr != null:
-		_help_modal.set_save_manager(save_mgr)
-	var sections: PackedStringArray = PackedStringArray(
-		[
-			(
-				"\n"
-				. join(
-					[
-						"MESA",
-						"• Esquerda (fundo cobre): Monte.",
-						"• Centro (cartas abertas): Lixo.",
-						"• Direita (fundo azul): Mortos.",
-					]
-				)
-			),
-			(
-				"\n"
-				. join(
-					[
-						"SEQUÊNCIAS E CANASTRAS",
-						"• Baixe 3+ cartas seguidas do mesmo naipe.",
-						"• Até 1 coringa (2) por jogo.",
-						"• Selo dourado: Canastra Limpa (+200).",
-						"• Selo cobre: Canastra Suja (+100).",
-					]
-				)
-			),
-			(
-				"\n"
-				. join(
-					[
-						"MODOS",
-						"• Aberto: compra do lixo livre.",
-						"• Fechado: exige usar o topo do lixo.",
-					]
-				)
-			),
-			(
-				"\n"
-				. join(
-					[
-						"BATIDA E CONTROLES",
-						"• Pegue o morto e tenha 1 canastra limpa.",
-						"• Use ▲ e ▼ para recolher topo e rodapé.",
-					]
-				)
-			),
-		]
+	BuracoHelp.configure_help(_help_modal, GAME_ID, _resolve_save_manager())
+	(
+		BuracoHelp
+		. configure_tour(
+			_tour_overlay,
+			GAME_ID,
+			_save_manager,
+			_animations_enabled,
+			_stats_row,
+			_new_game_button,
+			_board,
+			_meld_button.get_parent() as Control,
+			_hint_button.get_parent() as Control,
+		)
 	)
-	_help_modal.configure(GAME_ID, "Ajuda · Buraco", sections)
-	var icon_legend: Array[Dictionary] = [
-		{
-			"icon": ICON_MELD,
-			"label": "Baixar jogo",
-			"description": "Baixa 3+ cartas selecionadas do mesmo naipe.",
-		},
-		{
-			"icon": ICON_EXTEND,
-			"label": "Encaixar",
-			"description": "Adiciona cartas selecionadas a um jogo seu.",
-		},
-		{
-			"icon": ICON_DISCARD,
-			"label": "Descartar",
-			"description": "Envia a carta selecionada ao lixo e encerra o turno.",
-		},
-		{
-			"icon": ICON_HINT,
-			"label": "Dica",
-			"description": "Sugere a melhor jogada no momento.",
-		},
-		{
-			"icon": ICON_SORT,
-			"label": "Ordenar",
-			"description": "Alterna a mão entre ordem por naipe e por valor.",
-		},
-		{
-			"icon": ICON_UNDO,
-			"label": "Desfazer",
-			"description": "Desfaz baixas e encaixes deste turno antes de descartar.",
-		},
-		{
-			"icon": ICON_OPEN,
-			"label": "Buraco Aberto",
-			"description": "Compra do lixo liberada a qualquer momento.",
-		},
-		{
-			"icon": ICON_CLOSED,
-			"label": "Buraco Fechado",
-			"description": "Compra do lixo exige usar a carta do topo em um jogo.",
-		},
-		{
-			"icon": ICON_RESTART,
-			"label": "Nova partida",
-			"description": "Permite reiniciar escolhendo Aberto ou Fechado.",
-		},
-		{
-			"icon": ICON_HELP,
-			"label": "Ajuda",
-			"description": "Abre regras, dicionário de ícones e modo tutorial.",
-		},
-		{
-			"icon": ICON_CHEVRON_UP,
-			"label": "Recolher / Expandir topo",
-			"description": "Oculta ou exibe a barra superior para ampliar a mesa.",
-		},
-		{
-			"icon": ICON_CHEVRON_DOWN,
-			"label": "Recolher / Expandir rodapé",
-			"description": "Oculta ou exibe os botões inferiores.",
-		},
-	]
-	_help_modal.configure_icon_legend(icon_legend)
-	_help_modal.set_tour_available(true)
-	_tour_overlay.set_save_manager(_save_manager)
-	_tour_overlay.animations_enabled = _animations_enabled
-	var tour_steps: Array[GuidedTourStep] = [
-		(
-			GuidedTourStep
-			. create(
-				"scores",
-				"Placar e Modo",
-				(
-					"Acompanhe seus pontos e os da IA. O ícone de cadeado mostra "
-					+ "se a mão atual é Aberta ou Fechada."
-				),
-				_stats_row,
-			)
-		),
-		(
-			GuidedTourStep
-			. create(
-				"new_game",
-				"Nova Partida",
-				"Use este botão para reiniciar com segurança e escolher entre Aberto ou Fechado.",
-				_new_game_button,
-			)
-		),
-		(
-			GuidedTourStep
-			. create(
-				"board",
-				"Mesa e Mão",
-				(
-					"Toque no monte ou no lixo para comprar. Depois, selecione cartas "
-					+ "da sua mão para baixar, encaixar ou descartar."
-				),
-				_board,
-			)
-		),
-		(
-			GuidedTourStep
-			. create(
-				"actions",
-				"Baixar, Encaixar e Descartar",
-				(
-					"Selecione 3+ cartas do mesmo naipe para Baixar, adicione a um "
-					+ "jogo seu em Encaixar ou envie 1 carta ao lixo em Descartar."
-				),
-				_meld_button.get_parent() as Control,
-			)
-		),
-		(
-			GuidedTourStep
-			. create(
-				"utils",
-				"Dica, Ordem e Desfazer",
-				(
-					"Peça uma dica, alterne a ordem das cartas ou desfaça baixas "
-					+ "feitas neste turno antes de descartar."
-				),
-				_hint_button.get_parent() as Control,
-			)
-		),
-	]
-	_tour_overlay.configure(GAME_ID, tour_steps)
 
 
 func _connect_signals() -> void:
@@ -642,6 +566,9 @@ func _connect_signals() -> void:
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tutorial_toggled.connect(_on_tutorial_toggled),
 		_help_modal.tour_requested.connect(start_guided_tour),
+		_tour_overlay.coach_requested.connect(start_coach_mode),
+		_tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested),
+		_tour_overlay.coach_exited.connect(_on_coach_exited),
 		_board.stock_tapped.connect(press_draw_stock),
 		_board.discard_pile_tapped.connect(press_draw_discard),
 		_board.meld_tapped.connect(press_extend_meld),
@@ -754,6 +681,8 @@ func _refresh_all_ui() -> void:
 	)
 	_refresh_buttons()
 	_board.queue_redraw()
+	if _coach_active:
+		_refresh_coach_tip()
 
 
 func _refresh_buttons() -> void:
@@ -786,6 +715,9 @@ func _find_first_fitting_meld(selected: PackedInt32Array) -> int:
 
 func _on_game_finished() -> void:
 	_match_timer.stop()
+	if _coach_active:
+		_refresh_coach_tip()
+		return
 	_clear_saved_match()
 	var p_break: Dictionary = _session.get_score_breakdown(Types.Seat.PLAYER)
 	var ai_break: Dictionary = _session.get_score_breakdown(Types.Seat.AI)
@@ -886,6 +818,8 @@ func _resolve_save_manager() -> SaveManagerService:
 
 
 func _persist_active_match() -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if (
 		manager == null
@@ -925,6 +859,8 @@ func _load_saved_match() -> Dictionary:
 
 
 func _clear_saved_match() -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return

@@ -24,6 +24,8 @@ var _selected_cell: int = -1
 var _notes_mode: bool = false
 var _gen_thread: Thread
 var _generating: bool = false
+var _coach_active: bool = false
+var _saved_before_coach: Dictionary = {}
 var _timer_label: Label
 var _mistakes_label: Label
 
@@ -259,6 +261,64 @@ func press_hint() -> void:
 		_refresh_all_ui()
 
 
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _session != null and _session.has_progress():
+		_saved_before_coach = _session.to_dict()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	start_new_game(-1, true)
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	_refresh_coach_tip()
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	if not _saved_before_coach.is_empty():
+		var restored: SessionScript = SessionScript.from_dict(_saved_before_coach)
+		_saved_before_coach = {}
+		if restored != null:
+			_apply_session(restored, not restored.is_game_over())
+			return
+	_saved_before_coach = {}
+	_refresh_all_ui()
+
+
+func _refresh_coach_tip() -> void:
+	if not _coach_active or _tour_overlay == null or not _tour_overlay.is_coach_active():
+		return
+	if _session == null:
+		return
+	if _session.is_game_over():
+		var end_msg: String = (
+			"KenKen concluído! Parabéns!"
+			if _session.is_won()
+			else "Limite de erros atingido na partida guiada."
+		)
+		_tour_overlay.update_coach_tip(end_msg, false, true)
+		return
+	var hint: Dictionary = _session.find_coach_hint()
+	if not hint.is_empty():
+		_board.set_hint_cell(int(hint["cell"]))
+		_tour_overlay.update_coach_tip(str(hint.get("message", "")), true, false)
+	else:
+		_tour_overlay.update_coach_tip("Preencha as células restantes.", false, false)
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _session == null or _session.is_game_over():
+		return
+	var hint: Dictionary = _session.find_coach_hint()
+	if hint.is_empty():
+		return
+	_selected_cell = int(hint["cell"])
+	_board.set_selected_cell(_selected_cell)
+	_notes_mode = false
+	_consume_bool(press_digit(int(hint["digit"])))
+
+
 func start_guided_tour() -> bool:
 	if _tour_overlay == null:
 		return false
@@ -330,6 +390,9 @@ func _connect_signals() -> void:
 		_hud.help_requested.connect(open_help),
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tour_requested.connect(start_guided_tour),
+		_tour_overlay.coach_requested.connect(start_coach_mode),
+		_tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested),
+		_tour_overlay.coach_exited.connect(_on_coach_exited),
 		_board.cell_tapped.connect(select_cell),
 		_keypad.digit_pressed.connect(_on_digit_pressed),
 		_keypad.undo_pressed.connect(press_undo),
@@ -463,6 +526,7 @@ func _setup_hud_extras() -> void:
 		),
 	]
 	_tour_overlay.configure(GAME_ID, tour_steps)
+	_tour_overlay.set_coach_available(true)
 
 
 func _on_header_collapsed_changed(collapsed: bool) -> void:
@@ -510,6 +574,9 @@ func _begin_entry_flow() -> void:
 
 func _finish_match(outcome: CoreTypes.MatchOutcome) -> void:
 	_match_timer.stop()
+	if _coach_active:
+		_refresh_all_ui()
+		return
 	_clear_saved_match(_current_difficulty())
 	if outcome == CoreTypes.MatchOutcome.WIN:
 		_board.flash_victory_wave()
@@ -564,6 +631,8 @@ func _refresh_all_ui() -> void:
 		_keypad.refresh(_session, _selected_cell, _notes_mode)
 	if _board != null:
 		_board.queue_redraw()
+	if _coach_active:
+		_refresh_coach_tip()
 
 
 func _show_info(msg: String) -> void:
@@ -633,6 +702,8 @@ func _on_match_timer_timeout() -> void:
 
 
 func _persist_active_match() -> void:
+	if _coach_active:
+		return
 	if _session == null or _session.is_game_over() or not _session.has_progress():
 		return
 	var manager: SaveManagerService = _resolve_save_manager()
@@ -679,6 +750,8 @@ func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
 
 
 func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return

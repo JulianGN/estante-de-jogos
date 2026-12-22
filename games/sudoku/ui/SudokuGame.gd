@@ -24,6 +24,8 @@ var _notes_mode: bool = false
 var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
 var _entry_started: bool = false
+var _coach_active: bool = false
+var _saved_before_coach: Dictionary = {}
 var _timer_label: Label
 var _new_game_btn: Button
 
@@ -188,6 +190,66 @@ func get_timer_text() -> String:
 	return _timer_label.text if _timer_label != null else ""
 
 
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _session != null and _session.has_progress():
+		_saved_before_coach = _session.to_dict()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	start_new_game_sync(maxi(1, int(rng.randi() & 0x7FFFFFFF)))
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	_refresh_coach_tip()
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	if not _saved_before_coach.is_empty():
+		var restored: SessionScript = SessionScript.from_dict(_saved_before_coach)
+		_saved_before_coach = {}
+		if restored != null:
+			load_session_for_testing(restored)
+			return
+	_saved_before_coach = {}
+	_refresh_all_ui()
+
+
+func _refresh_coach_tip() -> void:
+	if not _coach_active or _tour_overlay == null or not _tour_overlay.is_coach_active():
+		return
+	if _session == null:
+		return
+	if _session.is_game_over():
+		var msg: String = (
+			"Sudoku concluído! Parabéns!"
+			if _session.is_won()
+			else "Limite de erros atingido na partida guiada."
+		)
+		_tour_overlay.update_coach_tip(msg, false, true)
+		return
+	var hint: Dictionary = _session.find_coach_hint()
+	if not hint.is_empty():
+		_board.set_hint_cell(int(hint["cell"]))
+		_tour_overlay.update_coach_tip(str(hint.get("explanation", "")), true, false)
+	else:
+		_tour_overlay.update_coach_tip("Continue preenchendo a grade.", false, false)
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _session == null or _session.is_game_over():
+		return
+	var hint: Dictionary = _session.find_coach_hint()
+	if hint.is_empty():
+		return
+	_selected_cell = int(hint["cell"])
+	_board.set_selected_cell(_selected_cell)
+	_notes_mode = false
+	press_digit(int(hint["digit"]))
+
+
 func start_guided_tour() -> bool:
 	if _tour_overlay == null:
 		return false
@@ -322,6 +384,9 @@ func _connect_signals() -> void:
 		_hud.help_requested.connect(open_help),
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tour_requested.connect(start_guided_tour),
+		_tour_overlay.coach_requested.connect(start_coach_mode),
+		_tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested),
+		_tour_overlay.coach_exited.connect(_on_coach_exited),
 		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.cell_tapped.connect(tap_cell),
 		_keypad.digit_pressed.connect(press_digit),
@@ -471,6 +536,7 @@ func _setup_hud_extras() -> void:
 		),
 	]
 	_tour_overlay.configure(GAME_ID, tour_steps)
+	_tour_overlay.set_coach_available(true)
 
 
 func _on_header_collapsed_changed(collapsed: bool) -> void:
@@ -592,6 +658,8 @@ func _refresh_all_ui() -> void:
 
 	if _keypad != null:
 		_keypad.refresh(_session, _selected_cell, _notes_mode)
+	if _coach_active:
+		_refresh_coach_tip()
 
 
 func _set_default_info_text() -> void:
@@ -606,6 +674,9 @@ func _show_info_message(message: String) -> void:
 
 func _finish_match(won: bool) -> void:
 	_match_timer.stop()
+	if _coach_active:
+		_refresh_all_ui()
+		return
 	_clear_saved_match(_current_difficulty())
 	if won:
 		_board.flash_victory_wave()
@@ -697,6 +768,8 @@ func _on_hud_replay_requested() -> void:
 
 
 func _persist_active_match() -> void:
+	if _coach_active:
+		return
 	if _session == null or _session.is_game_over() or not _session.has_progress():
 		return
 	var manager: SaveManagerService = _resolve_save_manager()
@@ -738,6 +811,8 @@ func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
 
 
 func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return

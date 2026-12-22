@@ -70,6 +70,59 @@ static func create_from_board(
 	return session
 
 
+func find_coach_hint() -> Dictionary:
+	if is_game_over() or is_awaiting_endless_choice():
+		return {}
+	var names: Dictionary = {
+		Types.Direction.UP: "cima",
+		Types.Direction.DOWN: "baixo",
+		Types.Direction.LEFT: "esquerda",
+		Types.Direction.RIGHT: "direita",
+	}
+	var best_dir: int = -1
+	var best_score: float = -1e9
+	var best_gain: int = 0
+	for dir: int in [
+		Types.Direction.LEFT,
+		Types.Direction.DOWN,
+		Types.Direction.RIGHT,
+		Types.Direction.UP,
+	]:
+		var res: Dictionary = Rules.apply_move(board, board_size, dir)
+		if not bool(res.get("moved", false)):
+			continue
+		var next_b: PackedInt32Array = res["board"] as PackedInt32Array
+		var empties: int = 0
+		var max_val: int = 0
+		var max_idx: int = 0
+		for i in range(next_b.size()):
+			if next_b[i] == 0:
+				empties += 1
+			elif next_b[i] > max_val:
+				max_val = next_b[i]
+				max_idx = i
+		var corner_bonus: float = (
+			80.0
+			if max_idx in [0, board_size - 1, next_b.size() - board_size, next_b.size() - 1]
+			else 0.0
+		)
+		var gained: int = int(res.get("score_gained", 0))
+		var score: float = float(gained) * 1.4 + float(empties) * 28.0 + corner_bonus
+		if dir == Types.Direction.LEFT or dir == Types.Direction.DOWN:
+			score += 6.0
+		if score > best_score:
+			best_score = score
+			best_dir = dir
+			best_gain = gained
+	if best_dir == -1:
+		return {}
+	var suffix: String = " (+%d pts)" % best_gain if best_gain > 0 else " (organizar blocos)"
+	return {
+		"direction": best_dir,
+		"message": "Deslize para %s%s." % [str(names[best_dir]), suffix],
+	}
+
+
 func move(direction: int) -> Dictionary:
 	var noop: Dictionary = {
 		"moved": false,

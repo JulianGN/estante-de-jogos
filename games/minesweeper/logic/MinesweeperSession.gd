@@ -137,6 +137,10 @@ func can_use_hint() -> bool:
 	return generated and not is_game_over() and hints_used < max_hints
 
 
+func find_coach_hint() -> Dictionary:
+	return Solver.find_hint(cols, rows, mines, counts, revealed, flagged, mine_count, _neighbors)
+
+
 func use_hint() -> Dictionary:
 	if not can_use_hint():
 		return {"used": false}

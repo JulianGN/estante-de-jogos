@@ -21,6 +21,8 @@ var _best_pegs: int = 0
 var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
 var _entry_started: bool = false
+var _coach_active: bool = false
+var _saved_before_coach: Dictionary = {}
 var _timer_label: Label
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
@@ -253,6 +255,61 @@ func get_info_text() -> String:
 	return _tutorial_toast.get_message_text() if _tutorial_toast != null else ""
 
 
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _session != null and _session.has_progress():
+		_saved_before_coach = _session.to_dict()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	start_new_game()
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	_refresh_coach_tip()
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	if not _saved_before_coach.is_empty():
+		var restored: SessionScript = SessionScript.from_dict(_saved_before_coach)
+		_saved_before_coach = {}
+		if restored != null:
+			load_session_for_testing(restored)
+			return
+	_saved_before_coach = {}
+	_refresh_all_ui()
+
+
+func _refresh_coach_tip() -> void:
+	if not _coach_active or _tour_overlay == null or not _tour_overlay.is_coach_active():
+		return
+	if _session == null:
+		return
+	if _session.is_game_over():
+		var rem: int = _session.get_pegs_remaining()
+		var msg: String = (
+			"Parabéns! Restou apenas 1 pino!"
+			if _session.is_won()
+			else "Fim dos saltos possíveis. Restaram %d pinos." % rem
+		)
+		_tour_overlay.update_coach_tip(msg, false, true)
+		return
+	var hint: Dictionary = _session.find_coach_hint()
+	if not hint.is_empty():
+		_board.set_selected_cell(int(hint["from"]), [int(hint["to"])])
+		_tour_overlay.update_coach_tip(str(hint.get("message", "")), true, false)
+	else:
+		_tour_overlay.update_coach_tip("Escolha um salto válido.", false, false)
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _session == null or _session.is_game_over():
+		return
+	var hint: Dictionary = _session.find_coach_hint()
+	if not hint.is_empty():
+		_consume_bool(perform_move(int(hint["from"]), int(hint["to"])))
+
+
 func start_guided_tour() -> bool:
 	if _tour_overlay == null:
 		return false
@@ -286,6 +343,9 @@ func _connect_signals() -> void:
 		_hud.help_requested.connect(open_help),
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tour_requested.connect(start_guided_tour),
+		_tour_overlay.coach_requested.connect(start_coach_mode),
+		_tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested),
+		_tour_overlay.coach_exited.connect(_on_coach_exited),
 		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.cell_tapped.connect(handle_cell_tap),
 		_board.move_requested.connect(_on_board_move_requested),
@@ -394,6 +454,7 @@ func _setup_hud_extras() -> void:
 		),
 	]
 	_tour_overlay.configure(GAME_ID, tour_steps)
+	_tour_overlay.set_coach_available(true)
 
 
 func _on_header_collapsed_changed(collapsed: bool) -> void:
@@ -448,6 +509,9 @@ func _begin_entry_flow() -> void:
 
 func _finish_match() -> void:
 	_match_timer.stop()
+	if _coach_active:
+		_refresh_coach_tip()
+		return
 	_clear_saved_match(_current_difficulty())
 
 	var remaining: int = _session.get_pegs_remaining()
@@ -538,6 +602,8 @@ func _refresh_all_ui() -> void:
 
 	if _undo_button != null:
 		_undo_button.disabled = _session == null or not _session.can_undo()
+	if _coach_active:
+		_refresh_coach_tip()
 
 
 func _clear_selection() -> void:
@@ -606,6 +672,8 @@ func _on_match_timer_timeout() -> void:
 
 
 func _persist_active_match() -> void:
+	if _coach_active:
+		return
 	if _session == null or _session.is_game_over() or not _session.has_progress():
 		return
 	var manager: SaveManagerService = _resolve_save_manager()
@@ -647,6 +715,8 @@ func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
 
 
 func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return
@@ -675,6 +745,8 @@ func _load_best_pegs(difficulty: CoreTypes.Difficulty) -> int:
 
 
 func _persist_best_pegs(difficulty: CoreTypes.Difficulty, value: int) -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return

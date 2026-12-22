@@ -243,6 +243,12 @@ func undo() -> bool:
 	return true
 
 
+func find_coach_hint() -> Dictionary:
+	if is_game_over():
+		return {"found": false}
+	return Solver.find_hint(puzzle, board, rule_mode)
+
+
 func apply_hint() -> Dictionary:
 	if puzzle == null or is_game_over():
 		return {"found": false}

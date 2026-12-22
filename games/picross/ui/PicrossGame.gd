@@ -12,7 +12,6 @@ const LevelsList = preload("res://games/picross/ui/PicrossLevelsList.gd")
 const HelpConfig = preload("res://games/picross/ui/PicrossHelp.gd")
 
 const GAME_ID: String = Types.GAME_ID
-const ICON_LEVELS: Texture2D = preload("res://core/assets/icons/icon_levels.svg")
 
 var _session: SessionScript
 var _save_manager: SaveManagerService
@@ -22,6 +21,8 @@ var _auto_cross_enabled: bool = true
 var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
 var _entry_started: bool = false
+var _coach_active: bool = false
+var _saved_before_coach: Dictionary = {}
 
 var _active_stroke_tool: Types.ToolMode = Types.ToolMode.FILL
 var _locked_target_state: int = -1
@@ -255,6 +256,42 @@ func get_info_text() -> String:
 	return _info_label.text if _info_label != null else ""
 
 
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _session != null and _session.has_progress():
+		_saved_before_coach = _session.to_dict()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	var diff: CoreTypes.Difficulty = _current_difficulty()
+	var dims: Vector2i = Types.difficulty_dimensions(diff)
+	if not _start_drawn_catalog_level(diff):
+		start_random_game_sync(dims.x, dims.y, 0)
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	HelpConfig.refresh_coach(_tour_overlay, _session, _board)
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	if not _saved_before_coach.is_empty():
+		var restored: SessionScript = SessionScript.from_dict(_saved_before_coach)
+		_saved_before_coach = {}
+		if restored != null:
+			load_session_for_testing(restored)
+			return
+	_saved_before_coach = {}
+	_refresh_all_ui()
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _session == null or _session.is_game_over():
+		return
+	var step: Dictionary = HelpConfig.apply_coach_step(_session)
+	if not step.is_empty():
+		_handle_cell_result(int(step["row"]), int(step["col"]), step["res"] as Dictionary)
+
+
 func start_guided_tour() -> bool:
 	if _tour_overlay == null:
 		return false
@@ -340,9 +377,7 @@ func press_hint() -> void:
 	)
 	_play_sfx(AudioControllerService.SfxId.PIECE_MOVE)
 	if _info_label != null:
-		var kind: String = str(hint.get("kind", "deduction"))
-		var prefix: String = "Correção" if kind == "fix_error" else "Dica"
-		_info_label.text = "%s: linha %d, coluna %d" % [prefix, r + 1, c + 1]
+		_info_label.text = HelpConfig.format_hint_status(hint)
 	_refresh_after_board_edit()
 	if _session.status == Types.MatchStatus.WON:
 		_finish_match(true)
@@ -370,13 +405,7 @@ func show_solution_preview() -> void:
 	_result_overlay.visible = false
 	_board.set_reveal_solution_mode(true)
 	if _info_label != null:
-		var p: PuzzleScript = _session.puzzle
-		var label_str: String = (
-			p.title
-			if p.source == Types.PuzzleSource.CATALOG
-			else "Grade %d×%d" % [p.width, p.height]
-		)
-		_info_label.text = "Desenho completo: %s (%d×%d)" % [label_str, p.width, p.height]
+		_info_label.text = HelpConfig.format_solution_preview(_session.puzzle)
 	_refresh_controls_ui()
 
 
@@ -409,25 +438,9 @@ func _ensure_started() -> void:
 func _setup_hud_extras() -> void:
 	if _hud == null:
 		return
-	var slot: HBoxContainer = _hud.get_extra_slot()
-	_timer_label = Label.new()
-	_timer_label.name = "TimerLabel"
-	_timer_label.text = "00:00"
-	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_timer_label.add_theme_font_size_override("font_size", 32)
-	_timer_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
-	slot.add_child(_timer_label)
-
-	_setup_top_btn = Button.new()
-	_setup_top_btn.name = "LevelsButton"
-	_setup_top_btn.text = ""
-	_setup_top_btn.icon = ICON_LEVELS
-	_setup_top_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_setup_top_btn.expand_icon = true
-	_setup_top_btn.tooltip_text = "Fases e opções"
-	_setup_top_btn.custom_minimum_size = Vector2(78, 84)
-	_setup_top_btn.focus_mode = Control.FOCUS_NONE
-	slot.add_child(_setup_top_btn)
+	var extras: Dictionary = HelpConfig.setup_hud_extras(_hud)
+	_timer_label = extras["timer"] as Label
+	_setup_top_btn = extras["setup_btn"] as Button
 
 	_hud.set_help_button_visible(true)
 	_hud.set_header_collapsible(true)
@@ -462,6 +475,9 @@ func _connect_signals() -> void:
 		_hud.help_requested.connect(open_help),
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tour_requested.connect(start_guided_tour),
+		_tour_overlay.coach_requested.connect(start_coach_mode),
+		_tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested),
+		_tour_overlay.coach_exited.connect(_on_coach_exited),
 		_setup_top_btn.pressed.connect(open_setup_overlay),
 		_board.stroke_started.connect(_on_board_stroke_started),
 		_board.stroke_cell_entered.connect(_on_board_stroke_cell_entered),
@@ -530,17 +546,7 @@ func _restore_saved_session(saved: SessionScript, auto_resume: bool) -> void:
 		_set_default_info_text()
 		_match_timer.start()
 		return
-	var p_title: String = _visible_puzzle_title()
-	_resume_details_label.text = (
-		"%s (%d×%d)\nProgresso: %d%% • Tempo: %s"
-		% [
-			p_title,
-			saved.puzzle.width,
-			saved.puzzle.height,
-			int(round(saved.get_progress_ratio() * 100.0)),
-			CoreTypes.format_duration(saved.elapsed_seconds),
-		]
-	)
+	_resume_details_label.text = HelpConfig.format_resume_details(saved, _load_completed_levels())
 	_resume_overlay.visible = true
 	_match_timer.stop()
 
@@ -679,7 +685,7 @@ func _handle_cell_result(row: int, col: int, res: Dictionary) -> void:
 func _refresh_after_board_edit() -> void:
 	_board.queue_redraw()
 	_refresh_all_ui()
-	if _session != null and not _session.is_game_over():
+	if _session != null and not _session.is_game_over() and not _coach_active:
 		if _session.has_progress():
 			_persist_active_match()
 		else:
@@ -688,61 +694,57 @@ func _refresh_after_board_edit() -> void:
 
 func _refresh_all_ui() -> void:
 	if _hud != null:
-		var diff_label: String = CoreTypes.difficulty_label(_current_difficulty())
-		var mode_txt: String = "Livre"
-		if _session != null and _session.rule_mode == Types.RuleMode.CHECKED:
-			mode_txt = "Erros %d/%d" % [_session.mistakes, _session.max_mistakes]
-		elif _session == null and _rule_mode == Types.RuleMode.CHECKED:
-			mode_txt = "Erros 0/%d" % Types.DEFAULT_MAX_MISTAKES
-		_hud.configure_header("Picross", "%s • %s" % [diff_label, mode_txt])
-
+		(
+			_hud
+			. configure_header(
+				"Picross",
+				HelpConfig.format_header_subtitle(_session, _current_difficulty(), _rule_mode),
+			)
+		)
 	if _timer_label != null:
-		var secs: int = _session.elapsed_seconds if _session != null else 0
-		_timer_label.text = CoreTypes.format_duration(secs)
-
+		_timer_label.text = CoreTypes.format_duration(
+			_session.elapsed_seconds if _session != null else 0
+		)
 	_refresh_controls_ui()
+	if _coach_active:
+		HelpConfig.refresh_coach(_tour_overlay, _session, _board)
 
 
 func _refresh_controls_ui() -> void:
-	if not is_node_ready():
-		return
-	var is_fill: bool = _tool_mode == Types.ToolMode.FILL
-	_fill_tool_btn.theme_type_variation = &"PrimaryButton" if is_fill else &""
-	_cross_tool_btn.theme_type_variation = &"" if is_fill else &"PrimaryButton"
-	var game_over: bool = _session != null and _session.is_game_over()
-	var blocked: bool = _session == null or game_over
-	_tool_row.visible = not game_over
-	_undo_btn.visible = not game_over
-	_hint_btn.visible = not game_over
-	_undo_btn.disabled = blocked or not _session.can_undo()
-	_hint_btn.disabled = blocked
-	var show_title_btn: bool = (
-		not game_over
-		and _session != null
-		and _session.puzzle != null
-		and _session.puzzle.source == Types.PuzzleSource.CATALOG
-		and _session.difficulty != CoreTypes.Difficulty.EASY
-	)
-	_title_hint_btn.visible = show_title_btn
-	if show_title_btn:
-		var already_visible: bool = _is_title_visible()
-		_title_hint_btn.disabled = already_visible
-		_title_hint_btn.tooltip_text = (
-			"Nome já revelado" if already_visible else "Revelar nome da forma"
+	if is_node_ready():
+		(
+			HelpConfig
+			. refresh_controls(
+				_session,
+				_tool_mode,
+				_load_completed_levels(),
+				_fill_tool_btn,
+				_cross_tool_btn,
+				_tool_row,
+				_undo_btn,
+				_hint_btn,
+				_title_hint_btn,
+				_result_btn,
+			)
 		)
-	_result_btn.visible = game_over
 
 
 func _refresh_setup_options_ui() -> void:
-	if not is_node_ready():
-		return
-	_width_value_label.text = str(_custom_width)
-	_height_value_label.text = str(_custom_height)
-	var free_on: bool = _rule_mode == Types.RuleMode.FREE
-	_free_mode_btn.text = "Modo Livre: %s" % ("Sim" if free_on else "Não")
-	_free_mode_btn.theme_type_variation = &"PrimaryButton" if free_on else &""
-	_auto_cross_btn.text = "Auto-X: %s" % ("Sim" if _auto_cross_enabled else "Não")
-	_auto_cross_btn.theme_type_variation = &"PrimaryButton" if _auto_cross_enabled else &""
+	if is_node_ready():
+		(
+			HelpConfig
+			. configure_levels_panel(
+				_levels_list,
+				_width_value_label,
+				_height_value_label,
+				_free_mode_btn,
+				_auto_cross_btn,
+				_custom_width,
+				_custom_height,
+				_rule_mode == Types.RuleMode.FREE,
+				_auto_cross_enabled,
+			)
+		)
 
 
 func _rebuild_levels_list() -> void:
@@ -766,6 +768,9 @@ func _set_default_info_text() -> void:
 
 func _finish_match(won: bool) -> void:
 	_match_timer.stop()
+	if _coach_active:
+		_refresh_all_ui()
+		return
 	Storage.clear_saved_match(_resolve_save_manager(), _current_difficulty())
 	var manager: SaveManagerService = _resolve_save_manager()
 	if won:
@@ -881,17 +886,16 @@ func _on_hud_replay_requested() -> void:
 	_start_async_random_game(dims.x, dims.y)
 
 
-func _start_drawn_catalog_level(
-	diff: CoreTypes.Difficulty,
-	current_id: String = "",
-) -> bool:
+func _start_drawn_catalog_level(diff: CoreTypes.Difficulty, current_id: String = "") -> bool:
 	var manager: SaveManagerService = _resolve_save_manager()
 	var seen: Dictionary = Storage.load_drawn_levels(manager, diff)
-	var pick: Dictionary = Catalog.pick_random_level(diff, seen, current_id)
+	var last_id: String = Storage.load_last_drawn_level(manager, diff, current_id)
+	var pick: Dictionary = Catalog.pick_random_level(diff, seen, last_id)
 	var chosen: PuzzleScript = pick.get("puzzle") as PuzzleScript
 	if chosen == null:
 		return false
-	Storage.record_drawn_level(manager, diff, chosen.id, bool(pick.get("cycle_reset", false)))
+	if not _coach_active:
+		Storage.record_drawn_level(manager, diff, chosen.id, bool(pick.get("cycle_reset", false)))
 	_start_puzzle_session(chosen, 0)
 	return true
 
@@ -942,7 +946,8 @@ func _visible_puzzle_title() -> String:
 
 
 func _persist_active_match() -> void:
-	Storage.save_active_match(_resolve_save_manager(), _session)
+	if not _coach_active:
+		Storage.save_active_match(_resolve_save_manager(), _session)
 
 
 func _load_completed_levels() -> Dictionary:
@@ -963,15 +968,15 @@ func _save_preferences() -> void:
 
 
 func _current_difficulty() -> CoreTypes.Difficulty:
-	if session_config != null:
-		return session_config.difficulty
-	return CoreTypes.Difficulty.MEDIUM
+	return session_config.difficulty if session_config != null else CoreTypes.Difficulty.MEDIUM
 
 
 func _current_launch_intent() -> CoreTypes.LaunchIntent:
-	if session_config != null:
-		return session_config.get_launch_intent()
-	return CoreTypes.LaunchIntent.AUTO
+	return (
+		session_config.get_launch_intent()
+		if session_config != null
+		else CoreTypes.LaunchIntent.AUTO
+	)
 
 
 func _wait_generation_task() -> void:

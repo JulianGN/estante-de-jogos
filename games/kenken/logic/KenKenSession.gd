@@ -138,6 +138,12 @@ func get_hints_remaining() -> int:
 	return maxi(0, hint_limit - hints_used)
 
 
+func find_coach_hint() -> Dictionary:
+	if is_game_over():
+		return {}
+	return Solver.find_hint(puzzle, values)
+
+
 func use_hint() -> Dictionary:
 	if is_game_over():
 		return {"action": "none", "message": "Partida encerrada."}

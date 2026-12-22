@@ -146,6 +146,30 @@ static func load_drawn_levels(
 	return out
 
 
+static func load_last_drawn_level(
+	manager: SaveManagerService,
+	difficulty: CoreTypes.Difficulty,
+	fallback_id: String = "",
+) -> String:
+	var clean_fallback: String = fallback_id.strip_edges()
+	if not clean_fallback.is_empty():
+		return clean_fallback
+	if manager == null:
+		return ""
+	var data: Dictionary = manager.get_game_custom_data(GAME_ID)
+	var drawn: Variant = data.get("drawn_levels", {})
+	if not drawn is Dictionary:
+		return ""
+	var list_raw: Variant = (drawn as Dictionary).get(CoreTypes.difficulty_to_key(difficulty), [])
+	if list_raw is Array:
+		var arr: Array = list_raw as Array
+		for i: int in range(arr.size() - 1, -1, -1):
+			var id_str: String = str(arr[i]).strip_edges()
+			if not id_str.is_empty():
+				return id_str
+	return ""
+
+
 static func record_drawn_level(
 	manager: SaveManagerService,
 	difficulty: CoreTypes.Difficulty,
@@ -166,8 +190,8 @@ static func record_drawn_level(
 		var prev_raw: Variant = drawn.get(diff_key, [])
 		if prev_raw is Array:
 			list = (prev_raw as Array).duplicate()
-	if not list.has(clean_id):
-		list.append(clean_id)
+	list.erase(clean_id)
+	list.append(clean_id)
 	drawn[diff_key] = list
 	data["drawn_levels"] = drawn
 	var err: Error = manager.set_game_custom_data(GAME_ID, data)

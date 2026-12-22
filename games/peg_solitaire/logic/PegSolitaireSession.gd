@@ -81,6 +81,33 @@ func try_move(from_idx: int, to_idx: int) -> Dictionary:
 	}
 
 
+func find_coach_hint() -> Dictionary:
+	var moves: Array[Dictionary] = get_all_valid_moves()
+	if moves.is_empty():
+		return {}
+	var best_move: Dictionary = moves[0]
+	var best_score: float = -1e9
+	for m in moves:
+		var from_i: int = int(m["from"])
+		var over_i: int = int(m["over"])
+		var to_i: int = int(m["to"])
+		var sim: PackedInt32Array = board.duplicate()
+		sim[from_i] = Types.CellState.EMPTY
+		sim[over_i] = Types.CellState.EMPTY
+		sim[to_i] = Types.CellState.PEG
+		var next_moves: int = Rules.get_all_valid_moves(sim, board_def).size()
+		var dist_center: float = board_def.normalized_pos(to_i).distance_to(Vector2(0.5, 0.5))
+		var score: float = float(next_moves) * 3.0 - dist_center * 4.0
+		if score > best_score:
+			best_score = score
+			best_move = m
+	return {
+		"from": int(best_move["from"]),
+		"to": int(best_move["to"]),
+		"message": "Salte com o pino destacado para a casa livre (mantém mais opções).",
+	}
+
+
 func can_undo() -> bool:
 	return not is_game_over() and not _undo_stack.is_empty()
 

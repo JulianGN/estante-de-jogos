@@ -22,6 +22,8 @@ var _best_attempts: int = 0
 var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
 var _entry_started: bool = false
+var _coach_active: bool = false
+var _saved_before_coach: Dictionary = {}
 var _timer_label: Label
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
@@ -267,6 +269,84 @@ func confirm_restart() -> void:
 	start_new_game()
 
 
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _session != null and _session.has_progress():
+		_saved_before_coach = _session.to_dict()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	start_new_game()
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	_refresh_coach_tip()
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	if not _saved_before_coach.is_empty():
+		var restored: SessionScript = SessionScript.from_dict(_saved_before_coach)
+		_saved_before_coach = {}
+		if restored != null:
+			_session = restored
+			_board.set_session(_session)
+			_palette.set_session(_session)
+			_refresh_all_ui()
+			if not _session.is_game_over():
+				_match_timer.start()
+			return
+	_saved_before_coach = {}
+	_refresh_all_ui()
+
+
+func _find_coach_slot_suggestion() -> Dictionary:
+	if _session == null or _session.is_game_over():
+		return {}
+	for i in range(_session.code_length):
+		if _session.current_guess[i] != _session.secret[i]:
+			var sym: int = _session.secret[i]
+			var info: Dictionary = Types.symbol_info(sym)
+			return {
+				"action": "place",
+				"slot": i,
+				"symbol": sym,
+				"message": "Coloque %s na posição %d." % [str(info["name"]), i + 1],
+			}
+	return {
+		"action": "submit",
+		"message": "Tentativa completa! Toque em Confirmar.",
+	}
+
+
+func _refresh_coach_tip() -> void:
+	if not _coach_active or _tour_overlay == null or not _tour_overlay.is_coach_active():
+		return
+	if _session == null:
+		return
+	if _session.is_game_over():
+		var msg: String = (
+			"Senha decifrada em %d tentativa(s)!" % _session.attempts.size()
+			if _session.is_won()
+			else "Fim das tentativas na partida guiada."
+		)
+		_tour_overlay.update_coach_tip(msg, false, true)
+		return
+	var tip: Dictionary = _find_coach_slot_suggestion()
+	_tour_overlay.update_coach_tip(str(tip.get("message", "")), not tip.is_empty(), false)
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _session == null or _session.is_game_over():
+		return
+	var tip: Dictionary = _find_coach_slot_suggestion()
+	var act: String = str(tip.get("action", ""))
+	if act == "place":
+		_session.select_slot(int(tip["slot"]))
+		press_symbol(int(tip["symbol"]))
+	elif act == "submit":
+		_consume_bool(press_submit())
+
+
 func start_guided_tour() -> bool:
 	if _tour_overlay == null:
 		return false
@@ -303,6 +383,9 @@ func _connect_signals() -> void:
 		_hud.help_requested.connect(open_help),
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tour_requested.connect(start_guided_tour),
+		_tour_overlay.coach_requested.connect(start_coach_mode),
+		_tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested),
+		_tour_overlay.coach_exited.connect(_on_coach_exited),
 		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.slot_tapped.connect(handle_slot_tap),
 		_palette.symbol_pressed.connect(press_symbol),
@@ -433,6 +516,7 @@ func _setup_hud_extras() -> void:
 		),
 	]
 	_tour_overlay.configure(GAME_ID, tour_steps)
+	_tour_overlay.set_coach_available(true)
 
 
 func _on_header_collapsed_changed(collapsed: bool) -> void:
@@ -488,6 +572,9 @@ func _begin_entry_flow() -> void:
 
 func _finish_match() -> void:
 	_match_timer.stop()
+	if _coach_active:
+		_refresh_all_ui()
+		return
 	_clear_saved_match(_current_difficulty())
 
 	var won: bool = _session.is_won()
@@ -591,6 +678,8 @@ func _refresh_all_ui() -> void:
 		_board.queue_redraw()
 	if _palette != null:
 		_palette.queue_redraw()
+	if _coach_active:
+		_refresh_coach_tip()
 
 
 func _show_toast(text: String, duration: float = 4.0, dedupe_key: String = "") -> void:
@@ -662,6 +751,8 @@ func _on_match_timer_timeout() -> void:
 
 
 func _persist_active_match() -> void:
+	if _coach_active:
+		return
 	if _session == null or _session.is_game_over() or not _session.has_progress():
 		return
 	var manager: SaveManagerService = _resolve_save_manager()
@@ -702,6 +793,8 @@ func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
 
 
 func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return

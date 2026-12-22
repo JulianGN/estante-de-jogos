@@ -21,6 +21,8 @@ var _animations_enabled: bool = true
 var _skip_saved_prompt_for_test: bool = false
 var _entry_started: bool = false
 var _auto_completing: bool = false
+var _coach_active: bool = false
+var _saved_before_coach: Dictionary = {}
 var _timer_label: Label
 
 @onready var _hud: BaseGameHUD = %BaseGameHUD
@@ -302,6 +304,82 @@ func confirm_restart() -> void:
 	start_new_game()
 
 
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _session != null and _session.has_progress():
+		_saved_before_coach = _session.to_dict()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	start_new_game()
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	_refresh_coach_tip()
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	_stop_auto_complete()
+	if not _saved_before_coach.is_empty():
+		var restored: SessionScript = SessionScript.from_dict(_saved_before_coach)
+		_saved_before_coach = {}
+		if restored != null:
+			_session = restored
+			_board.set_session(_session)
+			_refresh_all_ui()
+			if not _session.is_won():
+				_match_timer.start()
+			return
+	_saved_before_coach = {}
+	_refresh_all_ui()
+
+
+func _refresh_coach_tip() -> void:
+	if not _coach_active or _tour_overlay == null or not _tour_overlay.is_coach_active():
+		return
+	if _session == null:
+		return
+	if _session.is_won():
+		_tour_overlay.update_coach_tip(
+			"FreeCell concluído! Todos os naipes completos.", false, true
+		)
+		return
+	if _session.can_auto_complete():
+		_tour_overlay.update_coach_tip("Tudo liberado! Toque em Auto para finalizar.", true, false)
+		return
+	var hint: Dictionary = _session.find_hint(false)
+	var act: String = str(hint.get("action", "none"))
+	if act == "move":
+		_board.set_hint(hint)
+	(
+		_tour_overlay
+		. update_coach_tip(
+			str(hint.get("message", "Mova uma carta válida.")),
+			act == "move",
+			false,
+		)
+	)
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _session == null or _session.is_won() or _auto_completing:
+		return
+	if _session.can_auto_complete():
+		press_auto_complete()
+		return
+	var hint: Dictionary = _session.find_hint(false)
+	if str(hint.get("action", "")) == "move":
+		_consume_bool(
+			perform_move(
+				int(hint["source_zone"]),
+				int(hint["source_index"]),
+				int(hint["card_pos"]),
+				int(hint["target_zone"]),
+				int(hint["target_index"]),
+			)
+		)
+
+
 func start_guided_tour() -> bool:
 	if _tour_overlay == null:
 		return false
@@ -322,6 +400,9 @@ func _connect_signals() -> void:
 		_hud.help_requested.connect(open_help),
 		_hud.header_collapsed_changed.connect(_on_header_collapsed_changed),
 		_help_modal.tour_requested.connect(start_guided_tour),
+		_tour_overlay.coach_requested.connect(start_coach_mode),
+		_tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested),
+		_tour_overlay.coach_exited.connect(_on_coach_exited),
 		_confirm_modal.confirmed.connect(confirm_restart),
 		_board.move_requested.connect(_on_board_move_requested),
 		_board.quick_move_requested.connect(_on_board_quick_move_requested),
@@ -456,6 +537,7 @@ func _setup_hud_extras() -> void:
 		),
 	]
 	_tour_overlay.configure(GAME_ID, tour_steps)
+	_tour_overlay.set_coach_available(true)
 
 
 func _on_header_collapsed_changed(collapsed: bool) -> void:
@@ -540,6 +622,9 @@ func _step_auto_complete() -> bool:
 func _finish_match() -> void:
 	_stop_auto_complete()
 	_match_timer.stop()
+	if _coach_active:
+		_refresh_all_ui()
+		return
 	_clear_saved_match(_current_difficulty())
 	_play_sfx(AudioControllerService.SfxId.VICTORY)
 	_show_toast("Parabéns! Todos os naipes completos!", 3.5, "fc_win")
@@ -613,6 +698,8 @@ func _refresh_all_ui() -> void:
 
 	if _board != null:
 		_board.queue_redraw()
+	if _coach_active:
+		_refresh_coach_tip()
 
 
 func _rect_pos_for(zone: int, index: int, card_pos: int) -> Vector2:
@@ -726,6 +813,8 @@ func _on_auto_timer_timeout() -> void:
 
 
 func _persist_active_match() -> void:
+	if _coach_active:
+		return
 	if _session == null or _session.is_won() or not _session.has_progress():
 		return
 	var manager: SaveManagerService = _resolve_save_manager()
@@ -766,6 +855,8 @@ func _load_saved_match(difficulty: CoreTypes.Difficulty) -> SessionScript:
 
 
 func _clear_saved_match(difficulty: CoreTypes.Difficulty) -> void:
+	if _coach_active:
+		return
 	var manager: SaveManagerService = _resolve_save_manager()
 	if manager == null:
 		return

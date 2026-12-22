@@ -27,6 +27,10 @@ var _selected_origin: int = -99
 var _animations_enabled: bool = true
 var _auto_play: bool = false
 var _auto_loop_running: bool = false
+var _coach_active: bool = false
+var _saved_state_before_coach: BackgammonState
+var _saved_phase_before_coach: TurnPhase = TurnPhase.WAITING_FOR_ROLL
+var _saved_dice_before_coach: PackedInt32Array = PackedInt32Array()
 var _match_started_msec: int = 0
 var _session_token: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -61,6 +65,9 @@ func _ready() -> void:
 	var e8: Error = _hud.help_requested.connect(open_help)
 	var e9: Error = _hud.header_collapsed_changed.connect(_on_header_collapsed_changed)
 	var e10: Error = _help_modal.tour_requested.connect(start_guided_tour)
+	var e11: Error = _tour_overlay.coach_requested.connect(start_coach_mode)
+	var e12: Error = _tour_overlay.coach_apply_requested.connect(_on_coach_apply_requested)
+	var e13: Error = _tour_overlay.coach_exited.connect(_on_coach_exited)
 	if (
 		e1 != OK
 		or e2 != OK
@@ -72,6 +79,9 @@ func _ready() -> void:
 		or e8 != OK
 		or e9 != OK
 		or e10 != OK
+		or e11 != OK
+		or e12 != OK
+		or e13 != OK
 	):
 		push_warning("BackgammonGame: falha ao conectar sinais da interface.")
 
@@ -99,6 +109,81 @@ func handle_back_request() -> bool:
 	if _hud != null:
 		return _hud.handle_back_request()
 	return false
+
+
+func start_coach_mode() -> void:
+	if _tour_overlay == null:
+		return
+	if not _coach_active and _state != null:
+		_saved_state_before_coach = _state.clone()
+		_saved_phase_before_coach = _phase
+		_saved_dice_before_coach = _turn_dice.duplicate()
+	_coach_active = true
+	if _hud != null and _hud.is_header_collapsed():
+		_hud.set_header_collapsed(false)
+	_start_new_match()
+	_tour_overlay.start_coach("Iniciando guia ao vivo...", false)
+	_refresh_coach_tip()
+
+
+func _on_coach_exited(_completed: bool) -> void:
+	_coach_active = false
+	if _saved_state_before_coach != null:
+		_session_token += 1
+		_state = _saved_state_before_coach.clone()
+		_phase = _saved_phase_before_coach
+		_turn_dice = _saved_dice_before_coach.duplicate()
+		_saved_state_before_coach = null
+		_board.render_state(_state)
+		_refresh_turn_ui()
+
+
+func _refresh_coach_tip() -> void:
+	if not _coach_active or _tour_overlay == null or not _tour_overlay.is_coach_active():
+		return
+	var tip: Dictionary = (
+		BackgammonHelp
+		. describe_coach_step(
+			_state,
+			int(_phase),
+			int(TurnPhase.WAITING_FOR_ROLL),
+			int(TurnPhase.PLAYER_MOVING),
+			int(TurnPhase.WAITING_CONFIRM),
+			int(TurnPhase.GAME_OVER),
+		)
+	)
+	var act: String = str(tip.get("action", "wait"))
+	(
+		_tour_overlay
+		. update_coach_tip(
+			str(tip.get("message", "")),
+			act in ["roll", "move", "confirm"],
+			act == "done",
+		)
+	)
+
+
+func _on_coach_apply_requested() -> void:
+	if not _coach_active or _state == null:
+		return
+	var tip: Dictionary = (
+		BackgammonHelp
+		. describe_coach_step(
+			_state,
+			int(_phase),
+			int(TurnPhase.WAITING_FOR_ROLL),
+			int(TurnPhase.PLAYER_MOVING),
+			int(TurnPhase.WAITING_CONFIRM),
+			int(TurnPhase.GAME_OVER),
+		)
+	)
+	var act: String = str(tip.get("action", ""))
+	if act == "roll":
+		trigger_roll()
+	elif act == "move":
+		_execute_human_move(tip["move"] as BackgammonMove)
+	elif act == "confirm":
+		confirm_turn()
 
 
 func start_guided_tour() -> bool:
@@ -638,20 +723,7 @@ func _run_auto_loop() -> void:
 
 
 func _choose_best_remaining_sequence() -> BackgammonTurnSequence:
-	var seqs: Array[BackgammonTurnSequence] = BackgammonRules.get_all_legal_turn_sequences(
-		_state, _state.remaining_dice, true, false
-	)
-	if seqs.is_empty():
-		return null
-	var player: BackgammonTypes.Player = _state.current_turn
-	var best_seq: BackgammonTurnSequence = seqs[0]
-	var best_score: float = BackgammonAI.evaluate_state(best_seq.resulting_state, player)
-	for i in range(1, seqs.size()):
-		var score: float = BackgammonAI.evaluate_state(seqs[i].resulting_state, player)
-		if score > best_score:
-			best_score = score
-			best_seq = seqs[i]
-	return best_seq
+	return BackgammonHelp.choose_best_remaining_sequence(_state)
 
 
 func _finish_match() -> void:
@@ -663,46 +735,27 @@ func _finish_match() -> void:
 	_update_pips_label()
 
 	var winner: BackgammonTypes.Player = BackgammonRules.get_winner(_state)
-	var victory: BackgammonTypes.VictoryType = BackgammonRules.get_victory_type(_state)
-	var mode: CoreTypes.GameMode = _current_mode()
-	var outcome: CoreTypes.MatchOutcome = (
-		CoreTypes.MatchOutcome.WIN
-		if winner == BackgammonTypes.Player.PLAYER_ONE
-		else CoreTypes.MatchOutcome.LOSS
+	var result: GameResult = (
+		BackgammonHelp
+		. build_result(
+			_state,
+			_current_mode(),
+			_current_difficulty(),
+			_player_display_name(winner),
+			_match_started_msec,
+		)
 	)
 	_play_sfx(
 		(
 			AudioControllerService.SfxId.VICTORY
-			if outcome == CoreTypes.MatchOutcome.WIN
+			if result.outcome == CoreTypes.MatchOutcome.WIN
 			else AudioControllerService.SfxId.DEFEAT
 		)
 	)
-	var winner_label: String = _player_display_name(winner)
-	var mult: int = BackgammonTypes.victory_multiplier(victory)
-	var label: String = BackgammonTypes.victory_label(victory)
-	var elapsed_sec: int = maxi(
-		1,
-		int(floor(float(Time.get_ticks_msec() - _match_started_msec) / 1000.0)),
-	)
-
-	var result: GameResult = (
-		GameResult
-		. create(
-			"backgammon",
-			mode,
-			outcome,
-			_current_difficulty(),
-			winner_label,
-			mult,
-			label,
-			elapsed_sec,
-			{
-				"pips_p1": _state.get_pip_count(BackgammonTypes.Player.PLAYER_ONE),
-				"pips_p2": _state.get_pip_count(BackgammonTypes.Player.PLAYER_TWO),
-			},
-		)
-	)
 	_refresh_turn_ui()
+	if _coach_active:
+		_refresh_coach_tip()
+		return
 	game_finished.emit(result)
 	_hud.show_result_dialog(result)
 
@@ -778,6 +831,8 @@ func _refresh_buttons() -> void:
 		or (_phase != TurnPhase.PLAYER_MOVING and _phase != TurnPhase.WAITING_CONFIRM)
 	)
 	_sync_roll_pulse()
+	if _coach_active:
+		_refresh_coach_tip()
 
 
 func _should_pulse_roll() -> bool:

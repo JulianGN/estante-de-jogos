@@ -255,9 +255,62 @@ func test_guided_tour_configured_in_all_games() -> void:
 		assert_true(inst.call("handle_back_request"))
 		assert_false(tour.is_active())
 
+		assert_true(tour.is_coach_available(), "Coach deve estar disponível em %s" % path)
+		inst.call("start_coach_mode")
+		assert_true(tour.is_coach_active(), "Modo Coach deve ativar em %s" % path)
+		assert_eq(tour.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_false(tour.get_coach_message().is_empty(), "Coach precisa exibir dica em %s" % path)
+		tour.exit_coach()
+		assert_false(tour.is_coach_active())
+
 		scene_tree.root.remove_child(inst)
 		inst.free()
 		await scene_tree.process_frame
+
+
+func test_coach_mode_sandbox_and_unlimited_apply() -> void:
+	_cleanup()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var packed: PackedScene = load("res://games/mastermind/ui/MastermindGame.tscn") as PackedScene
+	var game: GameModule = packed.instantiate() as GameModule
+	game.call("set_animations_enabled", false)
+	game.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("mastermind", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+	)
+	await scene_tree.process_frame
+
+	var finished: Array[GameResult] = []
+	game.game_finished.connect(func(res: GameResult) -> void: finished.append(res))
+
+	var tour: GuidedTourOverlay = (
+		game.find_child("GuidedTourOverlay", true, false) as GuidedTourOverlay
+	)
+	game.call("start_coach_mode")
+	assert_true(tour.is_coach_active())
+
+	# Aplica dicas ilimitadas até decifrar a senha inteira sem emitir game_finished nem salvar!
+	var guard: int = 0
+	while guard < 12 and not bool(game.call("get_session").call("is_game_over")):
+		tour.coach_apply_requested.emit()
+		guard += 1
+	assert_true(bool(game.call("get_session").call("is_won")))
+	assert_true(finished.is_empty(), "Coach em sandbox não deve emitir game_finished.")
+	assert_true(save_manager.get_game_custom_data("mastermind").is_empty())
+	assert_true(tour.is_tour_completed())
+
+	tour.exit_coach()
+	assert_false(tour.is_coach_active())
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup()
 
 
 func _cleanup() -> void:

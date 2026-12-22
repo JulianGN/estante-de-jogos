@@ -159,6 +159,78 @@ static func configure_tour(
 		),
 	]
 	tour_overlay.configure(game_id, tour_steps)
+	tour_overlay.set_coach_available(true)
+
+
+static func describe_coach_tip(session: SessionScript) -> Dictionary:
+	if session == null:
+		return {"found": false, "finished": false, "message": ""}
+	if session.is_game_over():
+		var msg: String = (
+			"Desenho concluído! Parabéns!"
+			if session.status == Types.MatchStatus.WON
+			else "Limite de erros atingido na partida guiada."
+		)
+		return {"found": false, "finished": true, "message": msg}
+	var hint: Dictionary = session.find_coach_hint()
+	if not bool(hint.get("found", false)):
+		return {"found": false, "finished": false, "message": "Continue revelando a grade."}
+	var r: int = int(hint["row"])
+	var c: int = int(hint["col"])
+	var target_state: int = int(hint.get("state", Types.CellState.FILLED))
+	var verb: String = "Preencha" if target_state == Types.CellState.FILLED else "Marque X em"
+	var tool: Types.ToolMode = (
+		Types.ToolMode.FILL if target_state == Types.CellState.FILLED else Types.ToolMode.CROSS
+	)
+	return {
+		"found": true,
+		"finished": false,
+		"row": r,
+		"col": c,
+		"tool": tool,
+		"message": "%s linha %d, coluna %d." % [verb, r + 1, c + 1],
+	}
+
+
+static func refresh_coach(
+	tour_overlay: GuidedTourOverlay,
+	session: SessionScript,
+	board: Control,
+) -> void:
+	if tour_overlay == null or not tour_overlay.is_coach_active() or session == null:
+		return
+	var tip: Dictionary = describe_coach_tip(session)
+	if bool(tip.get("found", false)):
+		board.call("set_hint_cell", int(tip["row"]), int(tip["col"]))
+	(
+		tour_overlay
+		. update_coach_tip(
+			str(tip.get("message", "")),
+			bool(tip.get("found", false)),
+			bool(tip.get("finished", false)),
+		)
+	)
+
+
+static func configure_levels_panel(
+	levels_list: VBoxContainer,
+	width_label: Label,
+	height_label: Label,
+	free_btn: Button,
+	auto_cross_btn: Button,
+	custom_w: int,
+	custom_h: int,
+	free_on: bool,
+	auto_cross_on: bool,
+) -> void:
+	if levels_list == null:
+		return
+	width_label.text = str(custom_w)
+	height_label.text = str(custom_h)
+	free_btn.text = "Modo Livre: %s" % ("Sim" if free_on else "Não")
+	free_btn.theme_type_variation = &"PrimaryButton" if free_on else &""
+	auto_cross_btn.text = "Auto-X: %s" % ("Sim" if auto_cross_on else "Não")
+	auto_cross_btn.theme_type_variation = &"PrimaryButton" if auto_cross_on else &""
 
 
 static func build_result(
@@ -266,3 +338,115 @@ static func format_status_text(
 		"%s (%d×%d) • %d%%"
 		% [visible_puzzle_title(session, completed_levels), p.width, p.height, pct]
 	)
+
+
+static func format_header_subtitle(
+	session: SessionScript, difficulty: CoreTypes.Difficulty, rule_mode: Types.RuleMode
+) -> String:
+	var diff_label: String = CoreTypes.difficulty_label(difficulty)
+	var mode_txt: String = "Livre"
+	if session != null and session.rule_mode == Types.RuleMode.CHECKED:
+		mode_txt = "Erros %d/%d" % [session.mistakes, session.max_mistakes]
+	elif session == null and rule_mode == Types.RuleMode.CHECKED:
+		mode_txt = "Erros 0/%d" % Types.DEFAULT_MAX_MISTAKES
+	return "%s • %s" % [diff_label, mode_txt]
+
+
+static func format_resume_details(session: SessionScript, completed_levels: Dictionary) -> String:
+	return (
+		"%s (%d×%d)\nProgresso: %d%% • Tempo: %s"
+		% [
+			visible_puzzle_title(session, completed_levels),
+			session.puzzle.width,
+			session.puzzle.height,
+			int(round(session.get_progress_ratio() * 100.0)),
+			CoreTypes.format_duration(session.elapsed_seconds),
+		]
+	)
+
+
+static func apply_coach_step(session: SessionScript) -> Dictionary:
+	var tip: Dictionary = describe_coach_tip(session)
+	if not bool(tip.get("found", false)):
+		return {}
+	var row: int = int(tip["row"])
+	var col: int = int(tip["col"])
+	var tool: Types.ToolMode = int(tip["tool"]) as Types.ToolMode
+	return {"row": row, "col": col, "res": session.apply_cell(row, col, tool, -1)}
+
+
+static func refresh_controls(
+	session: SessionScript,
+	tool_mode: Types.ToolMode,
+	completed_levels: Dictionary,
+	fill_btn: Button,
+	cross_btn: Button,
+	tool_row: Control,
+	undo_btn: Button,
+	hint_btn: Button,
+	title_hint_btn: Button,
+	result_btn: Button,
+) -> void:
+	var is_fill: bool = tool_mode == Types.ToolMode.FILL
+	fill_btn.theme_type_variation = &"PrimaryButton" if is_fill else &""
+	cross_btn.theme_type_variation = &"" if is_fill else &"PrimaryButton"
+	var game_over: bool = session != null and session.is_game_over()
+	var blocked: bool = session == null or game_over
+	tool_row.visible = not game_over
+	undo_btn.visible = not game_over
+	hint_btn.visible = not game_over
+	undo_btn.disabled = blocked or not session.can_undo()
+	hint_btn.disabled = blocked
+	var show_title_btn: bool = (
+		not game_over
+		and session != null
+		and session.puzzle != null
+		and session.puzzle.source == Types.PuzzleSource.CATALOG
+		and session.difficulty != CoreTypes.Difficulty.EASY
+	)
+	title_hint_btn.visible = show_title_btn
+	if show_title_btn:
+		var already_visible: bool = is_title_visible(session, completed_levels)
+		title_hint_btn.disabled = already_visible
+		title_hint_btn.tooltip_text = (
+			"Nome já revelado" if already_visible else "Revelar nome da forma"
+		)
+	result_btn.visible = game_over
+
+
+static func setup_hud_extras(hud: BaseGameHUD) -> Dictionary:
+	var slot: HBoxContainer = hud.get_extra_slot()
+	var timer_lbl: Label = Label.new()
+	timer_lbl.name = "TimerLabel"
+	timer_lbl.text = "00:00"
+	timer_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	timer_lbl.add_theme_font_size_override("font_size", 32)
+	timer_lbl.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
+	slot.add_child(timer_lbl)
+
+	var setup_btn: Button = Button.new()
+	setup_btn.name = "LevelsButton"
+	setup_btn.text = ""
+	setup_btn.icon = ICON_LEVELS
+	setup_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	setup_btn.expand_icon = true
+	setup_btn.tooltip_text = "Fases e opções"
+	setup_btn.custom_minimum_size = Vector2(78, 84)
+	setup_btn.focus_mode = Control.FOCUS_NONE
+	slot.add_child(setup_btn)
+	return {"timer": timer_lbl, "setup_btn": setup_btn}
+
+
+static func format_hint_status(hint: Dictionary) -> String:
+	var kind: String = str(hint.get("kind", "deduction"))
+	var prefix: String = "Correção" if kind == "fix_error" else "Dica"
+	return "%s: linha %d, coluna %d" % [prefix, int(hint["row"]) + 1, int(hint["col"]) + 1]
+
+
+static func format_solution_preview(puzzle: PuzzleScript) -> String:
+	var label_str: String = (
+		puzzle.title
+		if puzzle.source == Types.PuzzleSource.CATALOG
+		else "Grade %d×%d" % [puzzle.width, puzzle.height]
+	)
+	return "Desenho completo: %s (%d×%d)" % [label_str, puzzle.width, puzzle.height]

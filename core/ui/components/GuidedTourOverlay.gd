@@ -1,10 +1,15 @@
 class_name GuidedTourOverlay
 extends Control
-## Overlay reutilizável de Tour Guiado com spotlight no alvo e posicionamento inteligente.
+## Overlay reutilizável de Tour Guiado (Spotlight de UI + Coach ao vivo até o fim da partida).
 
 signal tour_started
 signal tour_finished(completed: bool)
 signal step_changed(step_index: int, total_steps: int)
+signal coach_requested
+signal coach_apply_requested
+signal coach_exited(completed: bool)
+
+enum Mode { INACTIVE, SPOTLIGHT, COACH }
 
 const BACKDROP_COLOR: Color = Color(0.06, 0.03, 0.015, 0.72)
 const RING_COLOR: Color = Color(0.98, 0.76, 0.26, 0.96)
@@ -14,12 +19,16 @@ const SCREEN_PAD_Y: float = 28.0
 
 var animations_enabled: bool = true
 
+var _mode: Mode = Mode.INACTIVE
 var _game_id: String = ""
 var _save_manager: SaveManagerService
 var _steps: Array[GuidedTourStep] = []
 var _active_steps: Array[GuidedTourStep] = []
 var _current_index: int = 0
-var _active: bool = false
+var _coach_available: bool = false
+var _coach_step_count: int = 0
+var _coach_finished: bool = false
+var _coach_at_bottom: bool = false
 var _highlight_rect: Rect2 = Rect2()
 var _has_highlight: bool = false
 var _pulse_tween: Tween
@@ -31,16 +40,28 @@ var _pulse_tween: Tween
 @onready var _skip_button: Button = %TourSkipButton
 @onready var _prev_button: Button = %TourPrevButton
 @onready var _next_button: Button = %TourNextButton
+@onready var _coach_bar: PanelContainer = %CoachBar
+@onready var _coach_title_label: Label = %CoachTitleLabel
+@onready var _coach_body_label: Label = %CoachBodyLabel
+@onready var _coach_apply_btn: Button = %CoachApplyButton
+@onready var _coach_pos_btn: Button = %CoachPosButton
+@onready var _coach_exit_btn: Button = %CoachExitButton
 
 
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var e1: Error = _skip_button.pressed.connect(skip_tour)
-	var e2: Error = _prev_button.pressed.connect(prev_step)
-	var e3: Error = _next_button.pressed.connect(next_step)
-	if e1 != OK or e2 != OK or e3 != OK:
-		push_warning("GuidedTourOverlay: falha ao conectar botões.")
+	var errs: Array[Error] = [
+		_skip_button.pressed.connect(skip_tour),
+		_prev_button.pressed.connect(prev_step),
+		_next_button.pressed.connect(next_step),
+		_coach_apply_btn.pressed.connect(_on_coach_apply_pressed),
+		_coach_pos_btn.pressed.connect(toggle_coach_position),
+		_coach_exit_btn.pressed.connect(exit_coach),
+	]
+	for err in errs:
+		if err != OK:
+			push_warning("GuidedTourOverlay: falha ao conectar botão (%d)." % err)
 
 
 func _exit_tree() -> void:
@@ -48,7 +69,7 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
-	if not visible:
+	if not visible or _mode != Mode.SPOTLIGHT:
 		return
 	var full: Vector2 = size if size.x > 10.0 and size.y > 10.0 else Vector2(1080.0, 1920.0)
 	if not _has_highlight:
@@ -60,7 +81,6 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, full), BACKDROP_COLOR)
 		return
 
-	# 4 faixas de máscara escura criando um recorte limpo ao redor do alvo.
 	draw_rect(Rect2(0.0, 0.0, full.x, r.position.y), BACKDROP_COLOR)
 	draw_rect(Rect2(0.0, r.end.y, full.x, maxf(0.0, full.y - r.end.y)), BACKDROP_COLOR)
 	draw_rect(Rect2(0.0, r.position.y, r.position.x, r.size.y), BACKDROP_COLOR)
@@ -87,6 +107,14 @@ func configure(game_id: String, steps: Array[GuidedTourStep]) -> void:
 	_steps = steps.duplicate()
 
 
+func set_coach_available(available: bool) -> void:
+	_coach_available = available
+
+
+func is_coach_available() -> bool:
+	return _coach_available
+
+
 func get_configured_step_count() -> int:
 	return _steps.size()
 
@@ -100,7 +128,15 @@ func get_current_step_index() -> int:
 
 
 func is_active() -> bool:
-	return _active and visible
+	return _mode == Mode.SPOTLIGHT and visible
+
+
+func is_coach_active() -> bool:
+	return _mode == Mode.COACH and visible
+
+
+func is_any_active() -> bool:
+	return _mode != Mode.INACTIVE and visible
 
 
 func is_tour_completed() -> bool:
@@ -125,53 +161,132 @@ func start_tour() -> bool:
 		return false
 
 	_current_index = 0
-	_active = true
+	_mode = Mode.SPOTLIGHT
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_card.visible = true
+	_coach_bar.visible = false
 	visible = true
 	tour_started.emit()
 	_render_current_step()
 	return true
 
 
+func start_coach(initial_tip: String = "", can_apply: bool = true) -> void:
+	_stop_pulse()
+	_mode = Mode.COACH
+	_coach_step_count = 0
+	_coach_finished = false
+	_has_highlight = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.visible = false
+	_coach_bar.visible = true
+	visible = true
+	_position_coach_bar()
+	update_coach_tip(initial_tip, can_apply, false)
+	queue_redraw()
+
+
+func update_coach_tip(message: String, can_apply: bool = true, is_finished: bool = false) -> void:
+	if _mode != Mode.COACH or not is_node_ready():
+		return
+	_coach_finished = is_finished
+	if is_finished:
+		_coach_title_label.text = "Partida guiada concluída!"
+		_coach_body_label.text = (
+			message if not message.strip_edges().is_empty() else "Você completou o guia ao vivo."
+		)
+		_coach_apply_btn.visible = false
+		_coach_exit_btn.text = "Voltar"
+		_mark_tour_completed()
+		return
+
+	_coach_step_count += 1
+	_coach_title_label.text = "Guia ao vivo • Passo %d" % _coach_step_count
+	_coach_body_label.text = message.strip_edges()
+	_coach_apply_btn.visible = true
+	_coach_apply_btn.disabled = not can_apply
+	_coach_exit_btn.text = "Sair"
+
+
+func get_coach_message() -> String:
+	return _coach_body_label.text if is_node_ready() else ""
+
+
+func toggle_coach_position() -> void:
+	_coach_at_bottom = not _coach_at_bottom
+	_position_coach_bar()
+
+
+func exit_coach() -> void:
+	if _mode != Mode.COACH:
+		return
+	var was_finished: bool = _coach_finished
+	_mode = Mode.INACTIVE
+	visible = false
+	_coach_bar.visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	queue_redraw()
+	coach_exited.emit(was_finished)
+
+
 func next_step() -> void:
-	if not _active:
+	if _mode != Mode.SPOTLIGHT:
 		return
 	if _current_index + 1 >= _active_steps.size():
-		_finish(true)
+		if _coach_available:
+			_stop_pulse()
+			_mode = Mode.INACTIVE
+			visible = false
+			_has_highlight = false
+			queue_redraw()
+			coach_requested.emit()
+			return
+		_finish_spotlight(true)
 		return
 	_current_index += 1
 	_render_current_step()
 
 
 func prev_step() -> void:
-	if not _active or _current_index <= 0:
+	if _mode != Mode.SPOTLIGHT or _current_index <= 0:
 		return
 	_current_index -= 1
 	_render_current_step()
 
 
 func skip_tour() -> void:
-	if not _active:
+	if _mode != Mode.SPOTLIGHT:
 		return
-	_finish(false)
+	_finish_spotlight(false)
 
 
 func handle_back_request() -> bool:
-	if not is_active():
-		return false
-	skip_tour()
-	return true
+	if _mode == Mode.SPOTLIGHT and visible:
+		skip_tour()
+		return true
+	if _mode == Mode.COACH and visible:
+		exit_coach()
+		return true
+	return false
 
 
-func _finish(completed: bool) -> void:
+func _finish_spotlight(completed: bool) -> void:
 	_stop_pulse()
-	_active = false
+	_mode = Mode.INACTIVE
 	visible = false
 	_has_highlight = false
-	if completed and not _game_id.is_empty():
-		var manager: SaveManagerService = _resolve_save_manager()
-		if manager != null:
-			manager.set_setting(_setting_key(_game_id), true)
+	if completed:
+		_mark_tour_completed()
+	queue_redraw()
 	tour_finished.emit(completed)
+
+
+func _mark_tour_completed() -> void:
+	if _game_id.is_empty():
+		return
+	var manager: SaveManagerService = _resolve_save_manager()
+	if manager != null:
+		manager.set_setting(_setting_key(_game_id), true)
 
 
 func _render_current_step() -> void:
@@ -179,11 +294,15 @@ func _render_current_step() -> void:
 		return
 	var step: GuidedTourStep = _active_steps[_current_index]
 	var total: int = _active_steps.size()
+	var is_last: bool = _current_index + 1 >= total
 	_step_label.text = "Etapa %d de %d" % [_current_index + 1, total]
 	_title_label.text = step.title
 	_body_label.text = step.body
 	_prev_button.disabled = _current_index == 0
-	_next_button.text = "Concluir" if _current_index + 1 >= total else "Próximo"
+	if is_last:
+		_next_button.text = "Jogar guiado" if _coach_available else "Concluir"
+	else:
+		_next_button.text = "Próximo"
 
 	_update_highlight_for(step)
 	_position_card_for(step)
@@ -227,6 +346,25 @@ func _position_card_for(step: GuidedTourStep) -> void:
 
 	target_y = clampf(target_y, SCREEN_PAD_Y, maxf(SCREEN_PAD_Y, full.y - est_h - SCREEN_PAD_Y))
 	_card.position = Vector2(CARD_MARGIN_X, target_y)
+
+
+func _position_coach_bar() -> void:
+	if not is_node_ready():
+		return
+	var full: Vector2 = size if size.x > 10.0 and size.y > 10.0 else Vector2(1080.0, 1920.0)
+	var bar_w: float = maxf(320.0, full.x - 40.0)
+	_coach_bar.custom_minimum_size.x = bar_w
+	_coach_bar.reset_size()
+	var bar_h: float = maxf(180.0, _coach_bar.get_combined_minimum_size().y)
+	var y: float = full.y - bar_h - 220.0 if _coach_at_bottom else 166.0
+	y = clampf(y, 16.0, maxf(16.0, full.y - bar_h - 16.0))
+	_coach_bar.position = Vector2(20.0, y)
+	_coach_pos_btn.text = "↑" if _coach_at_bottom else "↓"
+
+
+func _on_coach_apply_pressed() -> void:
+	if _mode == Mode.COACH and not _coach_finished:
+		coach_apply_requested.emit()
 
 
 func _start_card_fade() -> void:

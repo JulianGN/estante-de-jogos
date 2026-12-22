@@ -163,6 +163,12 @@ func undo() -> bool:
 	return true
 
 
+func find_coach_hint() -> Dictionary:
+	if is_game_over():
+		return {}
+	return Grader.find_hint(values, solution)
+
+
 func apply_hint() -> Dictionary:
 	if is_game_over():
 		return {}

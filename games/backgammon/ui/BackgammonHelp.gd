@@ -129,3 +129,95 @@ static func configure_tour(
 		),
 	]
 	tour_overlay.configure("backgammon", tour_steps)
+	tour_overlay.set_coach_available(true)
+
+
+static func describe_coach_step(
+	state: BackgammonState, phase: int, waiting_roll: int, moving: int, confirm: int, over: int
+) -> Dictionary:
+	if phase == over or BackgammonRules.is_game_over(state):
+		var winner: String = (
+			"Você venceu!" if state.off_player >= 15 else "Partida guiada concluída."
+		)
+		return {"action": "done", "message": winner}
+	if state.current_turn != BackgammonTypes.Player.PLAYER_ONE:
+		return {"action": "wait", "message": "Aguarde a jogada do adversário."}
+	if phase == waiting_roll:
+		return {"action": "roll", "message": "Toque em Rolar para lançar os dados."}
+	if phase == confirm:
+		return {"action": "confirm", "message": "Sem mais movimentos. Toque em Confirmar."}
+	if phase == moving:
+		var seq: BackgammonTurnSequence = choose_best_remaining_sequence(state)
+		if seq == null or seq.moves.is_empty():
+			return {"action": "confirm", "message": "Toque em Confirmar para passar o turno."}
+		var m: BackgammonMove = seq.get_first_move()
+		var orig: String = (
+			"a barra"
+			if m.from_point == BackgammonTypes.BAR_POINT
+			else "a casa %d" % (m.from_point + 1)
+		)
+		var dest: String = (
+			"a saída"
+			if m.to_point == BackgammonTypes.BEAR_OFF_POINT
+			else "a casa %d" % (m.to_point + 1)
+		)
+		return {
+			"action": "move",
+			"move": m,
+			"message": "Mova de %s para %s (dado %d)." % [orig, dest, m.die_value],
+		}
+	return {"action": "wait", "message": "Aguarde..."}
+
+
+static func choose_best_remaining_sequence(state: BackgammonState) -> BackgammonTurnSequence:
+	var seqs: Array[BackgammonTurnSequence] = BackgammonRules.get_all_legal_turn_sequences(
+		state, state.remaining_dice, true, false
+	)
+	if seqs.is_empty():
+		return null
+	var player: BackgammonTypes.Player = state.current_turn
+	var best_seq: BackgammonTurnSequence = seqs[0]
+	var best_score: float = BackgammonAI.evaluate_state(best_seq.resulting_state, player)
+	for i in range(1, seqs.size()):
+		var score: float = BackgammonAI.evaluate_state(seqs[i].resulting_state, player)
+		if score > best_score:
+			best_score = score
+			best_seq = seqs[i]
+	return best_seq
+
+
+static func build_result(
+	state: BackgammonState,
+	mode: CoreTypes.GameMode,
+	difficulty: CoreTypes.Difficulty,
+	winner_label: String,
+	started_msec: int,
+) -> GameResult:
+	var winner: BackgammonTypes.Player = BackgammonRules.get_winner(state)
+	var victory: BackgammonTypes.VictoryType = BackgammonRules.get_victory_type(state)
+	var outcome: CoreTypes.MatchOutcome = (
+		CoreTypes.MatchOutcome.WIN
+		if winner == BackgammonTypes.Player.PLAYER_ONE
+		else CoreTypes.MatchOutcome.LOSS
+	)
+	var elapsed_sec: int = maxi(
+		1,
+		int(floor(float(Time.get_ticks_msec() - started_msec) / 1000.0)),
+	)
+	return (
+		GameResult
+		. create(
+			"backgammon",
+			mode,
+			outcome,
+			difficulty,
+			winner_label,
+			BackgammonTypes.victory_multiplier(victory),
+			BackgammonTypes.victory_label(victory),
+			elapsed_sec,
+			{
+				"pips_p1": state.get_pip_count(BackgammonTypes.Player.PLAYER_ONE),
+				"pips_p2": state.get_pip_count(BackgammonTypes.Player.PLAYER_TWO),
+			},
+		)
+	)
