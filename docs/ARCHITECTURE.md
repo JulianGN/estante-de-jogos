@@ -9,11 +9,11 @@ Este documento descreve a arquitetura modular do aplicativo **Estante de Jogos**
 ```text
 res://
 ├── core/                      # Núcleo do Hub (independente de qualquer jogo)
-│   ├── assets/                # Ícone e recursos visuais exclusivos da casca do Hub
+│   ├── assets/                # Ícone do app e biblioteca compartilhada de ícones SVG (core/assets/icons/)
 │   ├── catalog/               # GameCatalog.gd, ícones e arquivos .tres de metadados dos jogos
 │   ├── contracts/             # Contratos, enums e Value Objects de fronteira
 │   ├── services/              # SaveManager, AudioController, SceneRouter, GamePackService
-│   └── ui/                    # AppRoot, MainMenu, GameCard, BaseGameHUD, tema
+│   └── ui/                    # AppRoot, MainMenu, BaseGameHUD, tema e components/ reutilizáveis
 ├── shared/                    # Blocos OPT-IN reutilizáveis entre jogos (ex.: dados, helpers de tabuleiro)
 ├── games/                     # Módulos isolados de cada jogo (1 pasta por jogo)
 │   ├── backgammon/            # Módulo do Gamão
@@ -127,19 +127,50 @@ O `SaveManager` (Autoload `SaveManager`, script `SaveManagerService`) persiste e
 
 ---
 
-## 6. Como Adicionar um Novo Jogo à Estante
+## 6. Padrão de UI, Central de Ajuda e Tour Guiado
 
-1. Crie uma pasta isolada em `res://games/<id_do_jogo>/` (com subpastas `logic/`, `ui/`, `assets/`).
-2. Implemente a lógica pura em `logic/` (`RefCounted`) e a cena raiz em `ui/<NomeGame>.tscn`.
-3. Na cena raiz, herde `GameModule` (ou emita `exit_requested` / `game_finished(result)` e implemente `setup_session(config)`). Opcionalmente instancie `res://core/ui/BaseGameHUD.tscn`.
-4. Crie o arquivo `res://core/catalog/<id_do_jogo>.tres` do tipo `GameMetadata` apontando para a cena e declarando os modos suportados. Mantenha o ícone do catálogo dentro de `res://core/catalog/icons/`.
-5. **Compatibilidade sob demanda (*pack-ready*):** novos jogos não devem declarar `class_name` em seus scripts (use `const X = preload("...")`), pois scripts em pacotes `.pck` montados pelo `GamePackService` via `ProjectSettings.load_resource_pack()` em tempo de execução não entram no cache global de classes do Godot.
-6. Adicione os testes unitários do novo jogo em `res://tests/games/<id_do_jogo>/` e execute `.\tools\check.ps1`.
-7. O novo jogo aparecerá automaticamente no `MainMenu` na próxima execução, sem alterar nenhuma linha de código do `core/`.
+Todos os jogos da Estante seguem um padrão único de acessibilidade e ajuda integrado a `res://core/ui/components/` e `res://core/assets/icons/`:
+
+### Componentes obrigatórios nos novos jogos
+1. **`BaseGameHUD`:** habilitar botão de ajuda (`set_help_button_visible(true)`) e cabeçalho recolhível (`set_header_collapsible(true)`), permitindo ampliar a área do tabuleiro em telas mobile.
+2. **`HelpModal`:** instanciar com o nome de nó `HelpModal` e configurar:
+   - `set_save_manager(manager)` (para persistir a preferência de tutorial por `game_id`).
+   - `configure(game_id, title, sections)` com objetivo, regras principais e controles em seções curtas.
+   - `configure_icon_legend(entries)` com o dicionário de todos os ícones visíveis na UI (`icon`, `label`, `description`).
+   - `set_tour_available(true)` e conexão dos sinais `tutorial_toggled(enabled)` e `tour_requested`.
+   - O switch de modo tutorial usa ícones SVG dedicados (`icon_switch_on.svg` / `icon_switch_off.svg`) sem aparência de botão, mantendo o texto à esquerda como área de clique.
+3. **`GuidedTourOverlay` + `GuidedTourStep`:** instanciar com o nome de nó `GuidedTourOverlay` e configurar os dois modos:
+   - **Modo Spotlight (visão geral da tela):** chamar `configure(game_id, steps)` com ao menos 3 etapas apontando para nós `Control` reais e visíveis da interface.
+   - **Modo Coach (guia ao vivo até o fim da partida):** chamar `set_coach_available(true)` e conectar `coach_requested`, `coach_apply_requested` e `coach_exited(completed)`.
+     - Deve iniciar uma partida a partir do começo real e reaproveitar o motor de dicas, solver ou IA já existente do jogo **sem limite de dicas**.
+     - Durante o modo Coach, o overlay usa `mouse_filter = MOUSE_FILTER_IGNORE` para o jogador interagir diretamente com o tabuleiro, oferecendo também o botão de aplicar a jogada sugerida e alternar a posição da barra (`toggle_coach_position()`).
+     - **Requisito de sandbox:** o controlador deve manter `_coach_active`, salvar um snapshot da partida anterior antes de iniciar (ex.: `_session.to_dict()`), restaurá-lo em `_on_coach_exited`, e **nunca** persistir partida, limpar save, atualizar recordes ou emitir `game_finished` enquanto `_coach_active == true`. A conclusão do guia ao vivo (`is_finished = true` em `update_coach_tip`) grava apenas `tour_completed_<game_id>` via `SaveManager`.
+4. **`TutorialToast`:** usar mensagens temporárias flutuantes para dicas contextuais em vez de painéis fixos que ocupam espaço permanente do tabuleiro.
+5. **`ConfirmModal`:** exigir confirmação antes de reiniciar partidas com progresso em andamento (ou reutilizar overlay equivalente de seleção de variante, como no Buraco).
+
+### Convenções de código e testes
+- **Ícones compartilhados:** reutilizar os SVGs de `res://core/assets/icons/` (como `icon_hint.svg`, `icon_undo.svg`, `icon_restart.svg`, `icon_help.svg`, `icon_confirm.svg`, `icon_erase.svg`, `icon_auto.svg`, `icon_chevron_up.svg`, `icon_chevron_down.svg`, entre outros) antes de criar ícones locais no jogo.
+- **Botões acessíveis:** priorizar botões de ação amplos com ícones vetoriais e `tooltip_text` claro.
+- **Arquivos enxutos (`gdlint`):** quando o controlador principal se aproximar de 1000 linhas, extrair regras de ajuda, legenda de ícones, etapas do tour e formatação para `games/<id>/ui/<Nome>Help.gd` (referências: `BuracoHelp.gd`, `BackgammonHelp.gd`, `PicrossHelp.gd`).
+- **Back request:** `handle_back_request()` deve priorizar fechar `GuidedTourOverlay`, depois overlays próprios/confirmação, depois `HelpModal` e por fim `BaseGameHUD`.
+- **Métodos esperados pelo teste automático:** expor `start_guided_tour() -> bool`, `start_coach_mode() -> void`, `set_animations_enabled(enabled: bool)` e `set_save_manager(manager: SaveManagerService)` (além de `set_skip_saved_prompt_for_test(skip: bool)` quando houver retomada de partida).
 
 ---
 
-## 7. Entrega Sob Demanda e Otimização de Tamanho (Android)
+## 7. Como Adicionar um Novo Jogo à Estante
+
+1. Crie uma pasta isolada em `res://games/<id_do_jogo>/` (com subpastas `logic/`, `ui/`, `assets/`).
+2. Implemente a lógica pura em `logic/` (`RefCounted`) e a cena raiz em `ui/<NomeGame>.tscn`.
+3. Na cena raiz, herde `GameModule` (ou emita `exit_requested` / `game_finished(result)` e implemente `setup_session(config)`). Instancie `BaseGameHUD`, `HelpModal`, `GuidedTourOverlay`, `TutorialToast` e `ConfirmModal` seguindo a seção 6.
+4. Implemente um helper de dica não consumível na camada `logic/` (ou reutilize o solver/IA existente) para alimentar o modo Coach sem limite de dicas e em sandbox isolado.
+5. Crie o arquivo `res://core/catalog/<id_do_jogo>.tres` do tipo `GameMetadata` apontando para a cena e declarando os modos suportados. Mantenha o ícone do catálogo dentro de `res://core/catalog/icons/`.
+6. **Compatibilidade sob demanda (*pack-ready*):** novos jogos não devem declarar `class_name` em seus scripts (use `const X = preload("...")`), pois scripts em pacotes `.pck` montados pelo `GamePackService` via `ProjectSettings.load_resource_pack()` em tempo de execução não entram no cache global de classes do Godot.
+7. Adicione os testes unitários do novo jogo em `res://tests/games/<id_do_jogo>/`, registre a cena em `test_guided_tour_configured_in_all_games` dentro de `res://tests/core/test_help_tutorial_and_hud.gd` e execute `.\tools\check.ps1`.
+8. O novo jogo aparecerá automaticamente no `MainMenu` na próxima execução, sem alterar nenhuma linha de código do `core/`.
+
+---
+
+## 8. Entrega Sob Demanda e Otimização de Tamanho (Android)
 
 - **`GamePackService` (`core/services/GamePackService.gd`):** gerencia pacotes `<id>-v<versão>.pck` em `user://packs/`, validando integridade por SHA-256 contra o `pack_sha256` do catálogo antes de montar com `load_resource_pack()`. O transporte (Play Asset Delivery ou servidor HTTP futuro) fica desacoplado via `install_from_file()`.
 - **Empacotamento isolado:** `.\tools\build_game_pack.ps1 -GameId <id> -Version <v>` gera o `.pck` do jogo e imprime seu SHA-256.

@@ -125,10 +125,18 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar motor lógico puro do **KenKen** (`games/kenken/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com grades `4×4` (`+ −`), `5×5` (`+ − ×`) e `6×6` (`+ − × ÷`), gerador determinístico de quadrados latinos com jaulas contíguas, solver MRV com bitmasks e poda de jaulas garantindo solução única, notas (lápis), limite de 3 erros, dicas explicadas, desfazer e serialização validada.
 - [x] Implementar interface Portrait procedural (`KenKenBoard` via `_draw` com jaulas em bordas grossas e rótulos aritméticos, `KenKenKeypad` dinâmico `1..N` e `KenKenGame` com geração em thread, cronômetro, erros e retomada de partida), registrar `kenken.tres` + `icons/kenken.svg` e validar a suíte completa.
 
----
+### Etapa 17: Buraco (v1.10)
+- [x] Implementar motor lógico puro do **Buraco (Aberto / Fechado)** (`games/buraco/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com dois baralhos, 2 mortos, canastra limpa/suja, justificativa obrigatória do lixo no Fechado, regras de batida e IA offline.
+- [x] Implementar interface Portrait procedural (`BuracoBoard` reaproveitando `shared/cards/` e `BuracoGame` com cabeçalho e rodapé recolhíveis, escolha de Aberto/Fechado em nova partida e autosave).
 
-## Backlog de Jogos de Baralho (`shared/cards/`)
-- [ ] **Buraco (Aberto / Fechado):** regras oficiais de canastra limpa/suja, morto e batida com IA offline em GDScript puro (avaliador heurístico e simulação leve para níveis Fácil, Médio e Difícil) e suporte a partidas contra IA.
+### Etapa 18: Padronização de UI, Acessibilidade, Central de Ajuda e Tour Guiado
+- [x] Promover ícones genéricos para `core/assets/icons/` e padronizar botões de ação amplos com ícones, `ConfirmModal`, `TutorialToast` e cabeçalho recolhível nos 11 jogos.
+- [x] Evoluir `HelpModal` com dicionário de ícones, switch de modo tutorial com ícones SVG ampliados e redesenho do ícone de reinício (`icon_restart.svg`).
+- [x] Criar `GuidedTourOverlay` e `GuidedTourStep` com modo **Spotlight** e modo **Guia ao vivo contínuo (Coach Mode)** em sandbox até o fim da partida, usando dicas/solver/IA reais sem limite em todos os 11 jogos.
+- [x] Extrair helpers `BuracoHelp.gd`, `BackgammonHelp.gd` e `PicrossHelp.gd` para manter todos os controladores dentro do limite de 1000 linhas do `gdlint`.
+- [x] Polir visual do tabuleiro de Gamão (triângulos suavizados e peças em camadas com acabamento do Resta Um).
+- [x] Corrigir o sorteio de fases do Picross ao reiniciar o ciclo em uma nova instância de cena (`PicrossStorage.load_last_drawn_level`).
+- [x] Documentar o padrão obrigatório de Central de Ajuda e Tour Guiado em `docs/ARCHITECTURE.md` para os próximos jogos.
 
 ---
 

@@ -18,7 +18,7 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
 
 ---
 
-## 🎲 Jogos Disponíveis (v1.9.0)
+## 🎲 Jogos Disponíveis (v1.10.0)
 
 ### ♟️ Gamão (Backgammon)
 - **Modos de Partida:**
@@ -121,6 +121,22 @@ O **Estante de Jogos** foi criado para oferecer uma experiência agradável, lim
   - Tabuleiro procedural via `_draw` com moldura em nogueira, divisórias reforçadas por jaula, rótulos aritméticos nítidos e destaque de linha, coluna, jaula e dígitos iguais.
   - **Modo Notas (Lápis)** com limpeza automática nos vizinhos, teclado dinâmico `1..N` com contagem restante, **Dicas explicadas**, limite de **3 erros**, cronômetro, melhor tempo por dificuldade e **salvamento automático**.
 
+### 🎴 Buraco
+- **Modo Jogador vs IA Offline:** 3 níveis de dificuldade (*Fácil*, *Médio* e *Difícil*) com variantes **Aberto** e **Fechado**.
+- **Destaques de Gameplay:**
+  - Dois baralhos (104 cartas), 2 mortos, canastra limpa (+200) e suja (+100), coringa (`2`) e regras oficiais de batida e justificativa do lixo no modo Fechado.
+  - Mesa procedural reaproveitando `shared/cards/`, seleção direta de cartas, ações amplas com ícones (`Baixar`, `Encaixar`, `Descartar`, `Dica`, `Ordenar`, `Desfazer`), rodapé e cabeçalho recolhíveis, overlay de nova partida (Aberto/Fechado) e **salvamento automático**.
+
+---
+
+## 🧭 Central de Ajuda, Acessibilidade e Tour Guiado
+
+Todos os 11 jogos compartilham o mesmo padrão de acessibilidade e aprendizado:
+- **Central de Ajuda (`HelpModal`):** objetivo, regras principais, dicionário visual de ícones e chave de Modo Tutorial com switch SVG ampliado.
+- **Tour em Spotlight (`GuidedTourOverlay`):** apresenta as principais áreas e botões da tela com destaque visual passo a passo.
+- **Guia ao vivo até o fim da partida (Coach Mode):** inicia uma partida real em **sandbox** (sem alterar salvamento, recordes ou ranking) e conduz cada jogada usando as dicas/IA/solver reais sem limite, permitindo tocar no tabuleiro ou acionar a jogada sugerida.
+- **Interface acessível:** botões maiores com ícones vetoriais compartilhados (`core/assets/icons/`), cabeçalho recolhível, dicas temporárias (`TutorialToast`) e confirmação ao reiniciar (`ConfirmModal`).
+
 ---
 
 ## ⚡ Atalhos Rápidos de Desenvolvimento (`run.ps1`)
@@ -146,10 +162,10 @@ O projeto inclui um executor de atalhos simplificado na raiz para facilitar o fl
 
 O código segue padrões rigorosos de Clean Architecture e tipagem estrita no Godot 4:
 
-- **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`).
+- **Camada Central (`core/`):** Hub de navegação, roteador de cenas (`SceneRouter`), gerenciador de persistência isolada (`SaveManagerService`), sintetizador e controle de áudio (`AudioControllerService`), tema, ícones compartilhados (`core/assets/icons/`) e componentes de UI (`MainMenu`, `GameCard`, `AboutModal`, `LocalRankingModal`, `HelpModal`, `GuidedTourOverlay`, `TutorialToast`, `ConfirmModal`).
 - **Camada Compartilhada (`shared/`):** Componentes visuais desacoplados reutilizáveis por múltiplos jogos (`DieView`, `DiceTray`, `PieceAnimator`, `BoardGridDrawer`, `CardTypes`, `CardDrawer`).
-- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`), da Senha Lógica (`games/mastermind/logic/`), do Campo Minado (`games/minesweeper/logic/`), do Paciência (`games/solitaire/logic/`), do FreeCell (`games/freecell/logic/`) e do KenKen (`games/kenken/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado, Paciência, FreeCell e KenKen seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
-- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras de Gamão, Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado, Paciência, FreeCell e KenKen, solver/gerador, IA, persistência de placares, serviço de pacotes e limites arquiteturais.
+- **Camada de Jogos (`games/`):** Módulos isolados. A lógica de regras do Gamão (`games/backgammon/logic/`), do Sudoku (`games/sudoku/logic/`), do 2048 (`games/2048/logic/`), do Picross (`games/picross/logic/`), do Resta Um (`games/peg_solitaire/logic/`), da Senha Lógica (`games/mastermind/logic/`), do Campo Minado (`games/minesweeper/logic/`), do Paciência (`games/solitaire/logic/`), do FreeCell (`games/freecell/logic/`), do KenKen (`games/kenken/logic/`) e do Buraco (`games/buraco/logic/`) é 100% pura em `RefCounted`. Os módulos Sudoku, 2048, Picross, Resta Um, Senha Lógica, Campo Minado, Paciência, FreeCell, KenKen e Buraco seguem o padrão *pack-ready* (sem `class_name` e com ícone no catálogo base), prontos para empacotamento isolado via `GamePackService` e `tools/build_game_pack.ps1`.
+- **Suíte de Testes Automatizados:** Testes unitários e de integração em CLI headless (`tests/`) cobrindo regras dos 11 jogos, solver/gerador, IA, persistência de placares, serviço de pacotes, central de ajuda, tour guiado/sandbox e limites arquiteturais.
 
 Para detalhes completos de design e engenharia, consulte:
 - [Documentação de Arquitetura e Guia para Novos Jogos](docs/ARCHITECTURE.md)
