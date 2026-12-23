@@ -263,6 +263,31 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Buraco abre confirmação.")
 	assert_eq(router.get_active_game_id(), "buraco")
 
+	# Também valida lançamento do Klotski (modo Solo, Lógica) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_klotski: MainMenu = router.get_current_scene() as MainMenu
+	var meta_klotski: GameMetadata = GameCatalog.find_by_id("klotski")
+	assert_not_null(meta_klotski, "Klotski deve constar no catálogo.")
+	menu_klotski.open_launch_modal(meta_klotski)
+	await scene_tree.process_frame
+	assert_eq(
+		router.get_active_game_id(),
+		"klotski",
+		"Klotski (solo sem seletor de dificuldade) deve abrir direto sem modal intermediário.",
+	)
+	var node_klotski: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_klotski)
+	node_klotski.call("set_animations_enabled", false)
+	assert_true(
+		bool(node_klotski.call("is_levels_map_open")),
+		"Klotski deve abrir diretamente no Mapa de Fases.",
+	)
+	node_klotski.call("start_new_game", "easy_01_abertura")
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Klotski abre confirmação.")
+	assert_eq(router.get_active_game_id(), "klotski")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

@@ -133,6 +133,14 @@ func open_launch_modal(metadata: GameMetadata) -> void:
 	)
 	_in_pending_step = not _pending_matches.is_empty()
 
+	if (
+		not _in_pending_step
+		and supported_modes.size() == 1
+		and metadata.supported_difficulties.size() <= 1
+	):
+		_emit_direct_launch(metadata)
+		return
+
 	if not is_node_ready():
 		return
 
@@ -209,7 +217,30 @@ func show_new_game_setup() -> void:
 	if _selected_metadata == null:
 		return
 	_play_ui_click()
+	if (
+		_selected_metadata.get_supported_modes().size() == 1
+		and _selected_metadata.supported_difficulties.size() <= 1
+	):
+		var metadata: GameMetadata = _selected_metadata
+		_close_modal()
+		_emit_direct_launch(metadata)
+		return
 	_show_setup_step()
+
+
+func _emit_direct_launch(metadata: GameMetadata) -> void:
+	var direct_config: GameSessionConfig = (
+		GameSessionConfig
+		. create(metadata.id, _selected_mode, _selected_difficulty)
+		. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+	)
+	if not direct_config.is_valid_for(metadata):
+		push_warning("MainMenu: configuração direta inválida para '%s'." % metadata.id)
+		return
+	_selected_metadata = null
+	_pending_matches.clear()
+	_in_pending_step = false
+	launch_requested.emit(metadata, direct_config)
 
 
 func confirm_resume_match(index: int = 0) -> void:
@@ -446,7 +477,12 @@ func _rebuild_difficulty_buttons(difficulties: Array[CoreTypes.Difficulty]) -> v
 
 
 func _refresh_modal_selection_ui() -> void:
-	_difficulty_section.visible = CoreTypes.mode_uses_difficulty(_selected_mode)
+	var show_difficulty: bool = (
+		CoreTypes.mode_uses_difficulty(_selected_mode)
+		and _selected_metadata != null
+		and _selected_metadata.supported_difficulties.size() > 1
+	)
+	_difficulty_section.visible = show_difficulty
 
 	for mode_key: Variant in _mode_buttons.keys():
 		var btn: Button = _mode_buttons[mode_key] as Button

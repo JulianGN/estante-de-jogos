@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/klotski.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "klotski"
+title = "Klotski"
+description = "Deslize os blocos de madeira para liberar o bloco principal 2×2 pela saída inferior. Escolha qualquer desafio no mapa de fases e busque o Par mínimo."
+category = 2
+moods = Array[int]([3, 4])
+icon = ExtResource("2_icon")
+accent_color = Color(0.76, 0.28, 0.18, 1)
+scene_path = "res://games/klotski/ui/KlotskiGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0])
+enabled = true
+sort_order = 110

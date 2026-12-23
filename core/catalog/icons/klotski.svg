@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="walnutFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A2B18"/>
+      <stop offset="100%" stop-color="#25140A"/>
+    </linearGradient>
+    <linearGradient id="cavityWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2A170B"/>
+      <stop offset="100%" stop-color="#1B0E06"/>
+    </linearGradient>
+    <linearGradient id="goalBlock" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C84B31"/>
+      <stop offset="65%" stop-color="#9A2A1A"/>
+      <stop offset="100%" stop-color="#69180D"/>
+    </linearGradient>
+    <linearGradient id="woodLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E6C79C"/>
+      <stop offset="100%" stop-color="#B88B57"/>
+    </linearGradient>
+    <linearGradient id="woodMid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B9824E"/>
+      <stop offset="100%" stop-color="#835228"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura externa em nogueira com filete em latão -->
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#walnutFrame)" stroke="#D99B52" stroke-width="5"/>
+  <!-- Cavidade interna 4x5 -->
+  <rect x="44" y="28" width="168" height="200" rx="14" fill="url(#cavityWood)" stroke="#6B4223" stroke-width="3"/>
+  <!-- Fenda da saída inferior central -->
+  <rect x="88" y="220" width="80" height="22" rx="4" fill="#1B0E06"/>
+  <rect x="88" y="222" width="80" height="6" rx="2" fill="#F0C35A" opacity="0.9"/>
+
+  <!-- Peças laterais verticais 1x2 -->
+  <rect x="50" y="34" width="35" height="72" rx="6" fill="url(#woodMid)" stroke="#523015" stroke-width="2"/>
+  <rect x="171" y="34" width="35" height="72" rx="6" fill="url(#woodMid)" stroke="#523015" stroke-width="2"/>
+
+  <!-- Bloco principal 2x2 carmesim com borda em latão -->
+  <rect x="90" y="34" width="76" height="72" rx="9" fill="url(#goalBlock)" stroke="#F0C35A" stroke-width="3"/>
+  <rect x="100" y="44" width="56" height="52" rx="5" fill="none" stroke="#FFDFA0" stroke-width="1.8" opacity="0.65"/>
+  <!-- Seta de saída gravada -->
+  <path d="M128 56 L128 80 M116 70 L128 82 L140 70" fill="none" stroke="#FFF2C6" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Bloco horizontal 2x1 -->
+  <rect x="90" y="112" width="76" height="34" rx="6" fill="url(#woodLight)" stroke="#755029" stroke-width="2"/>
+
+  <!-- Peças simples 1x1 -->
+  <rect x="50" y="112" width="35" height="34" rx="6" fill="url(#woodLight)" stroke="#755029" stroke-width="2"/>
+  <rect x="171" y="112" width="35" height="34" rx="6" fill="url(#woodLight)" stroke="#755029" stroke-width="2"/>
+  <rect x="50" y="152" width="35" height="34" rx="6" fill="url(#woodMid)" stroke="#523015" stroke-width="2"/>
+  <rect x="171" y="152" width="35" height="34" rx="6" fill="url(#woodMid)" stroke="#523015" stroke-width="2"/>
+  <rect x="50" y="190" width="35" height="32" rx="6" fill="url(#woodLight)" stroke="#755029" stroke-width="2"/>
+  <rect x="171" y="190" width="35" height="32" rx="6" fill="url(#woodLight)" stroke="#755029" stroke-width="2"/>
+</svg>

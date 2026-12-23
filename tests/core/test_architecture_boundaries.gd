@@ -72,6 +72,7 @@ func test_game_logic_stays_pure_and_pack_ready_modules() -> void:
 		"freecell",
 		"kenken",
 		"buraco",
+		"klotski",
 	]:
 		var logic_dir: String = "res://games/%s/logic" % game_id
 		assert_not_null(
@@ -102,6 +103,7 @@ func test_game_logic_stays_pure_and_pack_ready_modules() -> void:
 		"freecell",
 		"kenken",
 		"buraco",
+		"klotski",
 	]:
 		var pack_files: PackedStringArray = PackedStringArray()
 		_collect_gd_files("res://games/%s" % pack_game_id, pack_files)

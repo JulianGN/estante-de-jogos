@@ -138,9 +138,14 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Corrigir o sorteio de fases do Picross ao reiniciar o ciclo em uma nova instância de cena (`PicrossStorage.load_last_drawn_level`).
 - [x] Documentar o padrão obrigatório de Central de Ajuda e Tour Guiado em `docs/ARCHITECTURE.md` para os próximos jogos.
 
+### Etapa 19: Klotski / Desbloqueio de Blocos (v1.11)
+- [x] Implementar motor lógico puro do **Klotski** (`games/klotski/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com grade clássica `4×5`, peças tipadas (`2×2`, `1×2`, `2×1`, `1×1`), deslize ortogonal múltiplo, 12 fases curadas (4 Fácil, 4 Médio e 4 Difícil, incluindo o *Klotski Clássico*), solver BFS com chave canônica (peças equivalentes + espelhamento horizontal) para validação de `par` e dicas ótimas, desfazer completo e serialização para autosave.
+- [x] Implementar interface Portrait procedural (`KlotskiBoard` via `_draw` em nogueira, latão e marfim com arraste contínuo e *Tap-to-Move*, animações `Tween`, `KlotskiLevelMap` como tela inicial com progresso e selos de conclusão/Par Perfeito, `KlotskiHelp` e `KlotskiGame` com `BaseGameHUD` recolhível, `HelpModal`, `GuidedTourOverlay` com Spotlight e Coach Mode em sandbox isolado, `ConfirmModal` e retomada de partida).
+- [x] Registrar `klotski.tres` (sem seletor de dificuldade no Hub, abrindo direto no Mapa de Fases) + `icons/klotski.svg` no catálogo base e validar suíte completa (`tests/games/klotski/`, fronteiras arquiteturais, tour guiado e smoke test no Hub).
+
 ---
 
 ## Backlog de Futuros Jogos (Lógica & Raciocínio)
-- [ ] **Klotski / Desbloqueio de Blocos:** peças deslizantes em madeira com solver BFS para cálculo do número mínimo de jogadas (*par*) e dicas ótimas.
+- [x] **Klotski / Desbloqueio de Blocos:** concluído na Etapa 19.
 - [ ] **Hashi (Pontes / Hashiwokakero) ou Slitherlink:** lógica topológica em grafos com gerador determinístico, verificação de conectividade/unicidade e dicas explicadas.
 - [ ] **Jogo dos 15 (15-Puzzle):** grades deslizantes `3×3`, `4×4` e `5×5` em madeira/marfim com validação de paridade de inversões e deslize de múltiplos blocos.
