@@ -11,6 +11,7 @@ var _subtitle: String = ""
 var _header_collapsible: bool = false
 var _header_collapsed: bool = false
 var _help_visible: bool = false
+var _exit_bypasses_confirmation: bool = false
 
 @onready var _top_bar: PanelContainer = %TopBar
 @onready var _exit_button: Button = %ExitButton
@@ -31,7 +32,7 @@ var _help_visible: bool = false
 
 
 func _ready() -> void:
-	var e1: Error = _exit_button.pressed.connect(request_exit_confirmation)
+	var e1: Error = _exit_button.pressed.connect(_on_exit_button_pressed)
 	var e2: Error = _continue_button.pressed.connect(hide_overlays)
 	var e3: Error = _confirm_exit_button.pressed.connect(_on_confirm_exit_pressed)
 	var e4: Error = _replay_button.pressed.connect(_on_replay_pressed)
@@ -89,6 +90,10 @@ func toggle_header_collapsed() -> void:
 
 func is_header_collapsed() -> bool:
 	return _header_collapsed
+
+
+func set_exit_bypasses_confirmation(enabled: bool) -> void:
+	_exit_bypasses_confirmation = enabled
 
 
 func request_exit_confirmation() -> void:
@@ -162,6 +167,14 @@ func _refresh_header_controls() -> void:
 	_collapse_button.visible = _header_collapsible
 	_top_bar.visible = not _header_collapsed
 	_expand_button.visible = _header_collapsible and _header_collapsed
+
+
+func _on_exit_button_pressed() -> void:
+	if _exit_bypasses_confirmation:
+		hide_overlays()
+		exit_confirmed.emit()
+		return
+	request_exit_confirmation()
 
 
 func _on_help_pressed() -> void:

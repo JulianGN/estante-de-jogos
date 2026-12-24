@@ -66,7 +66,32 @@ func test_pipes_ui_level_map_complete_modal_and_coach_sandbox() -> void:
 	assert_true(bool(game.call("is_complete_overlay_open")))
 	assert_true(bool(game.call("is_next_level_button_visible")))
 
+	# Garante que o botão Reiniciar usa fundo claro (não PrimaryButton).
+	var restart_btn: Button = game.find_child("RestartButton", true, false) as Button
+	assert_not_null(restart_btn)
+	assert_ne(restart_btn.theme_type_variation, &"PrimaryButton")
+
+	# Testa botão Tentar novamente (Repetir) no modal de conclusão.
+	game.call("_on_complete_retry_pressed")
+	await scene_tree.process_frame
+	assert_false(bool(game.call("is_complete_overlay_open")))
+	assert_eq(str(game.call("get_session").level_id), "easy_01_nascente")
+	assert_eq(int(game.call("get_session").moves_count), 0)
+
+	# Testa botão Sair do topo com o modal de conclusão aberto -> sai direto para a Estante.
+	game.call("_show_level_complete_overlay", 5, 5, true, "easy_02_ramo")
+	var exit_btn: Button = game.find_child("ExitButton", true, false) as Button
+	assert_not_null(exit_btn)
+	var before_exit_count: int = exit_calls[0]
+	exit_btn.pressed.emit()
+	assert_eq(
+		exit_calls[0],
+		before_exit_count + 1,
+		"Sair no topo com modal de conclusão aberto deve ir direto para a Estante.",
+	)
+
 	# Avança para a segunda fase.
+	game.call("_show_level_complete_overlay", 5, 5, true, "easy_02_ramo")
 	game.call("_on_complete_next_pressed")
 	await scene_tree.process_frame
 	assert_eq(str(game.call("get_session").level_id), "easy_02_ramo")

@@ -198,7 +198,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 tooltip_text = "Reiniciar fase"
-theme_type_variation = &"PrimaryButton"
 theme_override_font_sizes/font_size = 26
 icon = ExtResource("12_restart")
 text = "Reiniciar"
@@ -299,7 +298,19 @@ expand_icon = true
 
 [node name="SecondaryActions" type="HBoxContainer" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
+
+[node name="CompleteRetryButton" type="Button" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column/SecondaryActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Tentar novamente"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("12_restart")
+text = "Repetir"
+expand_icon = true
 
 [node name="CompleteLevelsButton" type="Button" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column/SecondaryActions"]
 unique_name_in_owner = true
@@ -307,7 +318,8 @@ custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_override_font_sizes/font_size = 32
+tooltip_text = "Voltar ao mapa de fases"
+theme_override_font_sizes/font_size = 28
 icon = ExtResource("9_levels")
 text = "Fases"
 expand_icon = true
@@ -318,7 +330,8 @@ custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_override_font_sizes/font_size = 32
+tooltip_text = "Voltar à Estante"
+theme_override_font_sizes/font_size = 28
 icon = ExtResource("16_home")
 text = "Estante"
 expand_icon = true

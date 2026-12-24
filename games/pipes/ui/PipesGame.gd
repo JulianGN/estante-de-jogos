@@ -57,6 +57,7 @@ var _next_level_id_on_complete: String = ""
 @onready var _complete_title_label: Label = %CompleteTitleLabel
 @onready var _complete_stats_label: Label = %CompleteStatsLabel
 @onready var _complete_next_btn: Button = %CompleteNextButton
+@onready var _complete_retry_btn: Button = %CompleteRetryButton
 @onready var _complete_levels_btn: Button = %CompleteLevelsButton
 @onready var _complete_shelf_btn: Button = %CompleteShelfButton
 @onready var _match_timer: Timer = %MatchTimer
@@ -119,8 +120,13 @@ func handle_back_request() -> bool:
 		handled = true
 	elif _confirm_modal != null and _confirm_modal.handle_back_request():
 		handled = true
+	elif _hud != null and _hud.is_overlay_open():
+		handled = _hud.handle_back_request()
 	elif _complete_overlay != null and _complete_overlay.visible:
-		_on_complete_levels_pressed()
+		_complete_overlay.visible = false
+		if _hud != null:
+			_hud.set_exit_bypasses_confirmation(false)
+		exit_requested.emit()
 		handled = true
 	elif _levels_overlay != null and _levels_overlay.visible:
 		if _map_opened_from_match:
@@ -175,6 +181,7 @@ func start_new_game(level_id: String = "") -> void:
 	if _complete_overlay != null:
 		_complete_overlay.visible = false
 	if _hud != null:
+		_hud.set_exit_bypasses_confirmation(false)
 		_hud.hide_overlays()
 	if _board != null:
 		_board.clear_hint()
@@ -280,6 +287,7 @@ func start_coach_mode() -> void:
 	if _complete_overlay != null:
 		_complete_overlay.visible = false
 	if _hud != null:
+		_hud.set_exit_bypasses_confirmation(false)
 		_hud.hide_overlays()
 	if _match_timer != null:
 		_match_timer.stop()
@@ -312,6 +320,7 @@ func _connect_signals() -> void:
 		_levels_map.level_selected.connect(start_new_game),
 		_levels_map.back_requested.connect(_on_levels_map_back_requested),
 		_complete_next_btn.pressed.connect(_on_complete_next_pressed),
+		_complete_retry_btn.pressed.connect(_on_complete_retry_pressed),
 		_complete_levels_btn.pressed.connect(_on_complete_levels_pressed),
 		_complete_shelf_btn.pressed.connect(_on_exit_confirmed),
 		_match_timer.timeout.connect(_on_match_timer_timeout),
@@ -505,6 +514,8 @@ func _show_level_complete_overlay(
 	_complete_stats_label.text = "%d giros · Par %d" % [moves, par_moves]
 	_complete_next_btn.visible = not next_id.is_empty()
 	_complete_overlay.visible = true
+	if _hud != null:
+		_hud.set_exit_bypasses_confirmation(true)
 
 
 func _on_complete_next_pressed() -> void:
@@ -514,9 +525,19 @@ func _on_complete_next_pressed() -> void:
 	start_new_game(_next_level_id_on_complete)
 
 
+func _on_complete_retry_pressed() -> void:
+	if _complete_overlay != null:
+		_complete_overlay.visible = false
+	if _hud != null:
+		_hud.set_exit_bypasses_confirmation(false)
+	_restart_current_level()
+
+
 func _on_complete_levels_pressed() -> void:
 	if _complete_overlay != null:
 		_complete_overlay.visible = false
+	if _hud != null:
+		_hud.set_exit_bypasses_confirmation(false)
 	open_levels_overlay(true)
 
 
