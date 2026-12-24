@@ -227,6 +227,7 @@ func test_guided_tour_configured_in_all_games() -> void:
 		"res://games/minesweeper/ui/MinesweeperGame.tscn",
 		"res://games/peg_solitaire/ui/PegSolitaireGame.tscn",
 		"res://games/picross/ui/PicrossGame.tscn",
+		"res://games/pipes/ui/PipesGame.tscn",
 		"res://games/solitaire/ui/SolitaireGame.tscn",
 		"res://games/sudoku/ui/SudokuGame.tscn",
 	]

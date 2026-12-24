@@ -36,7 +36,7 @@ func test_load_all_and_find_by_id_returns_backgammon() -> void:
 
 func test_catalog_taxonomy_and_filters() -> void:
 	var entries: Array[GameMetadata] = GameCatalog.load_all()
-	assert_eq(entries.size(), 12, "Catálogo deve conter os 12 jogos atuais.")
+	assert_eq(entries.size(), 13, "Catálogo deve conter os 13 jogos atuais.")
 
 	var peg: GameMetadata = GameCatalog.find_by_id("peg_solitaire")
 	assert_not_null(peg)
@@ -59,7 +59,7 @@ func test_catalog_taxonomy_and_filters() -> void:
 	assert_true(buraco.has_mood(CoreTypes.GameMood.STRATEGIC))
 
 	for logic_id: String in [
-		"sudoku", "2048", "picross", "mastermind", "minesweeper", "kenken", "klotski"
+		"sudoku", "2048", "picross", "mastermind", "minesweeper", "kenken", "klotski", "pipes"
 	]:
 		var meta: GameMetadata = GameCatalog.find_by_id(logic_id)
 		assert_not_null(meta)

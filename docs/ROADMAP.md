@@ -143,9 +143,16 @@ Projeto mobile Android em **Godot 4.7.2 (GDScript)** concebido como um hub modul
 - [x] Implementar interface Portrait procedural (`KlotskiBoard` via `_draw` em nogueira, latão e marfim com arraste contínuo e *Tap-to-Move*, animações `Tween`, `KlotskiLevelMap` como tela inicial com progresso e selos de conclusão/Par Perfeito, `KlotskiHelp` e `KlotskiGame` com `BaseGameHUD` recolhível, `HelpModal`, `GuidedTourOverlay` com Spotlight e Coach Mode em sandbox isolado, `ConfirmModal` e retomada de partida).
 - [x] Registrar `klotski.tres` (sem seletor de dificuldade no Hub, abrindo direto no Mapa de Fases) + `icons/klotski.svg` no catálogo base e validar suíte completa (`tests/games/klotski/`, fronteiras arquiteturais, tour guiado e smoke test no Hub).
 
+### Etapa 20: Aqueduto / Conexão de Canos (v1.12)
+- [x] Implementar motor lógico puro do **Aqueduto** (`games/pipes/logic/`) em `RefCounted` *pack-ready* (sem `class_name`), com máscaras de bits das 4 direções, rotação 90°, propagação de água e detecção de vazamentos via BFS, 12 fases determinísticas por árvore geradora (`4×4`, `5×5` e `6×6`) com `par` exato, dicas priorizadas pela frente molhada, desfazer completo e serialização para autosave.
+- [x] Implementar interface Portrait procedural (`PipesBoard` via `_draw` em nogueira, cobre/latão e água azul com animação `Tween` de rotação, `PipesLevelMap` padronizado com `GameCard`, `PipesHelp` e `PipesGame` abrindo direto no Mapa de Fases com `BaseGameHUD` recolhível, `HelpModal`, `GuidedTourOverlay` com Spotlight e Coach Mode em sandbox isolado, `ConfirmModal` e modal próprio de conclusão com botões visuais).
+- [x] Registrar `pipes.tres` + `icons/pipes.svg` no catálogo base e validar suíte completa (`tests/games/pipes/`, fronteiras arquiteturais, tour guiado e smoke test no Hub).
+
 ---
 
 ## Backlog de Futuros Jogos (Lógica & Raciocínio)
 - [x] **Klotski / Desbloqueio de Blocos:** concluído na Etapa 19.
+- [x] **Aqueduto / Conexão de Canos (Modo Mapa de Fases):** concluído na Etapa 20 (Modo Clássico com fila e fluxo com tempo disponível como evolução futura).
+- [ ] **Encaixe de Blocos (estilo Tetris / Block Puzzle):** nome e identidade visual próprios em madeira/marfim, evitando conflito de marca, com foco em ergonomia touch Portrait.
 - [ ] **Hashi (Pontes / Hashiwokakero) ou Slitherlink:** lógica topológica em grafos com gerador determinístico, verificação de conectividade/unicidade e dicas explicadas.
 - [ ] **Jogo dos 15 (15-Puzzle):** grades deslizantes `3×3`, `4×4` e `5×5` em madeira/marfim com validação de paridade de inversões e deslize de múltiplos blocos.

@@ -288,6 +288,31 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Klotski abre confirmação.")
 	assert_eq(router.get_active_game_id(), "klotski")
 
+	# Também valida lançamento do Aqueduto (solo direto no Mapa de Fases) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_pipes: MainMenu = router.get_current_scene() as MainMenu
+	var meta_pipes: GameMetadata = GameCatalog.find_by_id("pipes")
+	assert_not_null(meta_pipes, "Aqueduto deve constar no catálogo.")
+	menu_pipes.open_launch_modal(meta_pipes)
+	await scene_tree.process_frame
+	assert_eq(
+		router.get_active_game_id(),
+		"pipes",
+		"Aqueduto deve abrir direto sem modal intermediário.",
+	)
+	var node_pipes: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_pipes)
+	node_pipes.call("set_animations_enabled", false)
+	assert_true(
+		bool(node_pipes.call("is_levels_map_open")),
+		"Aqueduto deve abrir diretamente no Mapa de Fases.",
+	)
+	node_pipes.call("start_new_game", "easy_01_nascente")
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Aqueduto abre confirmação.")
+	assert_eq(router.get_active_game_id(), "pipes")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

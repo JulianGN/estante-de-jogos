@@ -1,0 +1,101 @@
+extends TestCase
+
+const GAME_SCENE: PackedScene = preload("res://games/pipes/ui/PipesGame.tscn")
+const TEST_SAVE_PATH: String = "user://test_pipes_ui_save.json"
+
+
+func test_pipes_ui_level_map_complete_modal_and_coach_sandbox() -> void:
+	_cleanup()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = GAME_SCENE.instantiate() as GameModule
+	assert_not_null(game)
+	game.call("set_animations_enabled", false)
+	game.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		(
+			GameSessionConfig
+			. create("pipes", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	await scene_tree.process_frame
+
+	# Abre direto no Mapa de Fases na entrada de novo jogo.
+	assert_true(bool(game.call("is_levels_map_open")), "Aqueduto deve abrir no Mapa de Fases.")
+	var exit_calls: Array[int] = [0]
+	game.exit_requested.connect(func() -> void: exit_calls[0] += 1)
+	assert_true(game.handle_back_request())
+	assert_eq(exit_calls[0], 1, "Voltar no mapa inicial deve sair para a Estante.")
+
+	var finished: Array[GameResult] = []
+	game.game_finished.connect(func(res: GameResult) -> void: finished.append(res))
+
+	# Testa Coach Mode em sandbox: resolve a fase inteira sem salvar nem emitir resultado.
+	var tour: GuidedTourOverlay = (
+		game.find_child("GuidedTourOverlay", true, false) as GuidedTourOverlay
+	)
+	assert_not_null(tour)
+	game.call("start_coach_mode")
+	assert_true(tour.is_coach_active())
+	var guard: int = 0
+	while not bool(game.call("get_session").call("is_won")) and guard < 80:
+		tour.coach_apply_requested.emit()
+		guard += 1
+	assert_true(bool(game.call("get_session").call("is_won")))
+	assert_true(finished.is_empty(), "Coach Mode não deve emitir game_finished.")
+	assert_true(tour.is_tour_completed())
+	tour.exit_coach()
+	assert_false(tour.is_coach_active())
+	assert_false(bool(game.call("get_session").call("is_won")))
+
+	# Resolve de verdade a primeira fase e verifica o modal de conclusão.
+	game.call("start_new_game", "easy_01_nascente")
+	assert_false(bool(game.call("is_levels_map_open")))
+	guard = 0
+	while not bool(game.call("get_session").call("is_won")) and guard < 80:
+		var h: Dictionary = game.call("get_session").call("compute_hint", false)
+		game.call("_on_board_cell_tapped", int(h["cell_idx"]))
+		guard += 1
+	await scene_tree.process_frame
+	assert_eq(finished.size(), 1)
+	assert_eq(finished[0].outcome, CoreTypes.MatchOutcome.WIN)
+	assert_true(bool(game.call("is_complete_overlay_open")))
+	assert_true(bool(game.call("is_next_level_button_visible")))
+
+	# Avança para a segunda fase.
+	game.call("_on_complete_next_pressed")
+	await scene_tree.process_frame
+	assert_eq(str(game.call("get_session").level_id), "easy_02_ramo")
+
+	# Na última fase, oculta o botão Próxima fase.
+	game.call("_show_level_complete_overlay", 20, 20, true, "")
+	assert_false(bool(game.call("is_next_level_button_visible")))
+	game.call("_on_complete_levels_pressed")
+	assert_true(bool(game.call("is_levels_map_open")))
+
+	var level_map: Control = game.call("get_levels_map") as Control
+	assert_eq(int(level_map.call("get_completed_count")), 1)
+	assert_eq(int(level_map.call("get_perfect_count")), 1)
+	assert_true(bool(level_map.call("is_level_completed", "easy_01_nascente")))
+
+	game.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1080, 1920)
+	await scene_tree.process_frame
+	await scene_tree.process_frame
+	assert_eq(int(level_map.call("get_column_count")), 1)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup()
+
+
+func _cleanup() -> void:
+	if FileAccess.file_exists(TEST_SAVE_PATH):
+		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))
+		assert_eq(err, OK)

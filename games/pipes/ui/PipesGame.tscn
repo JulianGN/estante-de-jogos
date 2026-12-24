@@ -1,0 +1,425 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://games/pipes/ui/PipesGame.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
+[ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://games/pipes/ui/PipesBoard.gd" id="4_board"]
+[ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="5_wood_bg"]
+[ext_resource type="PackedScene" path="res://core/ui/components/HelpModal.tscn" id="6_help"]
+[ext_resource type="PackedScene" path="res://core/ui/components/TutorialToast.tscn" id="7_toast"]
+[ext_resource type="PackedScene" path="res://core/ui/components/ConfirmModal.tscn" id="8_confirm"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_levels.svg" id="9_levels"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_hint.svg" id="10_hint"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_undo.svg" id="11_undo"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_restart.svg" id="12_restart"]
+[ext_resource type="PackedScene" path="res://core/ui/components/GuidedTourOverlay.tscn" id="13_tour"]
+[ext_resource type="Script" path="res://games/pipes/ui/PipesLevelMap.gd" id="14_map"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_play.svg" id="15_play"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_home.svg" id="16_home"]
+
+[node name="PipesGame" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.97, 0.945, 0.9, 1)
+
+[node name="WoodGrainBg" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_wood_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="MainMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 172
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 24
+
+[node name="Layout" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="StatsRow" type="HBoxContainer" parent="MainMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MovesCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/MovesCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="MovesCaption" type="Label" parent="MainMargin/Layout/StatsRow/MovesCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 26
+text = "GIROS"
+horizontal_alignment = 1
+
+[node name="MovesValueLabel" type="Label" parent="MainMargin/Layout/StatsRow/MovesCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="ParCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/ParCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ParCaption" type="Label" parent="MainMargin/Layout/StatsRow/ParCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 26
+text = "PAR"
+horizontal_alignment = 1
+
+[node name="ParValueLabel" type="Label" parent="MainMargin/Layout/StatsRow/ParCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 42
+text = "-"
+horizontal_alignment = 1
+
+[node name="TerminalsCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/TerminalsCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TerminalsCaption" type="Label" parent="MainMargin/Layout/StatsRow/TerminalsCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 26
+text = "SAÍDAS"
+horizontal_alignment = 1
+
+[node name="TerminalsValueLabel" type="Label" parent="MainMargin/Layout/StatsRow/TerminalsCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.45, 0.68, 1)
+theme_override_font_sizes/font_size = 42
+text = "0/0"
+horizontal_alignment = 1
+
+[node name="PipesBoard" type="Control" parent="MainMargin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 620)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("4_board")
+
+[node name="ControlsPanel" type="PanelContainer" parent="MainMargin/Layout"]
+layout_mode = 2
+
+[node name="ActionsRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LevelsButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Escolher fase"
+theme_override_font_sizes/font_size = 26
+icon = ExtResource("9_levels")
+text = "Fases"
+expand_icon = true
+
+[node name="HintButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Destacar próxima peça fora de posição"
+theme_override_font_sizes/font_size = 26
+icon = ExtResource("10_hint")
+text = "Dica"
+expand_icon = true
+
+[node name="UndoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Desfazer último giro"
+theme_override_font_sizes/font_size = 26
+icon = ExtResource("11_undo")
+text = "Desfazer"
+expand_icon = true
+
+[node name="RestartButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Reiniciar fase"
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 26
+icon = ExtResource("12_restart")
+text = "Reiniciar"
+expand_icon = true
+
+[node name="LevelsOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.14, 0.09, 0.05, 0.72)
+
+[node name="CenterBox" type="MarginContainer" parent="LevelsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 80
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 48
+
+[node name="LevelsMap" type="PanelContainer" parent="LevelsOverlay/CenterBox"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("14_map")
+
+[node name="LevelCompleteOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.14, 0.09, 0.05, 0.64)
+
+[node name="CenterBox" type="MarginContainer" parent="LevelCompleteOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_right = 48
+
+[node name="CompleteCard" type="PanelContainer" parent="LevelCompleteOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="LevelCompleteOverlay/CenterBox/CompleteCard"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="CompleteIcon" type="TextureRect" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CompleteTitleLabel" type="Label" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.58, 0.29, 1)
+theme_override_font_sizes/font_size = 48
+text = "Fase Concluída!"
+horizontal_alignment = 1
+
+[node name="CompleteStatsLabel" type="Label" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 32
+text = "0 giros · Par 0"
+horizontal_alignment = 1
+
+[node name="CompleteNextButton" type="Button" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 108)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 34
+icon = ExtResource("15_play")
+text = "Próxima fase"
+expand_icon = true
+
+[node name="SecondaryActions" type="HBoxContainer" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CompleteLevelsButton" type="Button" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column/SecondaryActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 32
+icon = ExtResource("9_levels")
+text = "Fases"
+expand_icon = true
+
+[node name="CompleteShelfButton" type="Button" parent="LevelCompleteOverlay/CenterBox/CompleteCard/Column/SecondaryActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 32
+icon = ExtResource("16_home")
+text = "Estante"
+expand_icon = true
+
+[node name="ResumeOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.14, 0.09, 0.05, 0.58)
+
+[node name="CenterBox" type="MarginContainer" parent="ResumeOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_right = 48
+
+[node name="ResumeCard" type="PanelContainer" parent="ResumeOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ResumeTitle" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 44
+text = "Continuar fase?"
+horizontal_alignment = 1
+
+[node name="ResumeDetailsLabel" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 34
+text = "Continuar?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResumeNewButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nova"
+
+[node name="ResumeContinueButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Continuar"
+
+[node name="ToastAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 286.0
+offset_bottom = 410.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="TutorialToast" parent="ToastAnchor" instance=ExtResource("7_toast")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HelpModal" parent="." instance=ExtResource("6_help")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ConfirmModal" parent="." instance=ExtResource("8_confirm")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="GuidedTourOverlay" parent="." instance=ExtResource("13_tour")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="MatchTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 1.0
