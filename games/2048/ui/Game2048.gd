@@ -534,16 +534,21 @@ func _handle_target_reached() -> void:
 		_refresh_coach_tip()
 		return
 	_play_sfx(AudioControllerService.SfxId.VICTORY)
+	var record_line: String = ""
 	if not _session.win_reported:
 		_session.win_reported = true
 		var result: GameResult = _build_game_result(CoreTypes.MatchOutcome.WIN, "Bloco 2048", true)
 		game_finished.emit(result)
+		record_line = RankingFormatter.format_new_record_line(result)
 	_persist_active_match()
 
-	_victory_details_label.text = (
-		"Pontos: %s • Tempo: %s\nContinuar jogando?"
+	var details_text: String = (
+		"Pontos: %s • Tempo: %s"
 		% [Types.format_score(_session.score), CoreTypes.format_duration(_session.elapsed_seconds)]
 	)
+	if not record_line.is_empty():
+		details_text += "\n%s" % record_line
+	_victory_details_label.text = "%s\nContinuar jogando?" % details_text
 	_victory_overlay.visible = true
 
 

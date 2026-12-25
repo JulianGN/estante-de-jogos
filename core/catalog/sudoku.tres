@@ -19,3 +19,5 @@ supports_solo = true
 supported_difficulties = Array[int]([0, 1, 2])
 enabled = true
 sort_order = 20
+ranking_profile = 1
+supports_draws = false

@@ -312,11 +312,35 @@ func open_restart_confirmation() -> void:
 	if _is_input_blocked():
 		return
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	var will_forfeit: bool = (
+		_session != null and not _session.is_won() and not _coach_active and _session.has_progress()
+	)
+	if will_forfeit:
+		(
+			_confirm_modal
+			. configure(
+				"Reiniciar partida?",
+				"A partida atual será encerrada como desistência no ranking.",
+				"Reiniciar",
+				"Cancelar",
+			)
+		)
+	else:
+		(
+			_confirm_modal
+			. configure(
+				"Novo baralho?",
+				"Deseja distribuir uma nova partida?",
+				"Novo jogo",
+				"Cancelar",
+			)
+		)
 	_confirm_modal.open_modal()
 
 
 func confirm_restart() -> void:
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_emit_forfeit_if_needed(_session, _current_difficulty())
 	_clear_saved_match(_current_difficulty())
 	start_new_game()
 
@@ -571,6 +595,10 @@ func _begin_entry_flow() -> void:
 	var intent: CoreTypes.LaunchIntent = _current_launch_intent()
 
 	if intent == CoreTypes.LaunchIntent.NEW_GAME:
+		var pending: SessionScript = (
+			null if _skip_saved_prompt_for_test else _load_saved_match(diff)
+		)
+		_emit_forfeit_if_needed(pending, diff)
 		_clear_saved_match(diff)
 		start_new_game()
 		return
@@ -669,14 +697,42 @@ func _finish_match() -> void:
 			"Você",
 			1,
 			"%d pts" % _session.score,
-			_session.elapsed_seconds,
+			maxi(1, _session.elapsed_seconds),
 			{"score": _session.score, "moves": _session.moves_count},
 			true,
 			summary,
 		)
+		. with_record_special_win(false)
 	)
 	game_finished.emit(result)
 	_hud.show_result_dialog(result)
+
+
+func _emit_forfeit_if_needed(target_session: SessionScript, diff: CoreTypes.Difficulty) -> void:
+	if (
+		target_session == null
+		or _coach_active
+		or target_session.is_won()
+		or not target_session.has_progress()
+	):
+		return
+	var forfeit_result: GameResult = (
+		GameResult
+		. create(
+			GAME_ID,
+			CoreTypes.GameMode.SOLO,
+			CoreTypes.MatchOutcome.FORFEIT,
+			diff,
+			"",
+			1,
+			"",
+			maxi(0, target_session.elapsed_seconds),
+			{"score": target_session.score, "moves": target_session.moves_count},
+			false,
+		)
+		. with_record_special_win(false)
+	)
+	game_finished.emit(forfeit_result)
 
 
 func _refresh_all_ui() -> void:
@@ -796,6 +852,7 @@ func _on_resume_continue_pressed() -> void:
 
 func _on_resume_new_pressed() -> void:
 	_play_sfx(AudioControllerService.SfxId.UI_CLICK)
+	_emit_forfeit_if_needed(_session, _current_difficulty())
 	_clear_saved_match(_current_difficulty())
 	start_new_game()
 

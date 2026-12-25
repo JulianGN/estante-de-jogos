@@ -14,6 +14,12 @@ var details: Dictionary = {}
 var timed: bool = false
 ## Linhas extras exibidas no diálogo de resultado (ex.: "Erros: 1 • Dicas: 0").
 var summary_lines: PackedStringArray = PackedStringArray()
+## Quando falso, 'score_label' é exibido no resultado sem entrar em 'special_wins'.
+var record_special_win: bool = true
+## Preenchido pelo SaveManager quando uma vitória cronometrada bate o melhor tempo.
+var is_new_best_time: bool = false
+## Melhor tempo anterior (segundos) antes do novo recorde, ou 0 se for o primeiro.
+var previous_best_time_seconds: int = 0
 
 
 static func create(
@@ -44,6 +50,11 @@ static func create(
 	return result
 
 
+func with_record_special_win(enabled: bool) -> GameResult:
+	record_special_win = enabled
+	return self
+
+
 func validate() -> PackedStringArray:
 	var errors: PackedStringArray = PackedStringArray()
 	if game_id.strip_edges().is_empty():
@@ -72,4 +83,7 @@ func to_dict() -> Dictionary:
 		"timed": timed,
 		"summary_lines": Array(summary_lines),
 		"details": details.duplicate(true),
+		"record_special_win": record_special_win,
+		"is_new_best_time": is_new_best_time,
+		"previous_best_time_seconds": previous_best_time_seconds,
 	}

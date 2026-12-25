@@ -105,6 +105,29 @@ func test_base_game_hud_collapsible_header_and_help_button() -> void:
 	assert_true(top_bar.visible)
 	assert_false(expand_btn.visible)
 
+	var record_res: GameResult = (
+		GameResult
+		. create(
+			"sudoku",
+			CoreTypes.GameMode.SOLO,
+			CoreTypes.MatchOutcome.WIN,
+			CoreTypes.Difficulty.EASY,
+			"",
+			1,
+			"",
+			95,
+			{},
+			true,
+		)
+	)
+	record_res.is_new_best_time = true
+	record_res.previous_best_time_seconds = 120
+	hud.show_result_dialog(record_res)
+	var details_lbl: Label = hud.find_child("ResultDetailsLabel", true, false) as Label
+	assert_not_null(details_lbl)
+	assert_contains(details_lbl.text, "Novo recorde de tempo! (anterior: 02:00)")
+	hud.hide_overlays()
+
 	scene_tree.root.remove_child(hud)
 	hud.free()
 	await scene_tree.process_frame

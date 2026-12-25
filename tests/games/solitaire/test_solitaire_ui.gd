@@ -69,6 +69,8 @@ func test_solitaire_ui_hit_test_hint_undo_and_autocomplete_win() -> void:
 	assert_eq(finished_results[0].game_id, "solitaire")
 	assert_eq(finished_results[0].outcome, CoreTypes.MatchOutcome.WIN)
 	assert_true(finished_results[0].timed)
+	assert_false(finished_results[0].record_special_win)
+	assert_true(finished_results[0].duration_seconds >= 1)
 
 	scene_tree.root.remove_child(game)
 	game.free()
@@ -194,6 +196,75 @@ func test_solitaire_ui_help_legend_confirm_restart_and_collapse() -> void:
 	scene_tree.root.remove_child(game)
 	game.free()
 	await scene_tree.process_frame
+
+
+func test_solitaire_ui_forfeit_on_restart_and_new_game_over_saved() -> void:
+	_cleanup_save()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = SOLITAIRE_SCENE.instantiate() as GameModule
+	game.call("set_animations_enabled", false)
+	game.call("set_save_manager", save_manager)
+	var results: Array[GameResult] = []
+	var err: Error = game.game_finished.connect(
+		func(res: GameResult) -> void:
+			results.append(res)
+			save_manager.record_game_result(res)
+	)
+	assert_eq(err, OK)
+	scene_tree.root.add_child(game)
+	game.setup_session(
+		GameSessionConfig.create("solitaire", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+	)
+	await scene_tree.process_frame
+	game.call("start_new_game", 6161)
+	await scene_tree.process_frame
+
+	# Sem jogadas, reiniciar não contabiliza desistência
+	game.call("confirm_restart")
+	assert_eq(results.size(), 0)
+
+	# Com progresso, reiniciar contabiliza desistência
+	assert_true(bool(game.call("trigger_stock_draw")))
+	game.call("confirm_restart")
+	assert_eq(results.size(), 1)
+	assert_eq(results[0].outcome, CoreTypes.MatchOutcome.FORFEIT)
+
+	# Novo progresso salvo + reabertura com NEW_GAME também contabiliza desistência
+	assert_true(bool(game.call("trigger_stock_draw")))
+	scene_tree.root.remove_child(game)
+	game.free()
+	await scene_tree.process_frame
+
+	var second: GameModule = SOLITAIRE_SCENE.instantiate() as GameModule
+	second.call("set_animations_enabled", false)
+	second.call("set_save_manager", save_manager)
+	var err2: Error = second.game_finished.connect(
+		func(res: GameResult) -> void:
+			results.append(res)
+			save_manager.record_game_result(res)
+	)
+	assert_eq(err2, OK)
+	scene_tree.root.add_child(second)
+	second.setup_session(
+		(
+			GameSessionConfig
+			. create("solitaire", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.MEDIUM)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	await scene_tree.process_frame
+	assert_eq(results.size(), 2)
+	assert_eq(results[1].outcome, CoreTypes.MatchOutcome.FORFEIT)
+	assert_eq(int(save_manager.get_game_stats("solitaire")["forfeits"]), 2)
+
+	scene_tree.root.remove_child(second)
+	second.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_save()
 
 
 func _cleanup_save() -> void:

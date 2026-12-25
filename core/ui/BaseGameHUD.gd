@@ -121,6 +121,9 @@ func show_result_dialog(result: GameResult) -> void:
 			detail_lines.append("Pontuação: %s" % result.score_label)
 	if result.duration_seconds > 0:
 		detail_lines.append("Duração: %s" % CoreTypes.format_duration(result.duration_seconds))
+	var record_line: String = RankingFormatter.format_new_record_line(result)
+	if not record_line.is_empty():
+		detail_lines.append(record_line)
 	for line in result.summary_lines:
 		if not line.strip_edges().is_empty():
 			detail_lines.append(line)

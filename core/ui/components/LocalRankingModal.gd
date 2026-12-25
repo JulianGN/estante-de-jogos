@@ -134,6 +134,7 @@ func _rebuild_entries() -> void:
 	var total_wins: int = 0
 	var total_draws: int = 0
 	var total_losses: int = 0
+	var total_forfeits: int = 0
 
 	for metadata in _catalog:
 		var stats: Dictionary = (
@@ -143,15 +144,30 @@ func _rebuild_entries() -> void:
 		total_wins += int(stats.get("wins", 0))
 		total_draws += int(stats.get("draws", 0))
 		total_losses += int(stats.get("losses", 0))
+		total_forfeits += int(stats.get("forfeits", 0))
 		_entries_list.add_child(_build_entry_card(metadata, stats))
 
 	var overall_rate: int = (
 		int(round(float(total_wins) * 100.0 / float(total_played))) if total_played > 0 else 0
 	)
-	_overall_summary_label.text = (
-		"%d partidas (%d jogos)\n%d Vitórias • %d Empates • %d Derrotas (%d%%)"
-		% [total_played, _catalog.size(), total_wins, total_draws, total_losses, overall_rate]
-	)
+	if total_forfeits > 0:
+		_overall_summary_label.text = (
+			"%d partidas (%d jogos)\n%d Vitórias • %d Empates • %d Derrotas • %d Desistências (%d%%)"
+			% [
+				total_played,
+				_catalog.size(),
+				total_wins,
+				total_draws,
+				total_losses,
+				total_forfeits,
+				overall_rate,
+			]
+		)
+	else:
+		_overall_summary_label.text = (
+			"%d partidas (%d jogos)\n%d Vitórias • %d Empates • %d Derrotas (%d%%)"
+			% [total_played, _catalog.size(), total_wins, total_draws, total_losses, overall_rate]
+		)
 	_reset_all_button.disabled = (total_played == 0)
 
 
@@ -162,6 +178,7 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.add_child(row)
 
 	var stripe: ColorRect = ColorRect.new()
@@ -173,25 +190,23 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 	var col: VBoxContainer = VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 8)
+	col.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(col)
 
 	var top_row: HBoxContainer = HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 12)
+	top_row.mouse_filter = Control.MOUSE_FILTER_PASS
 	col.add_child(top_row)
 
 	var title_lbl: Label = Label.new()
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.text = metadata.title
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_lbl.add_theme_font_size_override("font_size", 38)
 	title_lbl.add_theme_color_override("font_color", Color(0.14, 0.08, 0.04, 1.0))
 	top_row.add_child(title_lbl)
 
 	var played: int = int(stats.get("matches_played", 0))
-	var wins: int = int(stats.get("wins", 0))
-	var draws: int = int(stats.get("draws", 0))
-	var losses: int = int(stats.get("losses", 0))
-	var best_streak: int = int(stats.get("best_streak", 0))
-	var win_rate: int = SaveManagerService.compute_win_rate(stats)
 
 	var reset_btn: Button = Button.new()
 	reset_btn.text = "Zerar"
@@ -204,92 +219,44 @@ func _build_entry_card(metadata: GameMetadata, stats: Dictionary) -> PanelContai
 	top_row.add_child(reset_btn)
 
 	var score_lbl: Label = Label.new()
-	score_lbl.text = "%dV • %dE • %dD" % [wins, draws, losses]
+	score_lbl.text = RankingFormatter.format_ranking_primary(metadata, stats)
+	score_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	score_lbl.add_theme_font_size_override("font_size", 32)
 	score_lbl.add_theme_color_override("font_color", Color(0.14, 0.36, 0.20, 1.0))
 	score_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(score_lbl)
 
-	var meta_lbl: Label = Label.new()
-	meta_lbl.text = ("%d jogos • %d%% • Seq: %d" % [played, win_rate, best_streak])
-	meta_lbl.add_theme_font_size_override("font_size", 30)
-	meta_lbl.add_theme_color_override("font_color", Color(0.35, 0.23, 0.13, 1.0))
-	meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(meta_lbl)
+	var meta_text: String = RankingFormatter.format_ranking_meta(metadata, stats)
+	if not meta_text.is_empty():
+		var meta_lbl: Label = Label.new()
+		meta_lbl.text = meta_text
+		meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meta_lbl.add_theme_font_size_override("font_size", 30)
+		meta_lbl.add_theme_color_override("font_color", Color(0.35, 0.23, 0.13, 1.0))
+		meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(meta_lbl)
 
-	var details_text: String = _format_extra_stats(stats)
+	var time_text: String = RankingFormatter.format_time_block(metadata, stats)
+	if not time_text.is_empty():
+		var time_lbl: Label = Label.new()
+		time_lbl.text = time_text
+		time_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		time_lbl.add_theme_font_size_override("font_size", 30)
+		time_lbl.add_theme_color_override("font_color", Color(0.10, 0.34, 0.42, 1.0))
+		time_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(time_lbl)
+
+	var details_text: String = RankingFormatter.format_extra_details(metadata, stats)
 	if not details_text.is_empty():
 		var extra_lbl: Label = Label.new()
 		extra_lbl.text = details_text
+		extra_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		extra_lbl.add_theme_font_size_override("font_size", 28)
 		extra_lbl.add_theme_color_override("font_color", Color(0.72, 0.31, 0.05, 1.0))
 		extra_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(extra_lbl)
 
 	return card
-
-
-func _format_extra_stats(stats: Dictionary) -> String:
-	var lines: PackedStringArray = PackedStringArray()
-
-	var by_diff: Variant = stats.get("by_difficulty", {})
-	if by_diff is Dictionary and not (by_diff as Dictionary).is_empty():
-		var diff_parts: PackedStringArray = PackedStringArray()
-		var diff_dict: Dictionary = by_diff as Dictionary
-		var diffs: Array[CoreTypes.Difficulty] = CoreTypes.all_difficulties()
-		for diff in diffs:
-			var key: String = CoreTypes.difficulty_to_key(diff)
-			if diff_dict.has(key) and diff_dict[key] is Dictionary:
-				var d_stats: Dictionary = diff_dict[key] as Dictionary
-				(
-					diff_parts
-					. append(
-						(
-							"%s: %dV/%dE/%dD"
-							% [
-								CoreTypes.difficulty_label(diff),
-								int(d_stats.get("wins", 0)),
-								int(d_stats.get("draws", 0)),
-								int(d_stats.get("losses", 0)),
-							]
-						)
-					)
-				)
-		if not diff_parts.is_empty():
-			lines.append("Por dificuldade: %s" % " • ".join(diff_parts))
-
-	var best: Variant = stats.get("best_time_by_difficulty", {})
-	if best is Dictionary and not (best as Dictionary).is_empty():
-		var best_dict: Dictionary = best as Dictionary
-		var best_parts: PackedStringArray = PackedStringArray()
-		for diff in CoreTypes.all_difficulties():
-			var key: String = CoreTypes.difficulty_to_key(diff)
-			if int(best_dict.get(key, 0)) > 0:
-				(
-					best_parts
-					. append(
-						(
-							"%s %s"
-							% [
-								CoreTypes.difficulty_label(diff),
-								CoreTypes.format_duration(int(best_dict[key])),
-							]
-						)
-					)
-				)
-		if not best_parts.is_empty():
-			lines.append("Melhor tempo: %s" % " • ".join(best_parts))
-
-	var special: Variant = stats.get("special_wins", {})
-	if special is Dictionary and not (special as Dictionary).is_empty():
-		var sp_dict: Dictionary = special as Dictionary
-		var sp_parts: PackedStringArray = PackedStringArray()
-		for sp_key: Variant in sp_dict.keys():
-			sp_parts.append("%s: %d" % [str(sp_key), int(sp_dict[sp_key])])
-		if not sp_parts.is_empty():
-			lines.append("Vitórias especiais: %s" % " • ".join(sp_parts))
-
-	return "\n".join(lines)
 
 
 func _clear_children(container: Node) -> void:

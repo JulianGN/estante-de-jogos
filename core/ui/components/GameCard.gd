@@ -93,15 +93,7 @@ func _refresh_ui() -> void:
 		mode_labels.append(CoreTypes.game_mode_label(mode))
 	_modes_label.text = "Modos: %s" % " • ".join(mode_labels)
 
-	var matches_played: int = int(_stats.get("matches_played", 0))
-	var wins: int = int(_stats.get("wins", 0))
-	var draws: int = int(_stats.get("draws", 0))
-	var losses: int = int(_stats.get("losses", 0))
-	if matches_played <= 0:
-		_stats_label.text = "Placar: 0V • 0E • 0D"
-	else:
-		var win_rate: int = SaveManagerService.compute_win_rate(_stats)
-		_stats_label.text = "Placar: %dV • %dE • %dD (%d%%)" % [wins, draws, losses, win_rate]
+	_stats_label.text = RankingFormatter.format_card_stats(_metadata, _stats)
 
 	_play_button.disabled = not _installed
 	_play_button.tooltip_text = "Jogar" if _installed else "Jogo não instalado neste aparelho"

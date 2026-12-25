@@ -513,7 +513,7 @@ func _finish_match() -> void:
 			)
 		)
 		game_finished.emit(result)
-		_show_level_complete_overlay(moves, int(_session.par_moves), perfect, next_id)
+		_show_level_complete_overlay(moves, int(_session.par_moves), perfect, next_id, result)
 
 
 func _show_level_complete_overlay(
@@ -521,6 +521,7 @@ func _show_level_complete_overlay(
 	par_moves: int,
 	perfect: bool,
 	next_id: String,
+	result: GameResult = null,
 ) -> void:
 	_next_level_id_on_complete = next_id
 	_complete_icon.texture = ICON_TROPHY if perfect else ICON_CHECK
@@ -533,7 +534,11 @@ func _show_level_complete_overlay(
 			COLOR_PERFECT_ICON if perfect else COLOR_DONE_ICON,
 		)
 	)
-	_complete_stats_label.text = "%d mov. · Par %d" % [moves, par_moves]
+	var stats_text: String = "%d mov. · Par %d" % [moves, par_moves]
+	var record_line: String = RankingFormatter.format_new_record_line(result)
+	if not record_line.is_empty():
+		stats_text += "\n%s" % record_line
+	_complete_stats_label.text = stats_text
 	_complete_next_btn.visible = not next_id.is_empty()
 	_complete_overlay.visible = true
 	if _hud != null:

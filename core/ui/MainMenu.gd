@@ -436,14 +436,7 @@ func _update_modal_stats(game_id: String) -> void:
 		_modal_stats_label.text = "Estatísticas locais indisponíveis"
 		return
 	var stats: Dictionary = manager.get_game_stats(game_id)
-	var played: int = int(stats.get("matches_played", 0))
-	var wins: int = int(stats.get("wins", 0))
-	var draws: int = int(stats.get("draws", 0))
-	var losses: int = int(stats.get("losses", 0))
-	var win_rate: int = SaveManagerService.compute_win_rate(stats)
-	_modal_stats_label.text = (
-		"%d partidas • %dV %dE %dD (%d%%)" % [played, wins, draws, losses, win_rate]
-	)
+	_modal_stats_label.text = RankingFormatter.format_card_stats(_selected_metadata, stats)
 
 
 func _rebuild_mode_buttons(modes: Array[CoreTypes.GameMode]) -> void:

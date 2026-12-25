@@ -68,9 +68,6 @@ func launch_game(metadata: GameMetadata, config: GameSessionConfig) -> Error:
 	if save_manager != null and game_instance.has_method("set_save_manager"):
 		game_instance.call("set_save_manager", save_manager)
 
-	if game_instance.has_method("setup_session"):
-		game_instance.call("setup_session", config)
-
 	if game_instance.has_signal("exit_requested"):
 		var exit_err: Error = game_instance.connect(
 			"exit_requested", _on_active_game_exit_requested
@@ -82,6 +79,9 @@ func launch_game(metadata: GameMetadata, config: GameSessionConfig) -> Error:
 		var fin_err: Error = game_instance.connect("game_finished", _on_active_game_finished)
 		if fin_err != OK:
 			push_warning("SceneRouter: falha ao conectar 'game_finished' (%d)." % fin_err)
+
+	if game_instance.has_method("setup_session"):
+		game_instance.call("setup_session", config)
 
 	game_launched.emit(metadata, config)
 	return OK

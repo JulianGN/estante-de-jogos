@@ -85,6 +85,48 @@ func test_taxonomy_validation_and_filter_matching() -> void:
 	assert_false(duplicate_moods.is_valid(), "Jogo com climas duplicados deve falhar.")
 
 
+func test_ranking_profile_validation_and_helpers() -> void:
+	var comp: GameMetadata = _build_valid_metadata()
+	assert_eq(comp.ranking_profile, CoreTypes.RankingProfile.COMPETITIVE)
+	assert_false(comp.uses_time_ranking())
+	assert_true(comp.tracks_losses())
+	assert_false(comp.tracks_forfeits())
+	assert_true(comp.tracks_win_rate())
+	assert_true(comp.uses_multi_difficulty_ranking())
+
+	var comp_draws: GameMetadata = _build_valid_metadata()
+	comp_draws.supports_draws = true
+	assert_true(comp_draws.is_valid(), "Jogo competitivo pode habilitar empates.")
+
+	var challenge: GameMetadata = _build_valid_metadata()
+	challenge.ranking_profile = CoreTypes.RankingProfile.TIMED_CHALLENGE
+	challenge.supports_draws = true
+	assert_false(challenge.is_valid(), "Apenas jogos competitivos podem habilitar empates.")
+	challenge.supports_draws = false
+	assert_true(challenge.is_valid())
+	assert_true(challenge.uses_time_ranking())
+	assert_true(challenge.tracks_losses())
+	assert_false(challenge.tracks_forfeits())
+
+	var solitaire: GameMetadata = _build_valid_metadata()
+	solitaire.ranking_profile = CoreTypes.RankingProfile.TIMED_SOLITAIRE
+	assert_true(solitaire.is_valid())
+	assert_true(solitaire.uses_time_ranking())
+	assert_false(solitaire.tracks_losses())
+	assert_true(solitaire.tracks_forfeits())
+	assert_true(solitaire.tracks_win_rate())
+
+	var puzzle: GameMetadata = _build_valid_metadata()
+	puzzle.ranking_profile = CoreTypes.RankingProfile.STAGE_PUZZLE
+	puzzle.supported_difficulties = [CoreTypes.Difficulty.EASY]
+	assert_true(puzzle.is_valid())
+	assert_true(puzzle.uses_time_ranking())
+	assert_false(puzzle.tracks_losses())
+	assert_false(puzzle.tracks_forfeits())
+	assert_false(puzzle.tracks_win_rate())
+	assert_false(puzzle.uses_multi_difficulty_ranking())
+
+
 func _build_valid_metadata() -> GameMetadata:
 	var meta: GameMetadata = GameMetadata.new()
 	meta.id = "backgammon"

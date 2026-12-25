@@ -54,7 +54,8 @@ Essas fronteiras são verificadas automaticamente pelo teste `res://tests/core/t
 Centraliza enums fortes e mapeamentos canônicos para eliminar *magic strings*:
 - `GameMode`: `VS_AI`, `LOCAL_TWO_PLAYERS`, `SOLO`
 - `Difficulty`: `EASY`, `MEDIUM`, `HARD`
-- `MatchOutcome`: `WIN`, `LOSS`, `DRAW`, `ABORTED`
+- `MatchOutcome`: `WIN`, `LOSS`, `DRAW`, `ABORTED`, `FORFEIT`
+- `RankingProfile`: `COMPETITIVE`, `TIMED_CHALLENGE`, `TIMED_SOLITAIRE`, `STAGE_PUZZLE`
 - `DeliveryMode`: `BUNDLED`, `ON_DEMAND`
 - `LaunchIntent`: `AUTO`, `RESUME`, `NEW_GAME`
 - `GameCategory`: `BOARD` (Tabuleiro), `CARDS` (Baralho), `LOGIC` (Lógica)
@@ -67,12 +68,14 @@ Contrato declarativo de registro de um jogo na estante (`res://core/catalog/<id>
 - `title`, `description`, `category` (`CoreTypes.GameCategory`), `moods` (`Array[CoreTypes.GameMood]`), `icon` (sempre em `res://core/catalog/`), `accent_color`, `sort_order`, `enabled`.
 - `scene_path`: caminho `res://.../*.tscn` da cena raiz do jogo.
 - `supports_ai`, `supports_local_multiplayer`, `supports_solo`, `supported_difficulties`.
+- `ranking_profile` (`CoreTypes.RankingProfile`), `supports_draws` (apenas permitido em jogos `COMPETITIVE`).
 - `delivery`, `content_version`, `pack_sha256` (metadados para entrega sob demanda de pacotes `.pck`).
-- Possui validação de domínio própria (`validate()` / `is_valid()`).
+- Possui validação de domínio própria (`validate()` / `is_valid()`) e helpers de ranking (`uses_time_ranking()`, `tracks_losses()`, `tracks_forfeits()`, `tracks_win_rate()`, `uses_multi_difficulty_ranking()`).
 
-### `GameSessionConfig` e `GameResult` (`RefCounted`)
+### `GameSessionConfig`, `GameResult` e `RankingFormatter` (`RefCounted`)
 - **`GameSessionConfig`:** Value Object imutável entregue pelo `SceneRouter` ao jogo no início da sessão (`game_id`, `mode`, `difficulty`, `options`), validado contra o `GameMetadata`.
-- **`GameResult`:** Value Object emitido pelo jogo ao encerrar uma partida (`game_id`, `mode`, `difficulty`, `outcome`, `winner_label`, `score_multiplier`, `score_label`, `duration_seconds`, `timed`, `summary_lines`, `details`). Quando `timed = true` em vitórias, o `SaveManager` registra o melhor tempo por dificuldade (`best_time_by_difficulty`).
+- **`GameResult`:** Value Object emitido pelo jogo ao encerrar uma partida (`game_id`, `mode`, `difficulty`, `outcome`, `winner_label`, `score_multiplier`, `score_label`, `duration_seconds`, `timed`, `summary_lines`, `details`, `record_special_win`, `is_new_best_time`, `previous_best_time_seconds`). Quando `timed = true` em vitórias, o `SaveManager` atualiza o melhor tempo e o acumulado para tempo médio (geral e por dificuldade), preenchendo `is_new_best_time` e `previous_best_time_seconds`. Quando `record_special_win = false`, `score_label` aparece apenas no diálogo de resultado sem entrar em `special_wins`.
+- **`RankingFormatter`:** Centraliza a formatação de estatísticas de placar, blocos de tempo (melhor e média), detalhamento por dificuldade e aviso de novo recorde de acordo com o `RankingProfile` de cada jogo.
 
 ### Protocolo Mínimo da Cena de Jogo (`GameModule` opcional)
 Para se conectar ao `SceneRouter`, a cena raiz do jogo precisa apenas aderir ao protocolo abaixo (herdando `GameModule` ou declarando diretamente os mesmos métodos/sinais no seu nó raiz):
@@ -111,10 +114,15 @@ O `SaveManager` (Autoload `SaveManager`, script `SaveManagerService`) persiste e
         "wins": 0,
         "losses": 0,
         "draws": 0,
+        "forfeits": 0,
         "current_streak": 0,
         "best_streak": 0,
+        "timed_wins": 0,
+        "total_win_time_seconds": 0,
+        "best_time_seconds": 0,
         "by_difficulty": {},
-        "special_wins": {}
+        "special_wins": {},
+        "best_time_by_difficulty": {}
       },
       "custom_data": {}
     }

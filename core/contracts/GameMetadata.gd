@@ -22,6 +22,10 @@ const PACK_SHA256_LENGTH: int = 64
 @export var enabled: bool = true
 @export var sort_order: int = 100
 
+@export_group("Ranking")
+@export var ranking_profile: CoreTypes.RankingProfile = CoreTypes.RankingProfile.COMPETITIVE
+@export var supports_draws: bool = false
+
 @export_group("Entrega")
 ## BUNDLED: conteúdo embutido no APK. ON_DEMAND: conteúdo em pacote .pck instalado à parte.
 @export var delivery: CoreTypes.DeliveryMode = CoreTypes.DeliveryMode.BUNDLED
@@ -83,6 +87,12 @@ func validate() -> PackedStringArray:
 	if not icon_path_valid(icon):
 		errors.append("O ícone deve ficar no catálogo do app base (res://core/catalog/).")
 
+	if not CoreTypes.all_ranking_profiles().has(ranking_profile):
+		errors.append("O campo 'ranking_profile' deve conter um perfil válido.")
+
+	if supports_draws and ranking_profile != CoreTypes.RankingProfile.COMPETITIVE:
+		errors.append("Apenas jogos competitivos podem habilitar 'supports_draws'.")
+
 	return errors
 
 
@@ -92,6 +102,29 @@ func is_valid() -> bool:
 
 func uses_difficulty() -> bool:
 	return supports_ai or supports_solo
+
+
+func uses_time_ranking() -> bool:
+	return ranking_profile != CoreTypes.RankingProfile.COMPETITIVE
+
+
+func tracks_losses() -> bool:
+	return (
+		ranking_profile == CoreTypes.RankingProfile.COMPETITIVE
+		or ranking_profile == CoreTypes.RankingProfile.TIMED_CHALLENGE
+	)
+
+
+func tracks_forfeits() -> bool:
+	return ranking_profile == CoreTypes.RankingProfile.TIMED_SOLITAIRE
+
+
+func tracks_win_rate() -> bool:
+	return ranking_profile != CoreTypes.RankingProfile.STAGE_PUZZLE
+
+
+func uses_multi_difficulty_ranking() -> bool:
+	return uses_difficulty() and supported_difficulties.size() > 1
 
 
 func get_supported_modes() -> Array[CoreTypes.GameMode]:

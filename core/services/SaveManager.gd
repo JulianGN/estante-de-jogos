@@ -137,15 +137,30 @@ func record_game_result(result: GameResult) -> bool:
 		return false
 
 	_ensure_loaded()
+	result.is_new_best_time = false
+	result.previous_best_time_seconds = 0
 	var game_entry: Dictionary = _ensure_game_entry(result.game_id)
 	var stats: Dictionary = game_entry["stats"] as Dictionary
 	_apply_outcome_to_stats(stats, result.outcome)
+
+	var is_timed_win: bool = (
+		result.timed
+		and result.outcome == CoreTypes.MatchOutcome.WIN
+		and result.duration_seconds > 0
+	)
+	if is_timed_win:
+		stats["timed_wins"] = int(stats.get("timed_wins", 0)) + 1
+		stats["total_win_time_seconds"] = (
+			int(stats.get("total_win_time_seconds", 0)) + result.duration_seconds
+		)
 
 	if CoreTypes.mode_uses_difficulty(result.mode):
 		var diff_key: String = CoreTypes.difficulty_to_key(result.difficulty)
 		var by_difficulty: Dictionary = stats.get("by_difficulty", {}) as Dictionary
 		var diff_stats: Dictionary = (
-			by_difficulty.get(diff_key, _create_empty_diff_stats()) as Dictionary
+			_normalize_diff_stats(by_difficulty[diff_key] as Dictionary)
+			if by_difficulty.has(diff_key) and by_difficulty[diff_key] is Dictionary
+			else _create_empty_diff_stats()
 		)
 		diff_stats["matches_played"] = int(diff_stats.get("matches_played", 0)) + 1
 		match result.outcome:
@@ -155,22 +170,40 @@ func record_game_result(result: GameResult) -> bool:
 				diff_stats["losses"] = int(diff_stats.get("losses", 0)) + 1
 			CoreTypes.MatchOutcome.DRAW:
 				diff_stats["draws"] = int(diff_stats.get("draws", 0)) + 1
-		by_difficulty[diff_key] = diff_stats
-		stats["by_difficulty"] = by_difficulty
+			CoreTypes.MatchOutcome.FORFEIT:
+				diff_stats["forfeits"] = int(diff_stats.get("forfeits", 0)) + 1
 
-		if (
-			result.timed
-			and result.outcome == CoreTypes.MatchOutcome.WIN
-			and result.duration_seconds > 0
-		):
+		if is_timed_win:
+			diff_stats["timed_wins"] = int(diff_stats.get("timed_wins", 0)) + 1
+			diff_stats["total_win_time_seconds"] = (
+				int(diff_stats.get("total_win_time_seconds", 0)) + result.duration_seconds
+			)
 			var best_times: Dictionary = stats.get("best_time_by_difficulty", {}) as Dictionary
 			var previous: int = int(best_times.get(diff_key, 0))
 			if previous <= 0 or result.duration_seconds < previous:
 				best_times[diff_key] = result.duration_seconds
+				diff_stats["best_time_seconds"] = result.duration_seconds
+				result.is_new_best_time = true
+				result.previous_best_time_seconds = previous
+			else:
+				diff_stats["best_time_seconds"] = previous
 			stats["best_time_by_difficulty"] = best_times
+			var prev_overall: int = int(stats.get("best_time_seconds", 0))
+			if prev_overall <= 0 or result.duration_seconds < prev_overall:
+				stats["best_time_seconds"] = result.duration_seconds
+
+		by_difficulty[diff_key] = diff_stats
+		stats["by_difficulty"] = by_difficulty
+	elif is_timed_win:
+		var prev_overall: int = int(stats.get("best_time_seconds", 0))
+		if prev_overall <= 0 or result.duration_seconds < prev_overall:
+			stats["best_time_seconds"] = result.duration_seconds
+			result.is_new_best_time = true
+			result.previous_best_time_seconds = prev_overall
 
 	if (
 		result.outcome == CoreTypes.MatchOutcome.WIN
+		and result.record_special_win
 		and not result.score_label.strip_edges().is_empty()
 	):
 		var special_wins: Dictionary = stats.get("special_wins", {}) as Dictionary
@@ -313,8 +346,12 @@ func _create_empty_stats() -> Dictionary:
 		"wins": 0,
 		"losses": 0,
 		"draws": 0,
+		"forfeits": 0,
 		"current_streak": 0,
 		"best_streak": 0,
+		"timed_wins": 0,
+		"total_win_time_seconds": 0,
+		"best_time_seconds": 0,
 		"by_difficulty": {},
 		"special_wins": {},
 		"best_time_by_difficulty": {},
@@ -327,7 +364,24 @@ func _create_empty_diff_stats() -> Dictionary:
 		"wins": 0,
 		"losses": 0,
 		"draws": 0,
+		"forfeits": 0,
+		"timed_wins": 0,
+		"total_win_time_seconds": 0,
+		"best_time_seconds": 0,
 	}
+
+
+func _normalize_diff_stats(raw: Dictionary) -> Dictionary:
+	var out: Dictionary = _create_empty_diff_stats()
+	out["matches_played"] = maxi(0, int(raw.get("matches_played", 0)))
+	out["wins"] = maxi(0, int(raw.get("wins", 0)))
+	out["losses"] = maxi(0, int(raw.get("losses", 0)))
+	out["draws"] = maxi(0, int(raw.get("draws", 0)))
+	out["forfeits"] = maxi(0, int(raw.get("forfeits", 0)))
+	out["timed_wins"] = maxi(0, int(raw.get("timed_wins", 0)))
+	out["total_win_time_seconds"] = maxi(0, int(raw.get("total_win_time_seconds", 0)))
+	out["best_time_seconds"] = maxi(0, int(raw.get("best_time_seconds", 0)))
+	return out
 
 
 func _ensure_game_entry(game_id: String) -> Dictionary:
@@ -392,29 +446,51 @@ func _normalize_loaded_data(raw: Dictionary) -> Dictionary:
 
 func _normalize_stats_dict(raw: Dictionary) -> Dictionary:
 	var stats: Dictionary = _create_empty_stats()
-	stats["matches_played"] = int(raw.get("matches_played", 0))
-	stats["wins"] = int(raw.get("wins", 0))
-	stats["losses"] = int(raw.get("losses", 0))
-	stats["draws"] = int(raw.get("draws", 0))
-	stats["current_streak"] = int(raw.get("current_streak", 0))
-	stats["best_streak"] = int(raw.get("best_streak", 0))
+	stats["matches_played"] = maxi(0, int(raw.get("matches_played", 0)))
+	stats["wins"] = maxi(0, int(raw.get("wins", 0)))
+	stats["losses"] = maxi(0, int(raw.get("losses", 0)))
+	stats["draws"] = maxi(0, int(raw.get("draws", 0)))
+	stats["forfeits"] = maxi(0, int(raw.get("forfeits", 0)))
+	stats["current_streak"] = maxi(0, int(raw.get("current_streak", 0)))
+	stats["best_streak"] = maxi(0, int(raw.get("best_streak", 0)))
+	stats["timed_wins"] = maxi(0, int(raw.get("timed_wins", 0)))
+	stats["total_win_time_seconds"] = maxi(0, int(raw.get("total_win_time_seconds", 0)))
+	stats["best_time_seconds"] = maxi(0, int(raw.get("best_time_seconds", 0)))
 
-	var raw_by_diff: Variant = raw.get("by_difficulty", {})
-	if raw_by_diff is Dictionary:
-		stats["by_difficulty"] = (raw_by_diff as Dictionary).duplicate(true)
-
-	var raw_special: Variant = raw.get("special_wins", {})
-	if raw_special is Dictionary:
-		stats["special_wins"] = (raw_special as Dictionary).duplicate(true)
-
+	var best_times: Dictionary = {}
 	var raw_best: Variant = raw.get("best_time_by_difficulty", {})
 	if raw_best is Dictionary:
-		var best_times: Dictionary = {}
 		for key: Variant in (raw_best as Dictionary).keys():
 			var seconds: int = int((raw_best as Dictionary)[key])
 			if seconds > 0:
 				best_times[str(key)] = seconds
-		stats["best_time_by_difficulty"] = best_times
+
+	var normalized_by_diff: Dictionary = {}
+	var raw_by_diff: Variant = raw.get("by_difficulty", {})
+	if raw_by_diff is Dictionary:
+		var raw_diff_dict: Dictionary = raw_by_diff as Dictionary
+		for key: Variant in raw_diff_dict.keys():
+			var diff_key: String = str(key)
+			if not raw_diff_dict[key] is Dictionary:
+				continue
+			var d_norm: Dictionary = _normalize_diff_stats(raw_diff_dict[key] as Dictionary)
+			var map_best: int = int(best_times.get(diff_key, 0))
+			var d_best: int = int(d_norm.get("best_time_seconds", 0))
+			if d_best > 0 and (map_best <= 0 or d_best < map_best):
+				best_times[diff_key] = d_best
+				map_best = d_best
+			elif map_best > 0:
+				d_norm["best_time_seconds"] = map_best
+			normalized_by_diff[diff_key] = d_norm
+	stats["by_difficulty"] = normalized_by_diff
+	stats["best_time_by_difficulty"] = best_times
+
+	if int(stats["best_time_seconds"]) <= 0:
+		stats["best_time_seconds"] = RankingFormatter.get_overall_best_time(stats)
+
+	var raw_special: Variant = raw.get("special_wins", {})
+	if raw_special is Dictionary:
+		stats["special_wins"] = (raw_special as Dictionary).duplicate(true)
 
 	return stats
 
@@ -424,6 +500,35 @@ func get_best_time(game_id: String, difficulty: CoreTypes.Difficulty) -> int:
 	var stats: Dictionary = get_game_stats(game_id)
 	var best_times: Dictionary = stats.get("best_time_by_difficulty", {}) as Dictionary
 	return int(best_times.get(CoreTypes.difficulty_to_key(difficulty), 0))
+
+
+## Retorna o tempo médio (segundos) das vitórias cronometradas na dificuldade, ou 0.
+func get_average_time(game_id: String, difficulty: CoreTypes.Difficulty) -> int:
+	var stats: Dictionary = get_game_stats(game_id)
+	var by_diff: Dictionary = stats.get("by_difficulty", {}) as Dictionary
+	var key: String = CoreTypes.difficulty_to_key(difficulty)
+	if not by_diff.has(key) or not by_diff[key] is Dictionary:
+		return 0
+	var d_stats: Dictionary = by_diff[key] as Dictionary
+	return (
+		RankingFormatter
+		. compute_average_time(
+			int(d_stats.get("total_win_time_seconds", 0)),
+			int(d_stats.get("timed_wins", 0)),
+		)
+	)
+
+
+## Retorna o tempo médio (segundos) geral das vitórias cronometradas do jogo, ou 0.
+func get_overall_average_time(game_id: String) -> int:
+	var stats: Dictionary = get_game_stats(game_id)
+	return (
+		RankingFormatter
+		. compute_average_time(
+			int(stats.get("total_win_time_seconds", 0)),
+			int(stats.get("timed_wins", 0)),
+		)
+	)
 
 
 func _apply_outcome_to_stats(stats: Dictionary, outcome: CoreTypes.MatchOutcome) -> void:
@@ -439,4 +544,7 @@ func _apply_outcome_to_stats(stats: Dictionary, outcome: CoreTypes.MatchOutcome)
 			stats["current_streak"] = 0
 		CoreTypes.MatchOutcome.DRAW:
 			stats["draws"] = int(stats.get("draws", 0)) + 1
+			stats["current_streak"] = 0
+		CoreTypes.MatchOutcome.FORFEIT:
+			stats["forfeits"] = int(stats.get("forfeits", 0)) + 1
 			stats["current_streak"] = 0

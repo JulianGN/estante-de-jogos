@@ -123,6 +123,181 @@ func test_main_menu_local_ranking_shows_wed_and_resets() -> void:
 	_cleanup_test_file()
 
 
+func test_ranking_modal_adapts_cards_per_profile_and_times() -> void:
+	_cleanup_test_file()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	# Buraco (competitivo com empate)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"buraco",
+						CoreTypes.GameMode.VS_AI,
+						CoreTypes.MatchOutcome.DRAW,
+						CoreTypes.Difficulty.MEDIUM,
+					)
+				)
+			)
+		)
+	)
+	# Sudoku (desafio cronometrado: melhor + média)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"sudoku",
+						CoreTypes.GameMode.SOLO,
+						CoreTypes.MatchOutcome.WIN,
+						CoreTypes.Difficulty.EASY,
+						"",
+						1,
+						"",
+						120,
+						{},
+						true,
+					)
+				)
+			)
+		)
+	)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"sudoku",
+						CoreTypes.GameMode.SOLO,
+						CoreTypes.MatchOutcome.WIN,
+						CoreTypes.Difficulty.EASY,
+						"",
+						1,
+						"",
+						180,
+						{},
+						true,
+					)
+				)
+			)
+		)
+	)
+	# FreeCell (solitário cronometrado: concluídas + desistências + tempos)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"freecell",
+						CoreTypes.GameMode.SOLO,
+						CoreTypes.MatchOutcome.WIN,
+						CoreTypes.Difficulty.MEDIUM,
+						"Você",
+						1,
+						"150 pts",
+						90,
+						{},
+						true,
+					)
+				)
+			)
+		)
+	)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"freecell",
+						CoreTypes.GameMode.SOLO,
+						CoreTypes.MatchOutcome.FORFEIT,
+						CoreTypes.Difficulty.MEDIUM,
+						"",
+						1,
+						"",
+						45,
+						{},
+						false,
+					)
+				)
+			)
+		)
+	)
+	# Klotski (puzzle de fases: sem V/E/D)
+	assert_true(
+		(
+			save_manager
+			. record_game_result(
+				(
+					GameResult
+					. create(
+						"klotski",
+						CoreTypes.GameMode.SOLO,
+						CoreTypes.MatchOutcome.WIN,
+						CoreTypes.Difficulty.EASY,
+						"",
+						1,
+						"Par Perfeito",
+						35,
+						{},
+						true,
+					)
+				)
+			)
+		)
+	)
+
+	var menu: MainMenu = MAIN_MENU_SCENE.instantiate() as MainMenu
+	menu.set_save_manager(save_manager)
+	scene_tree.root.add_child(menu)
+	await scene_tree.process_frame
+
+	menu.open_ranking_modal()
+	var modal: LocalRankingModal = menu.get_ranking_modal()
+	assert_contains(modal.get_summary_text(), "1 Desistências")
+
+	var entries_list: Control = modal.find_child("RankingEntriesList", true, false) as Control
+	assert_not_null(entries_list)
+	_assert_no_mouse_filter_stop(entries_list)
+
+	var full_text: String = _collect_labels_text(entries_list)
+	assert_contains(full_text, "0V • 1E • 0D")
+	assert_contains(full_text, "Fácil: melhor 02:00 • média 02:30")
+	assert_contains(full_text, "1 Concluídas • 1 Desistências")
+	assert_contains(full_text, "1 Fase concluída")
+	assert_contains(full_text, "Melhor tempo: 00:35 • Média: 00:35")
+
+	scene_tree.root.remove_child(menu)
+	menu.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup_test_file()
+
+
+func _collect_labels_text(node: Node) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if node is Label:
+		parts.append((node as Label).text)
+	for child in node.get_children():
+		var sub: String = _collect_labels_text(child)
+		if not sub.is_empty():
+			parts.append(sub)
+	return "\n".join(parts)
+
+
 func _assert_no_mouse_filter_stop(node: Control) -> void:
 	assert_true(
 		node.mouse_filter != Control.MOUSE_FILTER_STOP,

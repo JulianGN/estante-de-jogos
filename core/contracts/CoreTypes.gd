@@ -3,7 +3,8 @@ extends RefCounted
 
 enum GameMode { VS_AI, LOCAL_TWO_PLAYERS, SOLO }
 enum Difficulty { EASY, MEDIUM, HARD }
-enum MatchOutcome { WIN, LOSS, DRAW, ABORTED }
+enum MatchOutcome { WIN, LOSS, DRAW, ABORTED, FORFEIT }
+enum RankingProfile { COMPETITIVE, TIMED_CHALLENGE, TIMED_SOLITAIRE, STAGE_PUZZLE }
 enum DeliveryMode { BUNDLED, ON_DEMAND }
 enum LaunchIntent { AUTO, RESUME, NEW_GAME }
 enum GameCategory { BOARD, CARDS, LOGIC }
@@ -95,6 +96,8 @@ static func outcome_to_key(outcome: MatchOutcome) -> String:
 			return "draw"
 		MatchOutcome.ABORTED:
 			return "aborted"
+		MatchOutcome.FORFEIT:
+			return "forfeit"
 	return "aborted"
 
 
@@ -108,6 +111,8 @@ static func outcome_label(outcome: MatchOutcome) -> String:
 			return "Empate"
 		MatchOutcome.ABORTED:
 			return "Partida Encerrada"
+		MatchOutcome.FORFEIT:
+			return "Desistência"
 	return "Partida Encerrada"
 
 
@@ -253,3 +258,26 @@ static func all_moods() -> Array[GameMood]:
 		GameMood.CHALLENGING,
 		GameMood.STRATEGIC,
 	]
+
+
+static func all_ranking_profiles() -> Array[RankingProfile]:
+	return [
+		RankingProfile.COMPETITIVE,
+		RankingProfile.TIMED_CHALLENGE,
+		RankingProfile.TIMED_SOLITAIRE,
+		RankingProfile.STAGE_PUZZLE,
+	]
+
+
+static func ranking_profile_to_key(profile: RankingProfile) -> String:
+	var key: String = "competitive"
+	match profile:
+		RankingProfile.COMPETITIVE:
+			key = "competitive"
+		RankingProfile.TIMED_CHALLENGE:
+			key = "timed_challenge"
+		RankingProfile.TIMED_SOLITAIRE:
+			key = "timed_solitaire"
+		RankingProfile.STAGE_PUZZLE:
+			key = "stage_puzzle"
+	return key

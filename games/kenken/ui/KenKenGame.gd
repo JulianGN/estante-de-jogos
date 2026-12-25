@@ -591,9 +591,16 @@ func _finish_match(outcome: CoreTypes.MatchOutcome) -> void:
 			"Dicas usadas: %d" % _session.hints_used,
 		]
 	)
-	var score_label: String = (
-		"Concluído" if outcome == CoreTypes.MatchOutcome.WIN else "Limite de erros"
+	var is_clean_win: bool = (
+		outcome == CoreTypes.MatchOutcome.WIN
+		and _session.mistakes == 0
+		and _session.hints_used == 0
 	)
+	var score_label: String = "Limite de erros"
+	if is_clean_win:
+		score_label = "Sem Erros"
+	elif outcome == CoreTypes.MatchOutcome.WIN:
+		score_label = "Concluído"
 	var result: GameResult = (
 		GameResult
 		. create(
@@ -604,11 +611,12 @@ func _finish_match(outcome: CoreTypes.MatchOutcome) -> void:
 			"Você" if outcome == CoreTypes.MatchOutcome.WIN else "",
 			1,
 			score_label,
-			_session.elapsed_seconds,
+			maxi(1, _session.elapsed_seconds),
 			{"mistakes": _session.mistakes, "hints_used": _session.hints_used},
 			outcome == CoreTypes.MatchOutcome.WIN,
 			summary,
 		)
+		. with_record_special_win(is_clean_win)
 	)
 	game_finished.emit(result)
 	_hud.show_result_dialog(result)

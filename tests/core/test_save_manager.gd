@@ -237,6 +237,162 @@ func test_pending_matches_discovery_sorting_and_filtering() -> void:
 	_cleanup_test_file()
 
 
+func test_forfeit_timed_metrics_and_legacy_v1_normalization() -> void:
+	_cleanup_test_file()
+	var manager: SaveManagerService = SaveManagerService.new()
+	manager.save_file_path = TEST_SAVE_PATH
+	manager.load_data()
+
+	# 1ª vitória no Fácil: novo recorde sem anterior
+	var win1: GameResult = (
+		GameResult
+		. create(
+			"freecell",
+			CoreTypes.GameMode.SOLO,
+			CoreTypes.MatchOutcome.WIN,
+			CoreTypes.Difficulty.EASY,
+			"Você",
+			1,
+			"150 pts",
+			120,
+			{},
+			true,
+		)
+		. with_record_special_win(false)
+	)
+	assert_true(manager.record_game_result(win1))
+	assert_true(win1.is_new_best_time)
+	assert_eq(win1.previous_best_time_seconds, 0)
+
+	# 2ª vitória mais lenta no Fácil: não é recorde
+	var win2: GameResult = (
+		GameResult
+		. create(
+			"freecell",
+			CoreTypes.GameMode.SOLO,
+			CoreTypes.MatchOutcome.WIN,
+			CoreTypes.Difficulty.EASY,
+			"Você",
+			1,
+			"110 pts",
+			180,
+			{},
+			true,
+		)
+		. with_record_special_win(false)
+	)
+	assert_true(manager.record_game_result(win2))
+	assert_false(win2.is_new_best_time)
+	assert_eq(win2.previous_best_time_seconds, 0)
+
+	# Desistência no Fácil quebra sequência e entra em forfeits / matches_played
+	var forfeit: GameResult = (
+		GameResult
+		. create(
+			"freecell",
+			CoreTypes.GameMode.SOLO,
+			CoreTypes.MatchOutcome.FORFEIT,
+			CoreTypes.Difficulty.EASY,
+			"",
+			1,
+			"",
+			40,
+			{},
+			false,
+		)
+	)
+	assert_true(manager.record_game_result(forfeit))
+
+	# 3ª vitória mais rápida no Fácil: novo recorde com anterior = 120
+	var win3: GameResult = (
+		GameResult
+		. create(
+			"freecell",
+			CoreTypes.GameMode.SOLO,
+			CoreTypes.MatchOutcome.WIN,
+			CoreTypes.Difficulty.EASY,
+			"Você",
+			1,
+			"220 pts",
+			90,
+			{},
+			true,
+		)
+		. with_record_special_win(false)
+	)
+	assert_true(manager.record_game_result(win3))
+	assert_true(win3.is_new_best_time)
+	assert_eq(win3.previous_best_time_seconds, 120)
+
+	var stats: Dictionary = manager.get_game_stats("freecell")
+	assert_eq(int(stats["matches_played"]), 4)
+	assert_eq(int(stats["wins"]), 3)
+	assert_eq(int(stats["forfeits"]), 1)
+	assert_eq(int(stats["current_streak"]), 1)
+	assert_eq(int(stats["best_streak"]), 2)
+	assert_eq(int(stats["timed_wins"]), 3)
+	assert_eq(int(stats["total_win_time_seconds"]), 390)
+	assert_eq(int(stats["best_time_seconds"]), 90)
+	assert_eq(manager.get_best_time("freecell", CoreTypes.Difficulty.EASY), 90)
+	assert_eq(manager.get_average_time("freecell", CoreTypes.Difficulty.EASY), 130)
+	assert_eq(manager.get_overall_average_time("freecell"), 130)
+	assert_eq((stats["special_wins"] as Dictionary).size(), 0)
+	assert_eq(SaveManagerService.compute_win_rate(stats), 75)
+
+	# Verifica normalização de save legado v1 sem campos novos
+	var legacy_json: String = (
+		JSON
+		. stringify(
+			{
+				"schema_version": 1,
+				"settings": {},
+				"games":
+				{
+					"sudoku":
+					{
+						"stats":
+						{
+							"matches_played": 2,
+							"wins": 2,
+							"losses": 0,
+							"draws": 0,
+							"current_streak": 2,
+							"best_streak": 2,
+							"by_difficulty":
+							{
+								"easy": {"matches_played": 1, "wins": 1, "losses": 0, "draws": 0},
+								"hard": {"matches_played": 1, "wins": 1, "losses": 0, "draws": 0},
+							},
+							"best_time_by_difficulty": {"easy": 145, "hard": 420},
+						},
+						"custom_data": {},
+					}
+				},
+			}
+		)
+	)
+	var f: FileAccess = FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	assert_not_null(f)
+	assert_true(f.store_string(legacy_json))
+	f.close()
+
+	var legacy: SaveManagerService = SaveManagerService.new()
+	legacy.save_file_path = TEST_SAVE_PATH
+	legacy.load_data()
+	var s_stats: Dictionary = legacy.get_game_stats("sudoku")
+	assert_eq(int(s_stats["forfeits"]), 0)
+	assert_eq(int(s_stats["timed_wins"]), 0)
+	assert_eq(int(s_stats["total_win_time_seconds"]), 0)
+	assert_eq(int(s_stats["best_time_seconds"]), 145)
+	var s_easy: Dictionary = (s_stats["by_difficulty"] as Dictionary)["easy"] as Dictionary
+	assert_eq(int(s_easy["forfeits"]), 0)
+	assert_eq(int(s_easy["best_time_seconds"]), 145)
+
+	manager.free()
+	legacy.free()
+	_cleanup_test_file()
+
+
 func _cleanup_test_file() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

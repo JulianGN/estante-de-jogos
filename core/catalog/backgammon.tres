@@ -18,3 +18,5 @@ supports_local_multiplayer = true
 supported_difficulties = Array[int]([0, 1, 2])
 enabled = true
 sort_order = 10
+ranking_profile = 0
+supports_draws = false

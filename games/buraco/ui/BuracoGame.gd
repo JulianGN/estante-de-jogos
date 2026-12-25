@@ -768,9 +768,10 @@ func _on_game_finished() -> void:
 			false,
 			lines,
 		)
+		. with_record_special_win(false)
 	)
-	_hud.show_result_dialog(result)
 	game_finished.emit(result)
+	_hud.show_result_dialog(result)
 
 
 func _on_match_timer_timeout() -> void:
