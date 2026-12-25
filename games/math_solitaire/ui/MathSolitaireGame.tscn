@@ -1,0 +1,306 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://games/math_solitaire/ui/MathSolitaireGame.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://core/ui/BaseGameHUD.tscn" id="2_hud"]
+[ext_resource type="Theme" path="res://core/ui/theme/estante_theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://games/math_solitaire/ui/MathSolitaireBoard.gd" id="4_board"]
+[ext_resource type="Texture2D" path="res://core/assets/wood_bg_subtle.svg" id="5_wood_bg"]
+[ext_resource type="PackedScene" path="res://core/ui/components/HelpModal.tscn" id="6_help"]
+[ext_resource type="PackedScene" path="res://core/ui/components/TutorialToast.tscn" id="7_toast"]
+[ext_resource type="PackedScene" path="res://core/ui/components/ConfirmModal.tscn" id="8_confirm"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_undo.svg" id="9_undo"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_hint.svg" id="10_hint"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_auto.svg" id="11_auto"]
+[ext_resource type="Texture2D" path="res://core/assets/icons/icon_restart.svg" id="12_restart"]
+[ext_resource type="PackedScene" path="res://core/ui/components/GuidedTourOverlay.tscn" id="13_tour"]
+
+[node name="MathSolitaireGame" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.97, 0.945, 0.9, 1)
+
+[node name="WoodGrainBg" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_wood_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="MainMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 168
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 20
+
+[node name="Layout" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StatsRow" type="HBoxContainer" parent="MainMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GroupsCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/GroupsCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="GroupsCaption" type="Label" parent="MainMargin/Layout/StatsRow/GroupsCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 24
+text = "GRUPOS"
+horizontal_alignment = 1
+
+[node name="GroupsValueLabel" type="Label" parent="MainMargin/Layout/StatsRow/GroupsCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 36
+text = "0/7"
+horizontal_alignment = 1
+
+[node name="MovesCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/MovesCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="MovesCaptionLabel" type="Label" parent="MainMargin/Layout/StatsRow/MovesCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 24
+text = "JOGADAS"
+horizontal_alignment = 1
+
+[node name="MovesValueLabel" type="Label" parent="MainMargin/Layout/StatsRow/MovesCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 36
+text = "0"
+horizontal_alignment = 1
+
+[node name="CardsCard" type="PanelContainer" parent="MainMargin/Layout/StatsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/Layout/StatsRow/CardsCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="CardsCaption" type="Label" parent="MainMargin/Layout/StatsRow/CardsCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.23, 0.13, 1)
+theme_override_font_sizes/font_size = 24
+text = "CARTAS"
+horizontal_alignment = 1
+
+[node name="CardsValueLabel" type="Label" parent="MainMargin/Layout/StatsRow/CardsCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 36
+text = "35"
+horizontal_alignment = 1
+
+[node name="MathSolitaireBoard" type="Control" parent="MainMargin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 720)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("4_board")
+
+[node name="ControlsPanel" type="PanelContainer" parent="MainMargin/Layout"]
+layout_mode = 2
+
+[node name="ActionsRow" type="HBoxContainer" parent="MainMargin/Layout/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="UndoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Desfazer última jogada"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("9_undo")
+text = "Desfazer"
+expand_icon = true
+
+[node name="HintButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Sugerir próxima jogada"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("10_hint")
+text = "Dica"
+expand_icon = true
+
+[node name="AutoButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Completar bandejas automaticamente"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("11_auto")
+text = "Auto"
+expand_icon = true
+
+[node name="RestartButton" type="Button" parent="MainMargin/Layout/ControlsPanel/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Nova partida"
+theme_override_font_sizes/font_size = 28
+icon = ExtResource("12_restart")
+text = "Novo"
+expand_icon = true
+
+[node name="ResumeOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.14, 0.09, 0.05, 0.58)
+
+[node name="CenterBox" type="MarginContainer" parent="ResumeOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_right = 48
+
+[node name="ResumeCard" type="PanelContainer" parent="ResumeOverlay/CenterBox"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Column" type="VBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ResumeTitle" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.31, 0.05, 1)
+theme_override_font_sizes/font_size = 44
+text = "Continuar partida?"
+horizontal_alignment = 1
+
+[node name="ResumeDetailsLabel" type="Label" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_font_sizes/font_size = 34
+text = "Existe uma partida em andamento."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="ResumeOverlay/CenterBox/ResumeCard/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResumeNewButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nova"
+
+[node name="ResumeContinueButton" type="Button" parent="ResumeOverlay/CenterBox/ResumeCard/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Continuar"
+
+[node name="ToastAnchor" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 276.0
+offset_bottom = 400.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+
+[node name="TutorialToast" parent="ToastAnchor" instance=ExtResource("7_toast")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="BaseGameHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HelpModal" parent="." instance=ExtResource("6_help")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ConfirmModal" parent="." instance=ExtResource("8_confirm")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="GuidedTourOverlay" parent="." instance=ExtResource("13_tour")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="MatchTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 1.0
+
+[node name="AutoCompleteTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.08

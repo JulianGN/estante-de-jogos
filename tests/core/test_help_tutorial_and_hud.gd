@@ -247,6 +247,7 @@ func test_guided_tour_configured_in_all_games() -> void:
 		"res://games/kenken/ui/KenKenGame.tscn",
 		"res://games/klotski/ui/KlotskiGame.tscn",
 		"res://games/mastermind/ui/MastermindGame.tscn",
+		"res://games/math_solitaire/ui/MathSolitaireGame.tscn",
 		"res://games/minesweeper/ui/MinesweeperGame.tscn",
 		"res://games/peg_solitaire/ui/PegSolitaireGame.tscn",
 		"res://games/picross/ui/PicrossGame.tscn",

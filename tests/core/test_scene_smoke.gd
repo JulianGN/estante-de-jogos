@@ -313,6 +313,25 @@ func test_hub_and_backgammon_navigation_smoke() -> void:
 	assert_true(router.handle_back_request(), "Back no Aqueduto abre confirmação.")
 	assert_eq(router.get_active_game_id(), "pipes")
 
+	# Também valida lançamento do Math Solitaire (modo Solo, Baralho) pela estante
+	assert_eq(router.show_main_menu(), OK)
+	await scene_tree.process_frame
+	var menu_math: MainMenu = router.get_current_scene() as MainMenu
+	var meta_math: GameMetadata = GameCatalog.find_by_id("math_solitaire")
+	assert_not_null(meta_math, "Math Solitaire deve constar no catálogo.")
+	menu_math.open_launch_modal(meta_math)
+	menu_math.select_difficulty(CoreTypes.Difficulty.EASY)
+	menu_math.confirm_launch()
+	await scene_tree.process_frame
+	assert_eq(router.get_active_game_id(), "math_solitaire")
+	var node_math: GameModule = router.get_current_scene() as GameModule
+	assert_not_null(node_math)
+	node_math.call("set_animations_enabled", false)
+	node_math.call("start_new_game", 141)
+	await scene_tree.process_frame
+	assert_true(router.handle_back_request(), "Back no Math Solitaire abre confirmação.")
+	assert_eq(router.get_active_game_id(), "math_solitaire")
+
 	scene_tree.root.remove_child(app_root)
 	app_root.free()
 	save_manager.free()

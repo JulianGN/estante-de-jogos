@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GameMetadata" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/contracts/GameMetadata.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://core/catalog/icons/math_solitaire.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "math_solitaire"
+title = "Math Solitaire"
+description = "Paciência com equações em cartas amplas e legíveis. Abra bandejas com cartas = N e agrupe as operações equivalentes; no Difícil, vença dentro do limite de jogadas."
+category = 1
+moods = Array[int]([0, 3])
+icon = ExtResource("2_icon")
+accent_color = Color(0.76, 0.5, 0.14, 1)
+scene_path = "res://games/math_solitaire/ui/MathSolitaireGame.tscn"
+supports_ai = false
+supports_local_multiplayer = false
+supports_solo = true
+supported_difficulties = Array[int]([0, 1, 2])
+enabled = true
+sort_order = 130
+ranking_profile = 1
+supports_draws = false

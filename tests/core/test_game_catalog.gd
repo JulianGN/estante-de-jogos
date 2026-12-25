@@ -36,7 +36,7 @@ func test_load_all_and_find_by_id_returns_backgammon() -> void:
 
 func test_catalog_taxonomy_and_filters() -> void:
 	var entries: Array[GameMetadata] = GameCatalog.load_all()
-	assert_eq(entries.size(), 13, "Catálogo deve conter os 13 jogos atuais.")
+	assert_eq(entries.size(), 14, "Catálogo deve conter os 14 jogos atuais.")
 
 	var peg: GameMetadata = GameCatalog.find_by_id("peg_solitaire")
 	assert_not_null(peg)
@@ -57,6 +57,12 @@ func test_catalog_taxonomy_and_filters() -> void:
 	assert_eq(buraco.category, CoreTypes.GameCategory.CARDS)
 	assert_true(buraco.supports_ai)
 	assert_true(buraco.has_mood(CoreTypes.GameMood.STRATEGIC))
+
+	var math_sol: GameMetadata = GameCatalog.find_by_id("math_solitaire")
+	assert_not_null(math_sol)
+	assert_eq(math_sol.category, CoreTypes.GameCategory.CARDS)
+	assert_true(math_sol.has_mood(CoreTypes.GameMood.RELAXING))
+	assert_true(math_sol.has_mood(CoreTypes.GameMood.CHALLENGING))
 
 	for logic_id: String in [
 		"sudoku", "2048", "picross", "mastermind", "minesweeper", "kenken", "klotski", "pipes"
