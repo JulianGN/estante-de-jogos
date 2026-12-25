@@ -120,6 +120,87 @@ func test_pipes_ui_level_map_complete_modal_and_coach_sandbox() -> void:
 	_cleanup()
 
 
+func test_pipes_touch_and_emulated_mouse_rotates_only_once() -> void:
+	_cleanup()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = GAME_SCENE.instantiate() as GameModule
+	assert_not_null(game)
+	game.call("set_animations_enabled", false)
+	game.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(game)
+	game.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1080, 1920)
+	game.setup_session(
+		(
+			GameSessionConfig
+			. create("pipes", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	game.call("start_new_game", "easy_01_nascente")
+	await scene_tree.process_frame
+	await scene_tree.process_frame
+
+	var board: Control = game.find_child("PipesBoard", true, false) as Control
+	assert_not_null(board)
+	var session: RefCounted = game.call("get_session") as RefCounted
+	assert_not_null(session)
+	var state: RefCounted = session.get("state") as RefCounted
+	assert_not_null(state)
+
+	var hint: Dictionary = session.call("compute_hint", false) as Dictionary
+	assert_true(bool(hint.get("found", false)))
+	var cell_idx: int = int(hint["cell_idx"])
+	var tap_pos: Vector2 = board.call("cell_to_local_center", cell_idx) as Vector2
+	assert_eq(int(board.call("pos_to_cell_idx", tap_pos)), cell_idx)
+
+	var before_rotations: PackedInt32Array = state.get("rotations") as PackedInt32Array
+	var before_rot: int = int(before_rotations[cell_idx])
+	assert_eq(int(session.get("moves_count")), 0)
+
+	# Simula um toque no Android: InputEventScreenTouch + InputEventMouseButton emulado.
+	var touch_evt: InputEventScreenTouch = InputEventScreenTouch.new()
+	touch_evt.pressed = true
+	touch_evt.position = tap_pos
+	var mouse_evt: InputEventMouseButton = InputEventMouseButton.new()
+	mouse_evt.button_index = MOUSE_BUTTON_LEFT
+	mouse_evt.pressed = true
+	mouse_evt.position = tap_pos
+
+	board.call("_gui_input", touch_evt)
+	board.call("_gui_input", mouse_evt)
+
+	var after_rotations: PackedInt32Array = state.get("rotations") as PackedInt32Array
+	var after_rot: int = int(after_rotations[cell_idx])
+	assert_eq(
+		int(session.get("moves_count")),
+		1,
+		"Toque acompanhado de mouse emulado deve contar apenas 1 giro.",
+	)
+	assert_eq(
+		after_rot,
+		posmod(before_rot + 1, 4),
+		"Toque acompanhado de mouse emulado deve girar apenas 90 graus.",
+	)
+
+	# Um segundo toque deve girar novamente exatamente 1 vez (total 2 giros).
+	board.call("_gui_input", touch_evt)
+	board.call("_gui_input", mouse_evt)
+	var second_rotations: PackedInt32Array = state.get("rotations") as PackedInt32Array
+	var second_rot: int = int(second_rotations[cell_idx])
+	assert_eq(int(session.get("moves_count")), 2)
+	assert_eq(second_rot, posmod(before_rot + 2, 4))
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup()
+
+
 func _cleanup() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

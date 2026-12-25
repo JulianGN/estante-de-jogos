@@ -119,6 +119,19 @@ func pos_to_cell_idx(local_pos: Vector2) -> int:
 	return int(_state.idx_of(c, r))
 
 
+func cell_to_local_center(cell_idx: int) -> Vector2:
+	if _state == null or cell_idx < 0:
+		return Vector2(-1.0, -1.0)
+	if _grid_rect.size.x <= 1.0:
+		_update_layout()
+	var c: int = int(_state.col_of(cell_idx))
+	var r: int = int(_state.row_of(cell_idx))
+	return Vector2(
+		_grid_rect.position.x + (float(c) + 0.5) * _cell_size,
+		_grid_rect.position.y + (float(r) + 0.5) * _cell_size,
+	)
+
+
 func _gui_input(event: InputEvent) -> void:
 	if _state == null:
 		return
@@ -128,14 +141,7 @@ func _gui_input(event: InputEvent) -> void:
 			var idx: int = pos_to_cell_idx(mb.position)
 			if idx != -1:
 				cell_tapped.emit(idx)
-			accept_event()
-	elif event is InputEventScreenTouch:
-		var st: InputEventScreenTouch = event as InputEventScreenTouch
-		if st.pressed:
-			var idx: int = pos_to_cell_idx(st.position)
-			if idx != -1:
-				cell_tapped.emit(idx)
-			accept_event()
+				accept_event()
 
 
 func _refresh_flow() -> void:

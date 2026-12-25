@@ -137,6 +137,125 @@ func test_klotski_ui_level_map_completion_and_coach_sandbox() -> void:
 	_cleanup()
 
 
+func test_klotski_drag_release_animates_from_release_offset_and_ignores_duplicate_touch() -> void:
+	_cleanup()
+	var save_manager: SaveManagerService = SaveManagerService.new()
+	save_manager.save_file_path = TEST_SAVE_PATH
+	save_manager.load_data()
+
+	var game: GameModule = GAME_SCENE.instantiate() as GameModule
+	assert_not_null(game)
+	game.call("set_animations_enabled", true)
+	game.call("set_save_manager", save_manager)
+	scene_tree.root.add_child(game)
+	game.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1080, 1920)
+	game.setup_session(
+		(
+			GameSessionConfig
+			. create("klotski", CoreTypes.GameMode.SOLO, CoreTypes.Difficulty.EASY)
+			. with_launch_intent(CoreTypes.LaunchIntent.NEW_GAME)
+		)
+	)
+	game.call("start_new_game", "easy_01_abertura")
+	await scene_tree.process_frame
+	await scene_tree.process_frame
+
+	var board: Control = game.find_child("KlotskiBoard", true, false) as Control
+	assert_not_null(board)
+	var session: RefCounted = game.call("get_session") as RefCounted
+	assert_not_null(session)
+	var state: RefCounted = session.get("state") as RefCounted
+	assert_not_null(state)
+
+	var piece_id: int = int(state.call("get_piece_id_at", 0, 2))
+	assert_true(piece_id >= 0, "Deve haver uma peça simples em (0, 2).")
+	var c02: Vector2 = board.call("cell_center", 0, 2) as Vector2
+	var c03: Vector2 = board.call("cell_center", 0, 3) as Vector2
+	var cell_size: float = c03.y - c02.y
+
+	# Cenário 1: arraste parcial de 70% de (0, 2) para (0, 3).
+	_send_mouse_drag(board, c02, c02 + Vector2(0.0, cell_size * 0.7))
+	assert_eq(int(session.get("moves_count")), 1)
+	assert_eq(int(board.get("_anim_piece_id")), piece_id)
+	var partial_offset: Vector2 = board.get("_anim_offset_cells") as Vector2
+	assert_true(
+		absf(partial_offset.y - (-0.3)) < 0.05,
+		"Arraste parcial deve animar apenas o restante (-0.3), obtido: %s" % partial_offset,
+	)
+
+	# Cenário 2: arraste completo de 100% de volta para (0, 2) sem tween residual.
+	_send_mouse_drag(board, c03, c02)
+	assert_eq(int(session.get("moves_count")), 2)
+	assert_eq(int(board.get("_anim_piece_id")), -1)
+	var full_offset: Vector2 = board.get("_anim_offset_cells") as Vector2
+	assert_true(full_offset.length() < 0.001, "Arraste completo não deve criar pulo/tween.")
+
+	# Cenário 3: arraste curto (20%) cancelado volta suavemente a partir de 0.2.
+	_send_mouse_drag(board, c02, c02 + Vector2(0.0, cell_size * 0.2))
+	assert_eq(int(session.get("moves_count")), 2)
+	assert_eq(int(board.get("_anim_piece_id")), piece_id)
+	var cancel_offset: Vector2 = board.get("_anim_offset_cells") as Vector2
+	assert_true(
+		absf(cancel_offset.y - 0.2) < 0.05,
+		"Arraste cancelado deve retornar suavemente de 0.2, obtido: %s" % cancel_offset,
+	)
+
+	# Cenário 4: Tap-to-Move com eventos duplicados Android (ScreenTouch + MouseButton).
+	_send_touch_and_mouse_tap(board, c02)
+	assert_eq(int(board.call("get_selected_piece_id")), piece_id)
+	_send_touch_and_mouse_tap(board, c03)
+	assert_eq(int(session.get("moves_count")), 3)
+	assert_eq(
+		int(board.call("get_selected_piece_id")),
+		-1,
+		"Toque duplicado não deve re-selecionar a peça após Tap-to-Move.",
+	)
+
+	scene_tree.root.remove_child(game)
+	game.free()
+	save_manager.free()
+	await scene_tree.process_frame
+	_cleanup()
+
+
+func _send_mouse_drag(board: Control, from_pos: Vector2, to_pos: Vector2) -> void:
+	var down_evt: InputEventMouseButton = InputEventMouseButton.new()
+	down_evt.button_index = MOUSE_BUTTON_LEFT
+	down_evt.pressed = true
+	down_evt.position = from_pos
+	var move_evt: InputEventMouseMotion = InputEventMouseMotion.new()
+	move_evt.position = to_pos
+	var up_evt: InputEventMouseButton = InputEventMouseButton.new()
+	up_evt.button_index = MOUSE_BUTTON_LEFT
+	up_evt.pressed = false
+	up_evt.position = to_pos
+	board.call("_gui_input", down_evt)
+	board.call("_gui_input", move_evt)
+	board.call("_gui_input", up_evt)
+
+
+func _send_touch_and_mouse_tap(board: Control, pos: Vector2) -> void:
+	var touch_down: InputEventScreenTouch = InputEventScreenTouch.new()
+	touch_down.pressed = true
+	touch_down.position = pos
+	var mouse_down: InputEventMouseButton = InputEventMouseButton.new()
+	mouse_down.button_index = MOUSE_BUTTON_LEFT
+	mouse_down.pressed = true
+	mouse_down.position = pos
+	var touch_up: InputEventScreenTouch = InputEventScreenTouch.new()
+	touch_up.pressed = false
+	touch_up.position = pos
+	var mouse_up: InputEventMouseButton = InputEventMouseButton.new()
+	mouse_up.button_index = MOUSE_BUTTON_LEFT
+	mouse_up.pressed = false
+	mouse_up.position = pos
+	board.call("_gui_input", touch_down)
+	board.call("_gui_input", mouse_down)
+	board.call("_gui_input", touch_up)
+	board.call("_gui_input", mouse_up)
+
+
 func _cleanup() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		var err: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))

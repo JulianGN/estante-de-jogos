@@ -42,6 +42,7 @@ const HINT_FILL: Color = Color(0.35, 0.92, 0.62, 0.22)
 
 const DRAG_DEADZONE: float = 12.0
 const SNAP_THRESHOLD: float = 0.32
+const SETTLE_EPSILON: float = 0.005
 
 var animations_enabled: bool = true
 
@@ -59,7 +60,6 @@ var _exit_lip: float = 26.0
 
 # Estado de arraste
 var _dragging_piece_id: int = -1
-var _drag_pointer_index: int = -1
 var _drag_start_pos: Vector2 = Vector2.ZERO
 var _drag_piece_origin: Vector2 = Vector2.ZERO
 var _drag_axis: Vector2i = Vector2i.ZERO
@@ -67,6 +67,8 @@ var _drag_min_steps: int = 0
 var _drag_max_steps: int = 0
 var _drag_offset_cells: Vector2 = Vector2.ZERO
 var _drag_moved: bool = false
+var _pending_drag_release_piece_id: int = -1
+var _pending_drag_release_offset: Vector2 = Vector2.ZERO
 
 # Estado de animação
 var _anim_piece_id: int = -1
@@ -100,6 +102,9 @@ func set_state(new_state: RefCounted, clear_sel: bool = true) -> void:
 	_dragging_piece_id = -1
 	_drag_moved = false
 	_drag_offset_cells = Vector2.ZERO
+	_stop_move_tween()
+	_anim_piece_id = -1
+	_anim_offset_cells = Vector2.ZERO
 	_update_layout()
 	queue_redraw()
 
@@ -128,18 +133,14 @@ func get_selected_piece_id() -> int:
 func animate_move(move: RefCounted) -> void:
 	if not animations_enabled or move == null:
 		return
-	_stop_move_tween()
-	_anim_piece_id = int(move.piece_id)
-	_anim_offset_cells = Vector2(-float(move.d_col), -float(move.d_row))
-	_move_tween = create_tween()
-	_move_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_move_tween.tween_method(_set_anim_offset, _anim_offset_cells, Vector2.ZERO, 0.14)
-	_move_tween.finished.connect(
-		func() -> void:
-			_anim_piece_id = -1
-			_anim_offset_cells = Vector2.ZERO
-			queue_redraw()
-	)
+	var pid: int = int(move.piece_id)
+	var delta_vec: Vector2 = Vector2(float(move.d_col), float(move.d_row))
+	var start_offset: Vector2 = -delta_vec
+	if pid == _pending_drag_release_piece_id:
+		start_offset = _pending_drag_release_offset - delta_vec
+		_pending_drag_release_piece_id = -1
+		_pending_drag_release_offset = Vector2.ZERO
+	_start_slide_tween(pid, start_offset)
 
 
 func play_victory_animation() -> void:
@@ -189,32 +190,18 @@ func _gui_input(event: InputEvent) -> void:
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if mb.pressed:
-			_handle_pointer_down(mb.position, 0)
+			_handle_pointer_down(mb.position)
 		else:
-			_handle_pointer_up(mb.position, 0)
+			_handle_pointer_up(mb.position)
 		accept_event()
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		if _dragging_piece_id != -1 and _drag_pointer_index == 0:
+		if _dragging_piece_id != -1:
 			_handle_pointer_move(mm.position)
 			accept_event()
-	elif event is InputEventScreenTouch:
-		var st: InputEventScreenTouch = event as InputEventScreenTouch
-		if st.pressed:
-			_handle_pointer_down(st.position, st.index)
-		else:
-			_handle_pointer_up(st.position, st.index)
-		accept_event()
-	elif event is InputEventScreenDrag:
-		var sd: InputEventScreenDrag = event as InputEventScreenDrag
-		if _dragging_piece_id != -1 and _drag_pointer_index == sd.index:
-			_handle_pointer_move(sd.position)
-			accept_event()
 
 
-func _handle_pointer_down(local_pos: Vector2, pointer_index: int) -> void:
-	if _drag_pointer_index != -1 and _drag_pointer_index != pointer_index:
-		return
+func _handle_pointer_down(local_pos: Vector2) -> void:
 	var cell: Vector2i = pos_to_cell(local_pos)
 	if cell.x == -1:
 		clear_selection()
@@ -240,7 +227,11 @@ func _handle_pointer_down(local_pos: Vector2, pointer_index: int) -> void:
 	if piece == null:
 		return
 
-	_drag_pointer_index = pointer_index
+	if _anim_piece_id == tapped_id:
+		_stop_move_tween()
+		_anim_piece_id = -1
+		_anim_offset_cells = Vector2.ZERO
+
 	_dragging_piece_id = tapped_id
 	_drag_start_pos = local_pos
 	_drag_piece_origin = Vector2(float(piece.col), float(piece.row))
@@ -297,9 +288,7 @@ func _handle_pointer_move(local_pos: Vector2) -> void:
 	queue_redraw()
 
 
-func _handle_pointer_up(local_pos: Vector2, pointer_index: int) -> void:
-	if _drag_pointer_index != pointer_index:
-		return
+func _handle_pointer_up(local_pos: Vector2) -> void:
 	var piece_id: int = _dragging_piece_id
 	var moved: bool = _drag_moved
 	var offset: Vector2 = _drag_offset_cells
@@ -307,7 +296,6 @@ func _handle_pointer_up(local_pos: Vector2, pointer_index: int) -> void:
 	var origin: Vector2 = _drag_piece_origin
 
 	_dragging_piece_id = -1
-	_drag_pointer_index = -1
 	_drag_offset_cells = Vector2.ZERO
 	_drag_moved = false
 	_drag_axis = Vector2i.ZERO
@@ -333,10 +321,14 @@ func _handle_pointer_up(local_pos: Vector2, pointer_index: int) -> void:
 			if _state.is_legal_move(mv):
 				_selected_piece_id = -1
 				_legal_moves_for_selected.clear()
+				_pending_drag_release_piece_id = piece_id
+				_pending_drag_release_offset = offset
 				move_requested.emit(mv)
+				_pending_drag_release_piece_id = -1
+				_pending_drag_release_offset = Vector2.ZERO
 				queue_redraw()
 				return
-		queue_redraw()
+		_start_slide_tween(piece_id, offset)
 		return
 
 	# Foi um toque simples (sem arraste significativo): ativa seleção Tap-to-Move.
@@ -707,6 +699,29 @@ func _draw_round_box(
 	box.set_corner_radius_all(radius)
 	box.anti_aliasing = true
 	draw_style_box(box, rect)
+
+
+func _start_slide_tween(piece_id: int, start_offset: Vector2) -> void:
+	_stop_move_tween()
+	var dist: float = start_offset.length()
+	if not animations_enabled or piece_id < 0 or dist < SETTLE_EPSILON:
+		_anim_piece_id = -1
+		_anim_offset_cells = Vector2.ZERO
+		queue_redraw()
+		return
+	_anim_piece_id = piece_id
+	_anim_offset_cells = start_offset
+	var duration: float = clampf(dist * 0.14, 0.055, 0.16)
+	_move_tween = create_tween()
+	_move_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_move_tween.tween_method(_set_anim_offset, start_offset, Vector2.ZERO, duration)
+	_move_tween.finished.connect(
+		func() -> void:
+			_anim_piece_id = -1
+			_anim_offset_cells = Vector2.ZERO
+			queue_redraw()
+	)
+	queue_redraw()
 
 
 func _set_anim_offset(val: Vector2) -> void:
